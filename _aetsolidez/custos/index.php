@@ -201,6 +201,12 @@ if (str_starts_with($op, 'cat_')) {
         }
     }
 }
+if ($op === 'nao_assinatura') {  // "não é assinatura": some do radar e dos avisos
+    $nao = central_ler('radar_nao');
+    $nao[central_norm((string) ($_POST['chave'] ?? ''))] = true;
+    central_gravar('radar_nao', $nao);
+    $voltar("mes=$mes&aba=ajustes#assinaturas");
+}
 if ($op === 'regra_nova') {  // "contém": vale para todo nome que tenha estas palavras
     $txt = central_norm((string) ($_POST['texto'] ?? ''));
     $dest = (string) ($_POST['destino'] ?? '');
@@ -395,7 +401,10 @@ $t = central_montar($p, $regras, $transf + $itens + $pagFatura, $extras);
 [$vet, $vetErro] = central_receita_vet($mes);
 $rc = central_receitas($p, ['itens' => $rcDados['itens'] + $transf] + $rcDados, $vet);
 $qp = central_quem_se_paga($t, $rc['receitas']);
-$radar = central_radar(central_radar_dados($mes), $mes, $regras, $itens);
+$radarNao = central_ler('radar_nao');
+$radar = central_radar(central_radar_dados($mes), $mes, $regras, $itens, $radarNao);
+$radar['assinaturas'] = central_radar_painel($radar['assinaturas'], $p, $radarNao);
+$radar['mensal'] = round(array_sum(array_column($radar['assinaturas'], 'valor')), 2);
 $csrf = '<input type="hidden" name="csrf" value="' . $_SESSION['csrf'] . '"><input type="hidden" name="mes" value="' . $mes . '">';
 $cores = ['pousada' => '#2f7f7a', 'tecnologia' => '#5b5fc7', 'casa' => '#c0713a', 'veterinaria' => '#3c8d4f', 'altavista' => '#b5953b', 'galeria' => '#8a4f7d'];
 $opcoes = function (string $sel = '', string $vazio = 'Escolher…') use ($h) {
@@ -640,15 +649,17 @@ if ($doMes || $dinheiro) {
     echo '</details>';
 }
 $alerta = $radar['aumentos'] || $radar['repetidas'];
-echo '<details open class="card radar"' . ($alerta ? ' open' : '') . '><summary><b>Assinaturas</b> · ' . $brl($radar['mensal']) . ' por mês · ' . $brl($radar['mensal'] * 12) . ' por ano</summary>';
+echo '<details open class="card radar" id="assinaturas"' . ($alerta ? ' open' : '') . '><summary><b>Assinaturas</b> · ' . $brl($radar['mensal']) . ' por mês · ' . $brl($radar['mensal'] * 12) . ' por ano</summary>';
 foreach ($radar['repetidas'] as $a) echo '<div class="l alerta"><span>⚠ ' . $h($a['nome']) . '<small>cobrou ' . $a['vezes'] . ' vezes o mesmo valor neste mês: confira se não é em dobro</small></span><b>' . $brl($a['valor']) . '</b></div>';
 $subiu = array_column($radar['aumentos'], null, 'chave');
 foreach ($radar['assinaturas'] as $a) {
     $x = $subiu[$a['chave']] ?? null;
-    echo '<div class="l' . ($x ? ' alerta' : '') . '"><span>' . ($x ? '📈 ' : '') . $h($a['nome']) . '<small>' . $h($a['centro']) . ($x ? ' · subiu de ' . $brl($x['de']) : '') . ' · ' . $brl($a['anual']) . ' por ano</small></span><b>' . $brl($a['valor']) . '</b></div>';
+    echo '<form method="post" class="l' . ($x ? ' alerta' : '') . '">' . $csrf . '<input type="hidden" name="op" value="nao_assinatura"><input type="hidden" name="chave" value="' . $h($a['chave']) . '">'
+        . '<span>' . ($x ? '📈 ' : '') . $h($a['nome']) . '<small>' . $h($a['centro']) . ($x ? ' · subiu de ' . $brl($x['de']) : '') . ' · ' . $brl($a['anual']) . ' por ano' . (!empty($a['painel']) ? ' · lista de custos da pousada' : '') . '</small></span><b>' . $brl($a['valor']) . '</b>'
+        . '<button class="sec">Não é assinatura</button></form>';
 }
 if (!$radar['assinaturas']) echo '<p class="dica">Nenhuma ainda.</p>';
-echo '<p class="dica">Assinatura = o mesmo nome, no mesmo dia do mês e com o mesmo valor em dois meses seguidos. Compra parcelada não conta. "Em dobro" só avisa quando uma assinatura cobra duas vezes o mesmo valor no mesmo mês da compra.</p>';
+echo '<p class="dica">Assinatura = o mesmo nome em dois meses seguidos, perto do mesmo dia e com quase o mesmo valor, mais as contas fixas da lista de custos da pousada. Compra parcelada não conta. O que não for, toque em "Não é assinatura". "Em dobro" só avisa quando uma assinatura cobra duas vezes o mesmo valor no mesmo mês da compra.</p>';
 echo '</details>';
 echo '<details open class="card" id="telegram"' . (in_array($ok, ['tg', 'teste', 'tg_off'], true) || str_contains($msg, 'Telegram') || str_contains($msg, 'mensagem') ? ' open' : '') . '><summary><b>Avisos no Telegram</b> · '
     . (!empty($cfg['tg_chat']) ? 'ligados (@' . $h($cfg['tg_bot']) . ')' : 'desligados') . '</summary>';

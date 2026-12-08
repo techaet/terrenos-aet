@@ -521,13 +521,15 @@ function central_partes(string $texto, int $max = 9000): array {
 }
 
 /** Radar de assinaturas, olhando o mês $mes e os dois anteriores. $porMes = ['AAAA-MM' => saídas] (banco e cartões; dinheiro não entra).
- *  Assinatura (Leonardo, 08/12/2026) = o mesmo nome, no mesmo dia do mês e com o mesmo valor em dois meses seguidos; dia 28 em diante vale
- *  como o último dia do mês (o dia 31 cai no 30 em novembro). Compra parcelada e IOF nunca são assinatura (a parcela repete o dia e o valor da
+ *  Assinatura (Leonardo, 08/12/2026) = o mesmo nome em dois meses seguidos, até 3 dias de distância no mês e com o valor até 2% diferente
+ *  (cobrança em dólar varia centavos; o contador paga dia 13 num mês e dia 10 no outro); dia 28 em diante vale como o último dia do mês (o dia
+ *  31 cai no 30 em novembro). Fica de fora o que você disse que não é assinatura ($nao = [chave => true]) e o que não é custo (transferência,
+ *  retirada de lucro, estorno). Compra parcelada e IOF nunca são assinatura (a parcela repete o dia e o valor da
  *  compra). Aumento = era assinatura e, em $mes, o mesmo nome no mesmo dia cobrou mais (5% e R$ 1 ou mais). Repetida = uma assinatura cobrada
  *  duas vezes com o mesmo valor no mesmo mês da compra (a data da linha, não o mês da fatura: a fatura de 27/10 a 26/11 traz a de 27/10 e a de
  *  27/11, e isso é normal; Leonardo, 08/12/2026). Compra comum repetida (duas cervejas de R$ 34) não é erro e não avisa; Pix também não.
  *  -> ['assinaturas' => [[chave, nome, valor, anual, centro]], 'mensal', 'aumentos' => [[chave, nome, de, para]], 'repetidas' => [[chave, nome, valor, vezes]]]. Sem efeitos. */
-function central_radar(array $porMes, string $mes, array $regras, array $itens): array {
+function central_radar(array $porMes, string $mes, array $regras, array $itens, array $nao = []): array {
     $meses = [central_mes_soma($mes, -2), central_mes_soma($mes, -1), $mes];
     $por = [];
     $rep = [];
@@ -542,26 +544,53 @@ function central_radar(array $porMes, string $mes, array $regras, array $itens):
         if (str_starts_with($k, 'iof') || preg_match('~^\d+/\d+$~', (string) ($s['parcela'] ?? '')) || preg_match('~\(\d{1,2}/\d{1,2}\)~', central_nome($s))) continue;  // IOF segue a compra
         if (!preg_match('~^(\d{1,2})/~', (string) ($s['data'] ?? ''), $dm)) continue;
         $dia = (int) $dm[1] >= 28 ? 31 : (int) $dm[1];
+        $c = ($itens[(string) $s['id']] ?? '') ?: central_regra($regras, $k);
+        if (isset($nao[$k]) || in_array($c, [NAO_E_CUSTO, LUCROS, ESTORNO], true)) continue;
         $por[$k]['nome'] = central_nome($s);
-        $por[$k]['centro'] = ($itens[(string) $s['id']] ?? '') ?: central_regra($regras, $k) ?: ($por[$k]['centro'] ?? '');
+        $por[$k]['centro'] = $c ?: ($por[$k]['centro'] ?? '');
         $por[$k]['c'][$m][$dia][] = round((float) $s['valor'], 2);
     }
-    $igual = fn(array $x, string $a, string $b) => array_filter(array_intersect_key($x['c'][$a] ?? [], $x['c'][$b] ?? []), fn($vs, $d) => (bool) array_intersect($vs, $x['c'][$b][$d]), ARRAY_FILTER_USE_BOTH);
+    // o par de cobranças de $a e $b com até 3 dias de distância e o valor de $b entre $lo e $hi vezes o de $a -> [valor em $a, valor em $b] ou null
+    $par = function (array $x, string $a, string $b, float $lo, float $hi): ?array {
+        foreach ($x['c'][$a] ?? [] as $da => $vas) foreach ($x['c'][$b] ?? [] as $db => $vbs)
+            if (abs($da - $db) <= 3) foreach ($vas as $va) foreach ($vbs as $vb) if ($vb >= $va * $lo && $vb <= $va * $hi) return [$va, $vb];
+        return null;
+    };
     $ass = $aum = [];
     foreach ($por as $k => $x) {
-        $agora = $igual($x, $meses[1], $mes);
-        $antes = $igual($x, $meses[0], $meses[1]);
+        $agora = $par($x, $meses[1], $mes, 0.98, 1.02);
+        $antes = $par($x, $meses[0], $meses[1], 0.98, 1.02);
         if (!$agora && !$antes) continue;
-        $valor = $agora ? max(array_intersect(...[reset($agora), $x['c'][$mes][array_key_first($agora)]])) : max(reset($antes));
-        if (!$agora) foreach (array_keys($antes) as $d) if (($para = max($x['c'][$mes][$d] ?? [0])) > $valor * 1.05 && $para - $valor >= 1) {
-            $aum[] = ['chave' => $k, 'nome' => $x['nome'], 'de' => $valor, 'para' => $para];
-            $valor = $para;
+        $valor = $agora ? $agora[1] : $antes[1];
+        if ($antes && ($up = $par($x, $meses[1], $mes, 1.05, 99)) && $up[1] - $antes[1] >= 1) {
+            $aum[] = ['chave' => $k, 'nome' => $x['nome'], 'de' => $antes[1], 'para' => $up[1]];
+            $valor = $up[1];
         }
         $ass[] = ['chave' => $k, 'nome' => $x['nome'], 'valor' => $valor, 'anual' => round($valor * 12, 2), 'centro' => $x['centro'] !== '' ? central_rotulo($x['centro']) : 'sem dono'];
     }
     usort($ass, fn($a, $b) => $b['valor'] <=> $a['valor']);
     return ['assinaturas' => $ass, 'mensal' => round(array_sum(array_column($ass, 'valor')), 2), 'aumentos' => $aum,
         'repetidas' => array_values(array_filter($rep, fn($r) => $r['vezes'] > 1 && in_array($r['chave'], array_column($ass, 'chave'), true)))];
+}
+
+/** Junta às assinaturas achadas no cartão e no banco as contas fixas que a pousada manda ($p['pousada'] tipo fixo, e $p['fora']), somadas por
+ *  nome; a que já apareceu pelo cartão (mesma primeira palavra e valor até 2% diferente) não repete. -> a lista, da maior para a menor. Sem efeitos. */
+function central_radar_painel(array $ass, array $p, array $nao): array {
+    $soma = [];
+    foreach ([[(array) ($p['pousada'] ?? []), 'pousada'], [(array) ($p['fora'] ?? []), 'tecnologia']] as [$lista, $centro])
+        foreach ($lista as $i) {
+            if ($centro === 'pousada' && ($i['tipo'] ?? '') !== 'fixo') continue;
+            $k = central_norm((string) $i['nome']);
+            if ($k === '' || isset($nao[$k])) continue;
+            $soma[$k] = ['chave' => $k, 'nome' => (string) $i['nome'], 'valor' => round(($soma[$k]['valor'] ?? 0) + (float) $i['valor'], 2), 'centro' => central_rotulo($centro), 'painel' => true];
+        }
+    foreach ($soma as $k => $a) {
+        $w = explode(' ', $k)[0];
+        foreach ($ass as $b) if (explode(' ', $b['chave'])[0] === $w && abs($b['valor'] - $a['valor']) <= $a['valor'] * 0.02) continue 2;
+        $ass[] = $a + ['anual' => round($a['valor'] * 12, 2)];
+    }
+    usort($ass, fn($a, $b) => $b['valor'] <=> $a['valor']);
+    return $ass;
 }
 
 /** Os avisos do radar que ainda não foram dados. A 1ª vez só guarda o que já existe (senão todas as assinaturas chegariam como "novas").
@@ -884,7 +913,7 @@ function central_radar_dados(string $mes, bool $buscar = true): array {
 
 /** Roda o radar de $mes e manda pelo Telegram o que é novo. -> quantos avisos saíram. */
 function central_radar_avisar(string $mes): int {
-    $r = central_radar(central_radar_dados($mes), $mes, central_ler('regras'), central_ler('itens'));
+    $r = central_radar(central_radar_dados($mes), $mes, central_ler('regras'), central_ler('itens'), central_ler('radar_nao'));
     [$msgs, $estado] = central_radar_avisos($r, central_ler('radar'), $mes, fn(float $v) => 'R$ ' . number_format($v, 2, ',', '.'));
     if ($msgs && !central_telegram("Central de custos\n\n" . implode("\n\n", $msgs))) return 0;  // sem Telegram, o aviso fica para a próxima
     central_gravar('radar', $estado);
