@@ -71,6 +71,7 @@ function central_montar(array $p, array $regras, array $itens, array $extras = [
     foreach ([...(array) ($p['banco']['saidas'] ?? []), ...$extras] as $s) {
         $v = (float) $s['valor'];
         $d = isset($contados[(string) $s['id']]) ? 'pousada' : ($itens[(string) $s['id']] ?? central_regra($regras, central_nome($s)));
+        if ($d === '' && empty($s['extra'])) $d = central_conhecido((array) ($p['conhecidos'] ?? []), central_nome($s));
         if ($d === '' || !central_destino_ok($d)) { $sem[] = $s; continue; }
         if ($d === 'pousada' && empty($s['extra'])) { $naPousada = [$naPousada[0] + 1, round($naPousada[1] + $v, 2)]; continue; }  // do Inter: o painel dela já conta
         if ($d === NAO_E_CUSTO) { $ign = [$ign[0] + 1, round($ign[1] + $v, 2)]; continue; }
@@ -85,6 +86,22 @@ function central_montar(array $p, array $regras, array $itens, array $extras = [
     foreach ($c as &$x) usort($x['linhas'], fn($a, $b) => $b['valor'] <=> $a['valor']);
     return ['centros' => $c, 'casa' => array_filter($casa), 'sem_dono' => $sem, 'na_pousada' => $naPousada, 'pousada_extra' => $pousadaExtra, 'ignorado' => $ign, 'estorno' => $est,
         'total' => round(array_sum(array_column($c, 'total')), 2)];
+}
+
+/** Todas as palavras de $quem (sem "de", "da"…) estão no nome do banco? Nome de uma palavra só precisa de 3 letras ou mais (Sky, Celesc). */
+function central_nome_bate(string $quem, string $nome): bool {
+    $a = array_values(array_filter(explode(' ', central_norm($quem)), fn($w) => strlen($w) > 1 && !in_array($w, ['de', 'da', 'do', 'dos', 'das', 'e'], true)));
+    return $a && (count($a) > 1 || strlen($a[0]) >= 3) && !array_diff($a, explode(' ', central_norm($nome)));
+}
+
+/** O que a pousada já sabe de uma saída do Inter (porta: conhecidos = {pousada, hospedes, recusados}): "Não são custo da pousada" = nada;
+ *  Pix a quem tem reserva ou pagou a pousada (nome com 2 palavras ou mais) = ESTORNO; executor, item da lista de custos ou conta paga pelo
+ *  banco = pousada. -> destino ou ''. Sem efeitos. */
+function central_conhecido(array $k, string $nome): string {
+    foreach ((array) ($k['recusados'] ?? []) as $q) if (central_nome_bate((string) $q, $nome)) return '';
+    foreach ((array) ($k['hospedes'] ?? []) as $q) if (substr_count(trim(central_norm((string) $q)), ' ') && central_nome_bate((string) $q, $nome)) return ESTORNO;
+    foreach ((array) ($k['pousada'] ?? []) as $q) if (central_nome_bate((string) $q, $nome)) return 'pousada';
+    return '';
 }
 
 /** O destino que as regras dão a um nome: a regra do nome exato vale primeiro; depois as regras "contém" (chave começando por "~"), a
@@ -120,7 +137,8 @@ function central_livro(array $p, string $mes, array $regras, array $itens, array
             isset($transf[$id]) => [$transf[$id], 'auto'],
             isset($itens[$id]) => [(string) $itens[$id], isset($s['confira']) ? 'duvida' : (($s['ia'] ?? '') === $itens[$id] ? 'ia' : 'voce')],
             isset($pagFatura[$id]) => [$pagFatura[$id], 'auto'],
-            default => ($r = central_regra($regras, central_nome($s))) !== '' ? [$r, 'regra'] : ['', ''],
+            default => ($r = central_regra($regras, central_nome($s))) !== '' ? [$r, 'regra']
+                : (empty($s['extra']) && ($r = central_conhecido((array) ($p['conhecidos'] ?? []), central_nome($s))) !== '' ? [$r, 'auto'] : ['', '']),
         };
         $falta = preg_match('~^(\d+)/(\d+)$~', (string) ($s['parcela'] ?? ''), $pm) && $pm[2] > $pm[1] ? 'parcela ' . $pm[1] . '/' . $pm[2] : '';
         $out[] = ['id' => $id, 'tipo' => 'saida', 'data' => (string) ($s['data'] ?? ''), 'ordem' => central_data_ordem((string) ($s['data'] ?? ''), $mes),
