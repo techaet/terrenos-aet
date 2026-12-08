@@ -123,39 +123,60 @@ if ($post && ($_POST['op'] ?? '') === 'esquecer') {
 }
 $op = $post ? (string) ($_POST['op'] ?? '') : '';
 $voltar = function (string $q): never { header('Location: /custos/?' . $q, true, 303); exit; };
-if ($op === 'fatura') {  // PDFs das faturas (um ou vários): o Ghostscript tira o texto, a IA lê banco, titular e linhas e classifica os itens; entram no mês do vencimento
-    @set_time_limit(900);
+if ($op === 'fatura') {  // faturas e extratos (um ou vários; PDF, OFX, CSV): a IA diz o que é, de quem é, e lê as linhas; os itens são classificados
+    @set_time_limit(1800);
+    ignore_user_abort(true);  // ler leva tempo: se a conexão cair, o que já foi lido fica
     $fs = $_FILES['pdf'] ?? null;
     $nomes = (array) ($fs['name'] ?? []);
     $lidas = []; $erros = [];
-    if (!$nomes || !array_filter((array) $fs['error'], fn($e) => $e !== UPLOAD_ERR_NO_FILE)) $msg = 'Escolha ou arraste o PDF da fatura.';
+    if (!$nomes || !array_filter((array) $fs['error'], fn($e) => $e !== UPLOAD_ERR_NO_FILE)) $msg = 'Escolha ou arraste a fatura ou o extrato.';
     foreach ($nomes as $i => $nome) {
         if ($fs['error'][$i] === UPLOAD_ERR_NO_FILE) continue;
         $nome = mb_substr((string) $nome, 0, 60);
         $tmp = (string) $fs['tmp_name'][$i];
+        $ext = strtolower(pathinfo($nome, PATHINFO_EXTENSION));
         if ($fs['error'][$i] !== UPLOAD_ERR_OK || !is_uploaded_file($tmp)) { $erros[] = "$nome: o arquivo não chegou inteiro."; continue; }
-        if (file_get_contents($tmp, false, null, 0, 5) !== '%PDF-') { $erros[] = "$nome: não é um PDF."; continue; }
+        if (!in_array($ext, ['pdf', 'ofx', 'csv', 'txt'], true)) { $erros[] = "$nome: mande em PDF, OFX ou CSV (planilha do Excel: salve como CSV)."; continue; }
+        if ($ext === 'pdf' && file_get_contents($tmp, false, null, 0, 5) !== '%PDF-') { $erros[] = "$nome: não é um PDF."; continue; }
         $fid = 'f' . substr(sha1_file($tmp), 0, 12);
         $faturas = central_ler('faturas');
-        if (isset($faturas[$fid])) { $erros[] = "$nome: esta fatura já foi enviada (" . $faturas[$fid]['cartao'] . ').'; continue; }
-        $r = central_ler_fatura($tmp, (string) ($_POST['senha'] ?? ''));
+        if (isset($faturas[$fid])) { $erros[] = "$nome: este arquivo já foi enviado (" . $faturas[$fid]['cartao'] . ').'; continue; }
+        $r = central_ler_documento($tmp, $nome, (string) ($_POST['senha'] ?? ''));
         if (isset($r['erro'])) { $erros[] = "$nome: " . $r['erro']; continue; }
         $fi = $r['ficha'];
         $cartao = central_cartao_nome($fi['banco'], $fi['pessoa'], $fi['final']);
-        $mesF = $r['vencimento'] !== '' ? substr($r['vencimento'], 0, 7) : $mes;
-        $novos = central_fatura_lancamentos($fid, $cartao, $mesF, $r['linhas'], '', $fi['pessoa'], $fi['donos']);
+        if ($r['tipo'] === 'extrato' && $fi['titular'] !== '' && $fi['pessoa'] === '' && stripos($fi['banco'], 'inter') !== false) {
+            $erros[] = "$nome: parece o extrato do Inter da empresa, que já entra sozinho pelo banco. Não somei para não contar duas vezes."; continue;
+        }
+        if ($r['tipo'] === 'extrato') {
+            $lanc = central_ler('lancamentos');
+            $ent = central_ler('entradas');
+            [$novos, $entradas, $rep] = central_extrato_lancamentos($fid, $cartao, $fi['pessoa'], $r['linhas'], $lanc + $ent);
+            $meses = array_values(array_unique(array_map(fn($l) => substr($l['data'], 6) . '-' . substr($l['data'], 3, 2), $r['linhas'])));
+            sort($meses);
+            $datas = array_map(fn($l) => substr($l['data'], 6) . substr($l['data'], 3, 2) . substr($l['data'], 0, 2), $r['linhas']);
+            $fmt = fn(string $d) => substr($d, 6, 2) . '/' . substr($d, 4, 2) . '/' . substr($d, 0, 4);
+            $mesF = end($meses);
+            $extra = ['tipo' => 'extrato', 'meses' => $meses, 'de' => $fmt(min($datas)), 'ate' => $fmt(max($datas)), 'entradas' => count($entradas), 'repetidas' => $rep,
+                'saldo' => central_saldo_fecha($r['saldo_inicial'], $r['saldo_final'], $r['linhas']), 'total' => null, 'vencimento' => ''];
+            central_gravar('entradas', $ent + $entradas);
+        } else {
+            $mesF = $r['vencimento'] !== '' ? substr($r['vencimento'], 0, 7) : $mes;
+            $novos = central_fatura_lancamentos($fid, $cartao, $mesF, $r['linhas'], '', $fi['pessoa'], $fi['donos']);
+            $extra = ['vencimento' => $r['vencimento'], 'total' => $r['total']];
+        }
         [$novos, $classe] = central_classificar_aplicar($novos, central_classificar_ia($novos, $regras), $regras);
         central_gravar('lancamentos', central_ler('lancamentos') + $novos);
         $itens = central_ler('itens') + $classe;
         central_gravar('itens', $itens);
-        $faturas[$fid] = ['cartao' => $cartao, 'banco' => $fi['banco'], 'titular' => $fi['titular'], 'pessoa' => $fi['pessoa'], 'final' => $fi['final'],
-            'mes' => $mesF, 'vencimento' => $r['vencimento'], 'total' => $r['total'], 'soma' => round(array_sum(array_column($r['linhas'], 'valor')), 2), 'n' => count($novos),
+        $faturas[$fid] = $extra + ['cartao' => $cartao, 'banco' => $fi['banco'], 'titular' => $fi['titular'], 'pessoa' => $fi['pessoa'], 'final' => $fi['final'], 'mes' => $mesF,
+            'soma' => round(array_sum(array_column($r['tipo'] === 'fatura' ? $r['linhas'] : $novos, 'valor')), 2), 'n' => count($novos),
             'conferir' => count(array_filter($novos, fn($l) => isset($l['confira']))), 'arquivo' => $nome, 'em' => date('c')];
         central_gravar('faturas', $faturas);
         central_radar_avisar($mesF);
         $lidas[] = $fid;
     }
-    if ($lidas || $erros) {  // ler leva tempo: as faturas lidas ficam, mesmo que outra dê erro
+    if ($lidas || $erros) {  // as que foram lidas ficam, mesmo que outra dê erro
         $_SESSION['faturas'] = ['lidas' => $lidas, 'erros' => $erros];
         $voltar('mes=' . ($lidas ? central_ler('faturas')[end($lidas)]['mes'] : $mes) . '&ok=fatura');
     }
@@ -177,14 +198,16 @@ if ($op === 'conferir') {  // a caixa Confira: o que a IA deixou em dúvida e o 
     central_gravar('lancamentos', $lanc);
     $voltar("mes=$mes&ok=conferido");
 }
-if ($op === 'desfazer') {  // tira a fatura e as linhas dela
+if ($op === 'desfazer') {  // tira a fatura (ou o extrato) e as linhas dela
     $fid = (string) ($_POST['fatura'] ?? '');
     $faturas = central_ler('faturas');
     unset($faturas[$fid]);
-    $lanc = array_filter(central_ler('lancamentos'), fn($l) => ($l['fatura'] ?? '') !== $fid);
+    $tudo = central_ler('lancamentos');
+    $lanc = array_filter($tudo, fn($l) => ($l['fatura'] ?? '') !== $fid);
     central_gravar('faturas', $faturas);
     central_gravar('lancamentos', $lanc);
-    central_gravar('itens', array_filter($itens, fn($k) => !str_starts_with((string) $k, "$fid-"), ARRAY_FILTER_USE_KEY));
+    central_gravar('entradas', array_filter(central_ler('entradas'), fn($l) => ($l['fatura'] ?? '') !== $fid));
+    central_gravar('itens', array_diff_key($itens, array_diff_key($tudo, $lanc)));
     $voltar("mes=$mes&ok=desfeita");
 }
 if ($op === 'dinheiro') {
@@ -238,10 +261,17 @@ if ($op === 'tg_desligar') { central_gravar('config', array_diff_key($cfg, ['tg_
 if (isset($_GET['atualizar'])) central_radar_avisar($mes);
 $extras = central_extras($mes);
 $faturas = central_ler('faturas');
-$pagFatura = central_pagamentos_fatura((array) ($p['banco']['saidas'] ?? []), $faturas);
-$t = central_montar($p, $regras, $itens + $pagFatura, $extras);
+$doExtrato = array_values(array_filter($extras, fn($l) => ($l['origem'] ?? '') === 'extrato'));
+$p['banco']['entradas'] = [...(array) ($p['banco']['entradas'] ?? []), ...central_entradas($mes)];
+$pagFatura = central_pagamentos_fatura([...(array) ($p['banco']['saidas'] ?? []), ...$doExtrato], $faturas);
+$rcDados = central_ler('receitas') + ['regras' => [], 'itens' => []];
+// transferência entre as suas contas: sai sozinha, a não ser que você tenha decidido o item (a decisão da IA não conta)
+$lancMes = array_column($extras, null, 'id');
+$transf = array_filter(central_transferencias([...(array) ($p['banco']['saidas'] ?? []), ...$doExtrato], $p['banco']['entradas']),
+    fn($id) => isset($lancMes[$id]) ? !isset($itens[$id]) || isset($lancMes[$id]['ia']) || isset($lancMes[$id]['confira']) : !isset($itens[$id]) && !isset($rcDados['itens'][$id]), ARRAY_FILTER_USE_KEY);
+$t = central_montar($p, $regras, $transf + $itens + $pagFatura, $extras);
 [$vet, $vetErro] = central_receita_vet($mes);
-$rc = central_receitas($p, central_ler('receitas') + ['regras' => [], 'itens' => []], $vet);
+$rc = central_receitas($p, ['itens' => $rcDados['itens'] + $transf] + $rcDados, $vet);
 $qp = central_quem_se_paga($t, $rc['receitas']);
 $radar = central_radar(central_radar_dados($mes), $mes, $regras, $itens);
 $csrf = '<input type="hidden" name="csrf" value="' . $_SESSION['csrf'] . '"><input type="hidden" name="mes" value="' . $mes . '">';
@@ -262,7 +292,14 @@ $ok = (string) ($_GET['ok'] ?? '');
 if ($ok === 'fatura') {
     $fl = (array) ($_SESSION['faturas'] ?? []);
     unset($_SESSION['faturas']);
-    foreach ((array) ($fl['lidas'] ?? []) as $fid) if ($fa = $faturas[$fid] ?? null) {
+    foreach ((array) ($fl['lidas'] ?? []) as $fid) if (($fa = $faturas[$fid] ?? null) && ($fa['tipo'] ?? '') === 'extrato') {
+        $conf = (int) ($fa['conferir'] ?? 0);
+        echo '<div class="' . ($fa['saldo'] === false ? 'erro' : 'ok') . '"><b>Extrato ' . $h($fa['cartao']) . '</b> · ' . $h(substr($fa['de'], 0, 5) . ' a ' . $fa['ate'])
+            . ' · ' . $fa['n'] . ' saídas (' . ($fa['n'] - $conf) . ' classificadas' . ($conf ? ', <a href="#confira">' . $conf . ' para conferir</a>' : '') . ') e ' . $fa['entradas'] . ' entradas'
+            . ($fa['saldo'] === true ? ' · o saldo do extrato fecha.' : ($fa['saldo'] === false ? '. O saldo do extrato não fecha com os movimentos lidos: pode ter faltado linha. Se estiver errado, desfaça e envie de novo.' : '.'))
+            . ($fa['repetidas'] ? ' ' . $fa['repetidas'] . ' movimentos já estavam lidos e não entraram de novo.' : '')
+            . (($fa['pessoa'] ?? '') === '' ? ' Não achei de quem é a conta: o que ficou em dúvida está no "sem dono".' : '') . '</div>';
+    } elseif ($fa) {
         $bate = $fa['total'] === null || abs($fa['soma'] - $fa['total']) <= 1;
         $conf = (int) ($fa['conferir'] ?? 0);
         echo '<div class="' . ($bate ? 'ok' : 'erro') . '"><b>' . $h($fa['cartao']) . '</b>' . ($fa['vencimento'] ? ' · vence ' . $h(implode('/', array_reverse(explode('-', $fa['vencimento'])))) : '')
@@ -271,17 +308,17 @@ if ($ok === 'fatura') {
             . (($fa['pessoa'] ?? '') === '' ? ' Não achei de quem é o cartão: o que ficou em dúvida está no "sem dono".' : '') . '</div>';
     }
     foreach ((array) ($fl['erros'] ?? []) as $e) echo '<div class="erro">' . $h($e) . '</div>';
-} elseif ($ok !== '') echo '<div class="ok">' . $h(['regra' => 'Regra esquecida.', 'desfeita' => 'Fatura desfeita.', 'dinheiro' => 'Gasto em dinheiro lançado.', 'apagado' => 'Gasto apagado.', 'receita' => 'Entradas guardadas no "Quem se paga".', 'conferido' => 'Conferido. O que você marcou com "sempre" já vale para as próximas faturas.',
+} elseif ($ok !== '') echo '<div class="ok">' . $h(['regra' => 'Regra esquecida.', 'desfeita' => 'Arquivo desfeito.', 'dinheiro' => 'Gasto em dinheiro lançado.', 'apagado' => 'Gasto apagado.', 'receita' => 'Entradas guardadas no "Quem se paga".', 'conferido' => 'Conferido. O que você marcou com "sempre" já vale para as próximas faturas.',
     'tg' => 'Telegram gravado.', 'teste' => 'Mensagem de teste enviada.', 'tg_off' => 'Telegram desligado.'][$ok] ?? 'Guardado. As próximas contas do mesmo fornecedor já vão para o lugar certo.') . '</div>';
 if ($msg) echo '<div class="erro">' . $h($msg) . '</div>';
 $cartoes = array_values(array_unique(array_column($faturas, 'cartao')));
-echo '<div class="acoes"><details class="card"' . ($msg && str_contains($msg, 'fatura') ? ' open' : '') . '><summary><b>Enviar faturas do cartão</b></summary><form method="post" enctype="multipart/form-data" class="form" id="fat" data-espera="Lendo as faturas… (até 1 minuto cada)">' . $csrf
-    . '<input type="hidden" name="op" value="fatura"><label class="solta" id="solta"><input type="file" name="pdf[]" accept="application/pdf" multiple id="pdfs"><b>Arraste os PDFs aqui</b><span>ou toque para escolher (um ou vários)</span></label>'
+echo '<div class="acoes"><details class="card"' . ($msg && str_contains($msg, 'fatura') ? ' open' : '') . '><summary><b>Enviar faturas e extratos</b></summary><form method="post" enctype="multipart/form-data" class="form" id="fat" data-espera="Lendo… (até 1 minuto cada arquivo)">' . $csrf
+    . '<input type="hidden" name="op" value="fatura"><label class="solta" id="solta"><input type="file" name="pdf[]" accept=".pdf,.ofx,.csv,.txt,application/pdf" multiple id="pdfs"><b>Arraste as faturas e os extratos aqui</b><span>PDF, OFX ou CSV · ou toque para escolher (um ou vários)</span></label>'
     . '<div id="lista"></div><label>Senha do PDF (só se o banco pôs senha)<input type="password" name="senha" autocomplete="off"></label>'
-    . '<button disabled id="ler">Ler as faturas</button><p class="dica">A IA lê de que banco e de quem é cada fatura e classifica os itens: o que ela tem certeza já entra no lugar; a dúvida vai para "Confira". Cada fatura entra no mês do vencimento, e o pagamento dela pelo Inter sai da conta sozinho.</p></form>'
+    . '<button disabled id="ler">Ler</button><p class="dica">A IA vê se é fatura ou extrato, de que banco e de quem é, e classifica os gastos: o que ela tem certeza já entra no lugar; a dúvida vai para "Confira". A fatura entra no mês do vencimento; o extrato, cada movimento no mês dele, e as entradas vão para "Entradas sem dono". O pagamento da fatura e o dinheiro que só passou de uma conta sua para outra saem da conta sozinhos.</p></form>'
     . '<script>(()=>{const f=document.getElementById("fat"),inp=document.getElementById("pdfs"),z=document.getElementById("solta"),lista=document.getElementById("lista"),ler=document.getElementById("ler");'
-    . 'let dt=new DataTransfer();const desenha=()=>{lista.innerHTML="";[...dt.files].forEach((a,i)=>{const d=document.createElement("div");d.className="arq";const n=document.createElement("span");n.className="n";n.textContent=a.name;const x=document.createElement("button");x.type="button";x.className="x";x.textContent="×";x.ariaLabel="Tirar "+a.name;x.onclick=()=>{const m=new DataTransfer();[...dt.files].forEach((b,j)=>{if(j!==i)m.items.add(b)});dt=m;inp.files=dt.files;desenha()};d.append(n,x);lista.append(d)});ler.disabled=!dt.files.length;ler.textContent=dt.files.length>1?"Ler as "+dt.files.length+" faturas":"Ler a fatura"};'
-    . 'const junta=fl=>{[...fl].filter(a=>a.type==="application/pdf"||/\\.pdf$/i.test(a.name)).forEach(a=>{if(![...dt.files].some(b=>b.name===a.name&&b.size===a.size))dt.items.add(a)});inp.files=dt.files;desenha()};'
+    . 'let dt=new DataTransfer();const desenha=()=>{lista.innerHTML="";[...dt.files].forEach((a,i)=>{const d=document.createElement("div");d.className="arq";const n=document.createElement("span");n.className="n";n.textContent=a.name;const x=document.createElement("button");x.type="button";x.className="x";x.textContent="×";x.ariaLabel="Tirar "+a.name;x.onclick=()=>{const m=new DataTransfer();[...dt.files].forEach((b,j)=>{if(j!==i)m.items.add(b)});dt=m;inp.files=dt.files;desenha()};d.append(n,x);lista.append(d)});ler.disabled=!dt.files.length;ler.textContent=dt.files.length>1?"Ler os "+dt.files.length+" arquivos":"Ler o arquivo"};'
+    . 'const junta=fl=>{[...fl].filter(a=>/\\.(pdf|ofx|csv|txt)$/i.test(a.name)).forEach(a=>{if(![...dt.files].some(b=>b.name===a.name&&b.size===a.size))dt.items.add(a)});inp.files=dt.files;desenha()};'
     . 'inp.addEventListener("change",()=>junta(inp.files));["dragenter","dragover"].forEach(t=>z.addEventListener(t,e=>{e.preventDefault();z.classList.add("em")}));["dragleave","drop"].forEach(t=>z.addEventListener(t,e=>{e.preventDefault();z.classList.remove("em")}));z.addEventListener("drop",e=>junta(e.dataTransfer.files));'
     . 'addEventListener("dragover",e=>e.preventDefault());addEventListener("drop",e=>{if(!z.contains(e.target)){e.preventDefault();f.closest("details").open=true;junta(e.dataTransfer.files)}})})()</script></details>'
     . '<details class="card"><summary><b>Lançar gasto em dinheiro</b></summary><form method="post" class="form">' . $csrf . '<input type="hidden" name="op" value="dinheiro">'
@@ -300,7 +337,7 @@ if ($conf || $pelaIa) {
             . '<select name="destino[' . $id . ']" aria-label="De quem é ' . $h(central_nome($l)) . '">' . $opcoes($sel) . '</select><input type="hidden" name="antes[' . $id . ']" value="' . $h($sel) . '">'
             . '<label><input type="checkbox" name="sempre[' . $id . ']" value="1" checked> sempre</label></div>';
     };
-    echo '<form method="post" class="card sem" id="confira">' . $csrf . '<input type="hidden" name="op" value="conferir"><div class="cab"><span>Confira · ' . count($conf) . '</span><small>itens das faturas</small></div>';
+    echo '<form method="post" class="card sem" id="confira">' . $csrf . '<input type="hidden" name="op" value="conferir"><div class="cab"><span>Confira · ' . count($conf) . '</span><small>itens das faturas e extratos</small></div>';
     if ($conf) {
         echo '<p class="dica">A IA ficou em dúvida. Já marquei o palpite dela; enquanto você não confirma, o valor conta no genérico de quem tem o cartão.</p>';
         foreach ($conf as $l) echo $linhaC($l, $l['confira'] !== '' ? $l['confira'] : (string) ($itens[$l['id']] ?? ''));
@@ -313,7 +350,7 @@ if ($conf || $pelaIa) {
     echo '<p style="margin:12px 0 0"><button>Guardar</button></p></form>';
 }
 if ($t['sem_dono']) {
-    echo '<form method="post" class="card sem"><div class="cab"><span>Sem dono · ' . count($t['sem_dono']) . '</span><small>' . $brl(array_sum(array_column($t['sem_dono'], 'valor'))) . ' do Inter e dos cartões</small></div>'
+    echo '<form method="post" class="card sem"><div class="cab"><span>Sem dono · ' . count($t['sem_dono']) . '</span><small>' . $brl(array_sum(array_column($t['sem_dono'], 'valor'))) . ' do Inter, dos cartões e dos extratos</small></div>'
         . '<p class="dica">De quem é cada uma? Com "sempre", o fornecedor fica aprendido para os próximos meses. Pousada: o que sai do Inter o painel dela já conta (não soma de novo); do cartão e do dinheiro soma aqui.</p>'
         . '<input type="hidden" name="csrf" value="' . $_SESSION['csrf'] . '"><input type="hidden" name="op" value="decidir"><input type="hidden" name="mes" value="' . $mes . '">';
     usort($t['sem_dono'], fn($a, $b) => [$a['historico'], $a['data']] <=> [$b['historico'], $b['data']]);
@@ -335,12 +372,12 @@ echo '<tr class="sep"><td colspan="3">Soma dos negócios</td><td>' . $res($qp['s
     . '<tr class="sep"><td colspan="3">Sobra para a casa</td><td>' . $res($qp['sobra']) . '</td></tr>'
     . '<tr class="casa oculto"><td colspan="3">− Casa <button type="button" class="olho" onclick="this.closest(\'tr\').classList.toggle(\'oculto\');this.closest(\'table\').querySelector(\'.fim\').classList.toggle(\'oculto\')" aria-label="Mostrar ou esconder os valores da casa">👁</button></td><td class="v">' . $brl($qp['casa']) . '</td></tr>'
     . '<tr class="sep fim oculto"><td colspan="3"><b>No fim do mês</b></td><td class="v">' . $res($qp['final']) . '</td></tr></table>'
-    . '<p class="dica" style="margin:8px 0 0">Pousada: o faturamento do painel dela (as noites do mês). Veterinária: os pagamentos recebidos no TechVet. Galeria: as entradas do Inter que você marca abaixo.'
+    . '<p class="dica" style="margin:8px 0 0">Pousada: o faturamento do painel dela (as noites do mês). Veterinária: os pagamentos recebidos no TechVet. Galeria: as entradas (do Inter e dos extratos) que você marca abaixo.'
     . ($qp['faltou'] ? ' Negócio "sem dado" fica fora da soma.' : '') . '</p>';
 if ($vetErro !== '') echo '<div class="erro" style="margin:8px 0 0">' . $h($vetErro) . '</div>';
 if ($rc['sem_dono']) {
-    echo '<details' . (isset($_GET['entradas']) ? ' open' : '') . '><summary>Entradas do Inter sem dono · ' . count($rc['sem_dono']) . ' (' . $brl(array_sum(array_column($rc['sem_dono'], 'valor'))) . ')</summary>'
-        . '<form method="post" class="sem" style="padding:8px 0 0"><p class="dica">A maioria é Pix de hóspede, que já está no faturamento da pousada. Marque os aluguéis da Galeria: com "sempre", o nome fica aprendido.</p>'
+    echo '<details' . (isset($_GET['entradas']) ? ' open' : '') . '><summary>Entradas sem dono · ' . count($rc['sem_dono']) . ' (' . $brl(array_sum(array_column($rc['sem_dono'], 'valor'))) . ')</summary>'
+        . '<form method="post" class="sem" style="padding:8px 0 0"><p class="dica">Do Inter, a maioria é Pix de hóspede, que já está no faturamento da pousada. Marque os aluguéis da Galeria e o que for receita de um negócio; o resto, "Não é receita". Com "sempre", o nome fica aprendido. Dinheiro que só passou de uma conta sua para outra sai sozinho.</p>'
         . $csrf . '<input type="hidden" name="op" value="receita">';
     foreach ($rc['sem_dono'] as $e) {
         $id = $h($e['id']);
@@ -372,15 +409,17 @@ foreach (CENTROS as $k => $nome) {
     echo '</section>';
 }
 echo '</div>';
-if ($t['ignorado'][0]) echo '<p class="dica">Fora da conta: ' . $t['ignorado'][0] . ' saída(s) marcadas como "não é custo" (' . $brl($t['ignorado'][1]) . ')' . ($pagFatura ? ', das quais ' . count($pagFatura) . ' pagamento(s) de fatura achado(s) sozinho' : '') . '.</p>';
-$doMes = array_filter($faturas, fn($f) => $f['mes'] === $mes);
+if ($t['ignorado'][0]) echo '<p class="dica">Fora da conta: ' . $t['ignorado'][0] . ' saída(s) marcadas como "não é custo" (' . $brl($t['ignorado'][1]) . ')' . ($pagFatura ? ', das quais ' . count($pagFatura) . ' pagamento(s) de fatura achado(s) sozinho' : '') . '.'
+    . ($transf ? ' ' . count($transf) . ' movimento(s) entre as suas contas também ficaram fora, sozinhos.' : '') . '</p>';
+$doMes = array_filter($faturas, fn($f) => in_array($mes, $f['meses'] ?? [$f['mes']], true));
 $dinheiro = array_filter($extras, fn($l) => ($l['origem'] ?? '') === 'dinheiro');
 if ($doMes || $dinheiro) {
-    echo '<details class="card"><summary>Faturas e dinheiro deste mês (' . (count($doMes) + count($dinheiro)) . ')</summary>';
+    echo '<details class="card"><summary>Faturas, extratos e dinheiro deste mês (' . (count($doMes) + count($dinheiro)) . ')</summary>';
     foreach ($doMes as $fid => $f) echo '<form method="post" class="l">' . $csrf . '<input type="hidden" name="op" value="desfazer"><input type="hidden" name="fatura" value="' . $h($fid) . '">'
-        . '<span>Cartão ' . $h($f['cartao']) . '<small>' . $f['n'] . ' lançamentos' . ($f['vencimento'] ? ' · vence ' . $h(implode('/', array_reverse(explode('-', $f['vencimento'])))) : '')
+        . '<span>' . (($f['tipo'] ?? '') === 'extrato' ? 'Extrato ' : 'Cartão ') . $h($f['cartao']) . '<small>' . $f['n'] . (($f['tipo'] ?? '') === 'extrato' ? ' saídas e ' . $f['entradas'] . ' entradas · ' . $h($f['de'] . ' a ' . $f['ate']) : ' lançamentos')
+        . ($f['vencimento'] ? ' · vence ' . $h(implode('/', array_reverse(explode('-', $f['vencimento'])))) : '')
         . ($f['total'] !== null && abs($f['soma'] - $f['total']) > 1 ? ' · total da fatura ' . $brl($f['total']) : '') . '</small></span><b>' . $brl($f['soma']) . '</b>'
-        . '<button class="sec" onclick="return confirm(\'Tirar esta fatura e todas as linhas dela?\')">Desfazer</button></form>';
+        . '<button class="sec" onclick="return confirm(\'Tirar este arquivo e todas as linhas dele?\')">Desfazer</button></form>';
     foreach ($dinheiro as $l) echo '<form method="post" class="l">' . $csrf . '<input type="hidden" name="op" value="apagar"><input type="hidden" name="id" value="' . $h($l['id']) . '">'
         . '<span>' . $h($l['descricao']) . '<small>' . $h($l['data'] . ' · dinheiro · ' . central_rotulo((string) ($itens[$l['id']] ?? ''))) . '</small></span><b>' . $brl((float) $l['valor']) . '</b>'
         . '<button class="sec" onclick="return confirm(\'Apagar este gasto?\')">Apagar</button></form>';

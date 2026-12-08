@@ -93,13 +93,91 @@ function central_fatura_linhas(array $ia): array {
     $out = [];
     foreach ((array) ($ia['linhas'] ?? []) as $l) {
         if (!is_array($l)) continue;
-        $desc = trim((string) preg_replace('/\s+/', ' ', (string) ($l['descricao'] ?? '')));
-        $v = is_int($l['valor'] ?? null) || is_float($l['valor'] ?? null) ? round((float) $l['valor'], 2) : central_valor_br((string) ($l['valor'] ?? ''));
+        [$desc, $v] = central_linha_base($l);
         if ($desc === '' || $v == 0) continue;
+        if ($v < 0 && preg_match('/\b(pagamento|pgto|deb autom)/', central_norm($desc))) continue;  // o pagamento da fatura anterior, se a IA deixou passar
         $par = trim((string) ($l['parcela'] ?? ''));
         $out[] = ['data' => preg_match('~\d{2}/\d{2}~', (string) ($l['data'] ?? ''), $m) ? $m[0] : '', 'descricao' => mb_substr($desc, 0, 120), 'valor' => $v,
             'parcela' => preg_match('~^\d{1,2}\s*/\s*\d{1,2}$~', $par) ? str_replace(' ', '', $par) : '',
             'final' => preg_match('/(\d{4})\D*$/', (string) ($l['final'] ?? ''), $f) ? $f[1] : ''];
+    }
+    return $out;
+}
+
+/** Descrição limpa e valor de uma linha que a IA devolveu. -> [descricao, valor]. Sem efeitos. */
+function central_linha_base(array $l): array {
+    $v = is_int($l['valor'] ?? null) || is_float($l['valor'] ?? null) ? round((float) $l['valor'], 2) : central_valor_br((string) ($l['valor'] ?? ''));
+    return [trim((string) preg_replace('/\s+/', ' ', (string) ($l['descricao'] ?? ''))), $v];
+}
+
+/** A resposta da IA sobre um extrato -> linhas (data DD/MM/AAAA, descrição, valor: saída negativa, entrada positiva). Data sem ano ganha o
+ *  ano de $hoje (ou o anterior, se o mês ainda não chegou). Linha sem data, descrição ou valor sai. Sem efeitos. */
+function central_extrato_linhas(array $ia, string $hoje): array {
+    $out = [];
+    foreach ((array) ($ia['linhas'] ?? []) as $l) {
+        if (!is_array($l)) continue;
+        [$desc, $v] = central_linha_base($l);
+        if ($desc === '' || $v == 0 || !preg_match('~(\d{2})/(\d{2})(?:/(\d{2,4}))?~', (string) ($l['data'] ?? ''), $m)) continue;
+        $ano = ($m[3] ?? '') !== '' ? (strlen($m[3]) === 2 ? "20$m[3]" : $m[3]) : (string) ((int) substr($hoje, 0, 4) - ("$m[2]" > substr($hoje, 5, 2) ? 1 : 0));
+        $out[] = ['data' => "$m[1]/$m[2]/$ano", 'descricao' => mb_substr($desc, 0, 120), 'valor' => $v];
+    }
+    return $out;
+}
+
+/** Arquivo OFX (o extrato que o banco exporta para programas de finanças) -> o mesmo formato do extrato lido pela IA, sem IA. Sem efeitos. */
+function central_ofx(string $t): array {
+    $t = central_utf8($t);
+    $linhas = [];
+    preg_match_all('~<STMTTRN>(.*?)(?=</STMTTRN>|<STMTTRN>|</BANKTRANLIST>)~is', $t, $m);
+    foreach ($m[1] as $b) {
+        $campo = fn(string $k) => preg_match("~<$k>([^<\r\n]*)~i", $b, $x) ? trim(html_entity_decode($x[1])) : '';
+        $v = central_valor_br($campo('TRNAMT'));
+        if (!preg_match('/^(\d{4})(\d{2})(\d{2})/', $campo('DTPOSTED'), $d) || $v == 0) continue;
+        $desc = trim($campo('NAME') . ' ' . $campo('MEMO'));
+        $linhas[] = ['data' => "$d[3]/$d[2]/$d[1]", 'descricao' => mb_substr($desc !== '' ? $desc : $campo('TRNTYPE'), 0, 120), 'valor' => $v];
+    }
+    $campo = fn(string $k) => preg_match("~<$k>([^<\r\n]*)~i", $t, $x) ? trim($x[1]) : '';
+    return ['tipo' => 'extrato', 'linhas' => $linhas, 'saldo_inicial' => null, 'saldo_final' => preg_match('~<LEDGERBAL>.*?<BALAMT>([^<\r\n]+)~is', $t, $x) ? central_valor_br($x[1]) : null,
+        'ficha' => ['banco' => $campo('ORG') ?: $campo('BANKID'), 'titular' => '', 'final' => substr((string) preg_replace('/\D/', '', $campo('ACCTID')), -4), 'pessoa' => '', 'donos' => []]];
+}
+
+/** Texto em UTF-8 (CSV e OFX de banco costumam vir em Windows-1252). */
+function central_utf8(string $s): string { return mb_check_encoding($s, 'UTF-8') ? $s : mb_convert_encoding($s, 'UTF-8', 'Windows-1252'); }
+
+/** As linhas de um extrato viram saídas (lançamentos, como as da fatura) e entradas (para o "Quem se paga"), uma por mês da data.
+ *  Id pelo conteúdo: o mesmo movimento lido de novo (extratos que se cruzam) não entra duas vezes ($vistos = ids já guardados).
+ *  shortcut: o mesmo movimento lido uma vez do PDF e outra do OFX tem descrição diferente e entra duas vezes; se acontecer, comparar sem a descrição.
+ *  -> [saídas, entradas, quantas já estavam]. Sem efeitos. */
+function central_extrato_lancamentos(string $eid, string $conta, string $pessoa, array $linhas, array $vistos): array {
+    $saidas = $entradas = [];
+    $rep = 0;
+    $n = [];
+    foreach ($linhas as $l) {
+        $k = "$pessoa|{$l['data']}|{$l['valor']}|" . central_norm($l['descricao']);
+        $n[$k] = ($n[$k] ?? 0) + 1;
+        $id = 'x' . substr(sha1("$k|{$n[$k]}"), 0, 12);
+        if (isset($vistos[$id])) { $rep++; continue; }
+        [, $m, $a] = explode('/', $l['data']);
+        $base = ['id' => $id, 'mes' => "$a-$m", 'data' => $l['data'], 'historico' => "Conta $conta", 'descricao' => $l['descricao'], 'valor' => abs($l['valor']), 'fatura' => $eid, 'origem' => 'extrato'];
+        if ($l['valor'] < 0) $saidas[$id] = $base + ['extra' => true, 'padrao' => '', 'parcela' => '', 'pessoa' => $pessoa];
+        else $entradas[$id] = $base;
+    }
+    return [$saidas, $entradas, $rep];
+}
+
+/** Dinheiro que só mudou de conta (Inter da empresa ↔ conta pessoal, ou entre contas pessoais): uma saída e uma entrada do mesmo valor, em
+ *  contas diferentes (uma delas de extrato enviado), a até 3 dias, com o nome de alguém da casa ou da AET numa das descrições.
+ *  Os dois lados viram "não é custo" / "não é receita". -> [id => NAO_E_CUSTO]. Sem efeitos. */
+function central_transferencias(array $saidas, array $entradas): array {
+    $nomes = implode('|', array_merge(['fioravanso', 'aet'], ...array_values(PESSOAS)));
+    $nosso = fn(array $x) => (bool) preg_match("/\b($nomes)\b/", central_norm(central_nome($x)));
+    $dia = fn(array $x) => ($d = DateTime::createFromFormat('!d/m/Y', (string) ($x['data'] ?? ''))) ? $d->getTimestamp() : null;
+    $out = [];
+    foreach ($saidas as $s) foreach ($entradas as $e) {
+        if (isset($out[$e['id']]) || $s['historico'] === $e['historico'] || (($s['origem'] ?? '') !== 'extrato' && ($e['origem'] ?? '') !== 'extrato')) continue;
+        if (abs((float) $s['valor'] - (float) $e['valor']) > 0.01 || ($a = $dia($s)) === null || ($b = $dia($e)) === null || abs($a - $b) > 3 * 86400 || (!$nosso($s) && !$nosso($e))) continue;
+        $out[(string) $s['id']] = $out[(string) $e['id']] = NAO_E_CUSTO;
+        break;
     }
     return $out;
 }
@@ -345,7 +423,12 @@ function central_buscar(string $mes, bool $forcar = false): array {
     return $cache ? [$cache['dados'], "$erro Mostrando a cópia de " . date('d/m H:i', (int) $cache['em']) . '.'] : [[], $erro];
 }
 
-/** Lançamentos das faturas e do dinheiro de um mês, no formato das saídas do banco. */
+/** Entradas dos extratos enviados num mês, no formato das entradas do Inter. */
+function central_entradas(string $mes): array {
+    return array_values(array_filter(central_ler('entradas'), fn($l) => ($l['mes'] ?? '') === $mes));
+}
+
+/** Lançamentos das faturas, dos extratos e do dinheiro de um mês, no formato das saídas do banco. */
 function central_extras(string $mes): array {
     return array_values(array_filter(central_ler('lancamentos'), fn($l) => ($l['mes'] ?? '') === $mes));
 }
@@ -376,23 +459,31 @@ function central_pdf_texto(string $arquivo, string $senha = ''): array {
     $saida = tempnam(sys_get_temp_dir(), 'fat');
     $log = (string) shell_exec('gs -q -dNOPAUSE -dBATCH -dSAFER -sDEVICE=txtwrite ' . ($senha !== '' ? '-sPDFPassword=' . escapeshellarg($senha) . ' ' : '')
         . '-o ' . escapeshellarg($saida) . ' ' . escapeshellarg($arquivo) . ' 2>&1');
-    $t = (string) @file_get_contents($saida);
+    $t = implode("\n", array_map(fn($l) => (string) preg_replace('/\s{3,}/', ' | ', trim($l)), preg_split('/\R/', (string) @file_get_contents($saida))));  // colunas lado a lado viram " | "
     @unlink($saida);
     if (mb_strlen(trim($t)) >= 50) return [$t, ''];
     if (stripos($log, 'password') !== false) return ['', $senha === '' ? 'A fatura tem senha: escreva a senha do PDF e envie de novo.' : 'A senha do PDF não abriu a fatura.'];
     return ['', 'Não consegui ler o texto do PDF (ele pode ser uma foto). Baixe a fatura de novo no app do banco.'];
 }
 
-/** Pergunta ao Groq (chave e modelo em config.json) e devolve o JSON. Espera e tenta de novo quando o limite por minuto estoura. */
-function central_ia_json(string $sistema, string $texto): array {
+/** Pergunta à IA e devolve o JSON. Com `openai_key` em config.json (a chave da Tecnologia), a OpenAI (`openai_model`, padrão gpt-4.1; $rapido =
+ *  gpt-4.1-mini), que também lê o PDF direto ($conteudo = [arquivo]); sem ela, o Groq, só texto (o plano grátis corta faturas grandes,
+ *  07/12/2026). Espera e tenta de novo quando o limite por minuto estoura. */
+function central_ia_json(string $sistema, string|array $conteudo, bool $rapido = false): array {
     $cfg = central_ler('config');
-    if (($cfg['groq_key'] ?? '') === '') throw new RuntimeException('A chave da IA não está configurada no servidor.');
+    $openai = ($cfg['openai_key'] ?? '') !== '';
+    if (!$openai && ($cfg['groq_key'] ?? '') === '') throw new RuntimeException('A chave da IA não está configurada no servidor.');
+    if (!$openai && is_array($conteudo)) throw new RuntimeException('Ler o PDF direto precisa da chave da OpenAI no servidor.');
+    if (is_array($conteudo)) $conteudo = [['type' => 'file', 'file' => ['filename' => 'documento.pdf', 'file_data' => 'data:application/pdf;base64,' . base64_encode((string) file_get_contents($conteudo[0]))]]];
+    $groq = $cfg['groq_model'] ?? 'openai/gpt-oss-120b';
+    $corpo = $openai ? ['model' => $rapido ? 'gpt-4.1-mini' : ($cfg['openai_model'] ?? 'gpt-4.1')]
+        : ['model' => $groq, 'max_completion_tokens' => 8000] + (str_contains($groq, 'gpt-oss') ? ['reasoning_effort' => 'low'] : []);  // senão o raciocínio gasta a resposta inteira
     for ($t = 0; $t < 3; $t++) {
-        $ch = curl_init('https://api.groq.com/openai/v1/chat/completions');
-        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 90, CURLOPT_POST => true,
-            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $cfg['groq_key']],
-            CURLOPT_POSTFIELDS => json_encode(['model' => $cfg['groq_model'] ?? 'llama-3.3-70b-versatile', 'temperature' => 0, 'response_format' => ['type' => 'json_object'],
-                'messages' => [['role' => 'system', 'content' => $sistema], ['role' => 'user', 'content' => $texto]]])]);
+        $ch = curl_init($openai ? 'https://api.openai.com/v1/chat/completions' : 'https://api.groq.com/openai/v1/chat/completions');
+        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 300, CURLOPT_POST => true,
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . ($openai ? $cfg['openai_key'] : $cfg['groq_key'])],
+            CURLOPT_POSTFIELDS => json_encode($corpo + ['temperature' => 0, 'response_format' => ['type' => 'json_object'],
+                'messages' => [['role' => 'system', 'content' => $sistema], ['role' => 'user', 'content' => $conteudo]]])]);
         $r = json_decode((string) curl_exec($ch), true);
         $j = json_decode((string) ($r['choices'][0]['message']['content'] ?? ''), true);
         if (is_array($j)) return $j;
@@ -402,16 +493,21 @@ function central_ia_json(string $sistema, string $texto): array {
     throw new RuntimeException('A IA não respondeu: ' . ($r['error']['message'] ?? 'sem resposta') . '.');
 }
 
-const FATURA_IA = 'Você lê o texto (pode ser só um pedaço) de uma fatura de cartão de crédito brasileira. Devolva só JSON: '
-    . '{"banco":"nome do banco ou emissor (ex.: Nubank, Itaú, Inter) ou vazio","titular":"nome do titular como está escrito ou vazio","final":"4 últimos dígitos do cartão do titular ou vazio",'
-    . '"cartoes":[{"final":"4 dígitos","nome":"nome impresso nesse cartão"}],"vencimento":"AAAA-MM-DD ou vazio","total":número ou null,'
-    . '"linhas":[{"data":"DD/MM","descricao":"texto","valor":número,"parcela":"N/M ou vazio","final":"4 dígitos do cartão desta compra, se a fatura separa por cartão, ou vazio"}]}. '
-    . 'Em "cartoes", cada cartão (titular, adicional, virtual) que aparece com nome e final. '
-    . 'Em "linhas", cada compra, assinatura, tarifa, anuidade, juros, multa e IOF lançados NESTA fatura, com o valor em reais (compra em dólar: o valor já convertido em reais). '
-    . 'Estorno ou crédito: valor negativo. NÃO inclua: o pagamento da fatura anterior, saldo anterior, total, limites, resumo, nem as parcelas das próximas faturas. '
-    . 'Copie a descrição como está escrita. Não invente nada; o que não aparece neste pedaço fica vazio, e se não há lançamentos, "linhas": []. "total" = o valor total desta fatura, se aparecer.';
+const DOC_IA = 'Você lê um documento financeiro brasileiro (o PDF, ou o texto tirado dele, que pode ser só um pedaço): uma FATURA de cartão de crédito ou um EXTRATO de conta bancária. Devolva só JSON: '
+    . '{"tipo":"fatura" ou "extrato" ou "outro","banco":"nome do banco ou emissor (ex.: Nubank, Itaú, Santander) ou vazio","titular":"nome do titular como está escrito ou vazio",'
+    . '"final":"4 últimos dígitos do cartão do titular (fatura) ou da conta (extrato), ou vazio","cartoes":[{"final":"4 dígitos","nome":"nome impresso nesse cartão"}],'
+    . '"vencimento":"AAAA-MM-DD ou vazio","total":número ou null,"saldo_inicial":número ou null,"saldo_final":número ou null,'
+    . '"linhas":[{"data":"DD/MM/AAAA, ou DD/MM se o ano não aparece","descricao":"texto","valor":número,"parcela":"N/M ou vazio","final":"4 dígitos do cartão desta compra, se a fatura separa por cartão, ou vazio"}]}. '
+    . 'FATURA: em "linhas", cada compra, parcela, assinatura, tarifa, anuidade, juros, multa e IOF lançados NESTA fatura (seções como Despesas, Compras, Parcelamentos, Lançamentos), com o valor em reais; quando há R$ e US$, use o R$. '
+    . 'Compra = positivo; estorno ou crédito = negativo. "IOF DESPESA NO EXTERIOR" é uma linha (data = a da compra de antes dela); "COTAÇÃO DOLAR" não é. '
+    . 'NÃO inclua: o pagamento da fatura anterior (ex.: "DEB AUTOM DE FATURA", "PAGAMENTO"), saldo anterior, "VALOR TOTAL" de seção, resumo da fatura, histórico de faturas, opções de pagamento, limites, milhas ou pontos, '
+    . 'tabelas explicativas (ex.: "Anuidade - entenda como é calculada"), nem as parcelas das próximas faturas. Em "cartoes", cada cartão (titular, adicional, virtual) com nome e final. "total" = o total a pagar desta fatura. '
+    . 'EXTRATO: em "linhas", cada movimento que muda o saldo da conta (Pix, TED, boleto, débito, cartão de débito, tarifa, aplicação, resgate, rendimento, salário): saída = negativo, entrada = positivo. '
+    . 'NÃO inclua linhas de saldo ("SALDO DO DIA", "SALDO ANTERIOR") nem lançamentos futuros ou agendados. "saldo_inicial" e "saldo_final" = o saldo no começo e no fim do período do extrato. '
+    . 'O documento pode ter colunas lado a lado; no texto, uma mesma linha pode ter dois lançamentos separados por " | ": leia cada um. Número solto antes da data (ex.: "3 27/09 MERCADO") é um ícone do banco: ignore. '
+    . 'Copie a descrição como está escrita. Não invente nada; o que não aparece fica vazio, e se não há lançamentos, "linhas": [].';
 
-const CLASSIFICA_IA = 'Você classifica gastos de cartão de crédito de uma família que tem negócios. Para cada item, escolha UM destino: '
+const CLASSIFICA_IA = 'Você classifica gastos (de cartão de crédito ou saídas de conta bancária) de uma família que tem negócios. Para cada item, escolha UM destino: '
     . 'tecnologia = software, nuvem, domínios, hospedagem de sites, IA (OpenAI, ChatGPT, Anthropic, Claude, Groq, Perplexity, Higgsfield, Apify), Google Workspace, Apple iCloud, GitHub, Hostinger, Canva, CapCut, apps de trabalho; '
     . 'pousada = Pousada Campeche Lofts (Florianópolis): limpeza, enxoval, cama e banho, amenities, lavanderia, manutenção e material de construção da pousada, Airbnb, Booking; '
     . 'veterinaria = clínica veterinária da Dra. Fernanda: medicamentos e materiais veterinários, CRMV, cursos e congressos de veterinária; '
@@ -420,38 +516,103 @@ const CLASSIFICA_IA = 'Você classifica gastos de cartão de crédito de uma fam
     . 'casa:mercado (supermercado, feira, padaria, açougue, hortifruti), casa:saude (farmácia, médico, dentista, exames, plano de saúde, academia), '
     . 'casa:transporte (combustível, Uber, 99, estacionamento, pedágio, oficina, seguro do carro), casa:servicos (diarista, jardineiro, consertos da casa), '
     . 'casa:lazer (restaurante, bar, delivery de comida, viagem, hotel, passagem, cinema, show, passeio), casa:filhas (escola, cursos, roupas e coisas das filhas), '
-    . 'casa:leo e casa:fernanda (roupas, presentes e gastos pessoais de cada um); ignorar = pagamento de fatura, transferência. '
+    . 'casa:leo e casa:fernanda (roupas, presentes e gastos pessoais de cada um); ignorar = pagamento de fatura de cartão, transferência para conta própria, aplicação ou resgate de investimento. '
+    . 'Pix, TED ou boleto para nome de pessoa = "baixa"; saque em dinheiro = casa:leo ou casa:fernanda (o dono), "baixa". '
     . 'Estorno (valor negativo) vai para o MESMO destino da compra estornada, nunca ignorar. '
     . 'Use o "dono" do cartão para gastos pessoais. certeza "alta" só quando o estabelecimento claramente pertence ao destino; '
     . 'loja genérica ou marketplace (Mercado Livre, Amazon, Shopee, Magalu), nome de pessoa, sigla sem sentido ou qualquer dúvida = "baixa", com o melhor palpite. '
     . 'Devolva só JSON: {"itens":[{"i":número do item,"destino":"um dos destinos acima","certeza":"alta" ou "baixa"}]}.';
 
-/** Lê a fatura inteira, um pedaço por vez. -> ['vencimento', 'total', 'linhas', 'ficha' => central_fatura_ficha] ou ['erro']. */
-function central_ler_fatura(string $arquivo, string $senha = ''): array {
-    [$texto, $erro] = central_pdf_texto($arquivo, $senha);
-    if ($erro !== '') return ['erro' => $erro];
-    $venc = '';
-    $total = null;
-    $linhas = $pedacos = [];
+/** Lê uma fatura ou um extrato (PDF, OFX, CSV ou TXT). Com a OpenAI, o PDF vai inteiro (ela vê as colunas; o texto do Ghostscript as embaralha);
+ *  sem ela, o texto vai ao Groq em pedaços. -> ['tipo' => fatura|extrato, 'linhas', 'ficha' => central_fatura_ficha, + fatura: vencimento,
+ *  total; extrato: saldo_inicial, saldo_final] ou ['erro']. */
+function central_ler_documento(string $arquivo, string $nome, string $senha = ''): array {
+    $ext = strtolower(pathinfo($nome, PATHINFO_EXTENSION));
+    if ($ext === 'ofx') { $r = central_ofx((string) file_get_contents($arquivo)); return $r['linhas'] ? $r : ['erro' => 'Não achei movimentos neste OFX.']; }
+    $openai = (central_ler('config')['openai_key'] ?? '') !== '';
+    $pdf = '';
+    if ($ext === 'pdf') {
+        [$texto, $erro] = central_pdf_texto($arquivo, $senha);
+        if ($erro !== '' && (!$openai || str_contains($erro, 'senha'))) return ['erro' => $erro];
+        if ($openai) $pdf = $senha !== '' ? central_pdf_sem_senha($arquivo, $senha) : $arquivo;
+    } else $texto = central_utf8((string) file_get_contents($arquivo));
+    $paginas = $pdf !== '' ? central_pdf_paginas($pdf) : [];
+    $ler = function (string $aviso = '') use ($paginas, $texto, $openai): array {
+        $pedacos = [];
+        // uma página por vez: com a fatura inteira de uma vez, a IA pulava dezenas de lançamentos
+        foreach ($paginas as $pg) $pedacos[] = central_ia_json(DOC_IA . ' Você recebe UMA página do documento.' . $aviso, [$pg]);
+        if ($paginas) return central_documento_junta($pedacos);
+        else foreach (central_partes($texto, $openai ? 60000 : 9000) as $parte) $pedacos[] = central_ia_json(DOC_IA . $aviso, $parte);
+        return central_documento_junta($pedacos);
+    };
     try {
-        foreach (central_partes($texto) as $parte) {
-            $j = central_ia_json(FATURA_IA, $parte);
-            $pedacos[] = $j;
-            if ($venc === '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($j['vencimento'] ?? ''))) $venc = $j['vencimento'];
-            if ($total === null && is_numeric($j['total'] ?? null) && $j['total'] > 0) $total = round((float) $j['total'], 2);
-            $linhas = [...$linhas, ...central_fatura_linhas($j)];
+        $r = $ler();
+        // a IA às vezes pula lançamentos: se a conta não fecha, ela lê de novo sabendo a diferença, e fica a leitura que chega mais perto
+        if (($dif = central_documento_diferenca($r)) > 1) {
+            $r2 = $ler(' ATENÇÃO: numa leitura anterior deste mesmo documento, ' . ($r['tipo'] === 'fatura' ? 'a soma das linhas deu R$ ' . round(array_sum(array_column($r['linhas'], 'valor')), 2) . ' e o total a pagar é R$ ' . $r['total']
+                : 'o saldo inicial mais os movimentos não chegou ao saldo final (diferença de R$ ' . round($dif, 2) . ')') . ': faltaram ou sobraram lançamentos. Leia de novo TODAS as seções de lançamentos de TODAS as páginas, inclusive as do cartão adicional e as colunas da direita.');
+            if (isset($r2['tipo']) && central_documento_diferenca($r2) < $dif) $r = $r2;
         }
     } catch (RuntimeException $e) {
         return ['erro' => $e->getMessage()];
+    } finally {
+        if ($pdf !== '' && $pdf !== $arquivo) @unlink($pdf);
+        array_map('unlink', $paginas);
     }
-    return $linhas ? ['vencimento' => $venc, 'total' => $total, 'linhas' => $linhas, 'ficha' => central_fatura_ficha($pedacos)] : ['erro' => 'A IA não achou nenhum lançamento nesta fatura.'];
+    return $r;
+}
+
+/** As respostas da IA (uma por pedaço) -> o documento lido (ver central_ler_documento). Sem efeitos. */
+function central_documento_junta(array $pedacos): array {
+    $tipos = array_count_values(array_filter(array_map(fn($j) => (string) ($j['tipo'] ?? ''), $pedacos), fn($t) => in_array($t, ['fatura', 'extrato'], true)));
+    arsort($tipos);
+    $tipo = (string) (array_key_first($tipos) ?? '');
+    if ($tipo === '') return ['erro' => 'Não parece fatura de cartão nem extrato de conta.'];
+    $r = ['tipo' => $tipo, 'linhas' => [], 'ficha' => central_fatura_ficha($pedacos), 'vencimento' => '', 'total' => null, 'saldo_inicial' => null, 'saldo_final' => null];
+    foreach ($pedacos as $j) {
+        if ($r['vencimento'] === '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($j['vencimento'] ?? ''))) $r['vencimento'] = $j['vencimento'];
+        if ($r['total'] === null && is_numeric($j['total'] ?? null) && $j['total'] > 0) $r['total'] = round((float) $j['total'], 2);
+        if ($r['saldo_inicial'] === null && is_numeric($j['saldo_inicial'] ?? null)) $r['saldo_inicial'] = round((float) $j['saldo_inicial'], 2);
+        if (is_numeric($j['saldo_final'] ?? null)) $r['saldo_final'] = round((float) $j['saldo_final'], 2);
+        $r['linhas'] = [...$r['linhas'], ...($tipo === 'fatura' ? central_fatura_linhas($j) : central_extrato_linhas($j, date('Y-m-d')))];
+    }
+    return $r['linhas'] ? $r : ['erro' => 'A IA não achou nenhum lançamento neste arquivo.'];
+}
+
+/** Quanto a leitura erra a conta do próprio documento: fatura = soma das linhas × total a pagar; extrato = saldo inicial + movimentos × saldo
+ *  final. 0 = fecha ou o documento não mostra o número; erro = infinito. Sem efeitos. */
+function central_documento_diferenca(array $r): float {
+    if (!isset($r['tipo'])) return INF;
+    $soma = array_sum(array_column($r['linhas'], 'valor'));
+    if ($r['tipo'] === 'fatura') return $r['total'] === null ? 0.0 : abs($soma - $r['total']);
+    return $r['saldo_inicial'] === null || $r['saldo_final'] === null ? 0.0 : abs($r['saldo_inicial'] + $soma - $r['saldo_final']);
+}
+
+/** O PDF em um arquivo por página (temporários: quem chama apaga). Até 30 páginas. */
+function central_pdf_paginas(string $arquivo): array {
+    $base = tempnam(sys_get_temp_dir(), 'pg');
+    @unlink($base);
+    shell_exec('gs -q -dNOPAUSE -dBATCH -dSAFER -dLastPage=30 -sDEVICE=pdfwrite -o ' . escapeshellarg("$base-%03d.pdf") . ' ' . escapeshellarg($arquivo) . ' 2>&1');
+    return glob("$base-*.pdf") ?: [];
+}
+
+/** Cópia do PDF sem a senha (a OpenAI não abre PDF trancado). */
+function central_pdf_sem_senha(string $arquivo, string $senha): string {
+    $saida = tempnam(sys_get_temp_dir(), 'pdf');
+    shell_exec('gs -q -dNOPAUSE -dBATCH -dSAFER -sDEVICE=pdfwrite -sPDFPassword=' . escapeshellarg($senha) . ' -o ' . escapeshellarg($saida) . ' ' . escapeshellarg($arquivo) . ' 2>&1');
+    return $saida;
+}
+
+/** O saldo do extrato fecha? saldo inicial + movimentos = saldo final (até 5 centavos). null = o extrato não mostra os saldos. Sem efeitos. */
+function central_saldo_fecha(?float $ini, ?float $fim, array $linhas): ?bool {
+    return $ini === null || $fim === null ? null : abs($ini + array_sum(array_column($linhas, 'valor')) - $fim) <= 0.05;
 }
 
 /** Pede à IA o destino das linhas sem regra, até 80 por vez. Falhou = tudo em dúvida (vai para Confira). -> [i => [destino, certeza]]. */
 function central_classificar_ia(array $lancs, array $regras): array {
     $out = [];
     foreach (array_chunk(central_classificar_pedido($lancs, $regras), 80) as $lote) {
-        try { $j = central_ia_json(CLASSIFICA_IA, json_encode(['itens' => $lote], JSON_UNESCAPED_UNICODE)); } catch (RuntimeException) { continue; }
+        try { $j = central_ia_json(CLASSIFICA_IA, json_encode(['itens' => $lote], JSON_UNESCAPED_UNICODE), true); } catch (RuntimeException) { continue; }
         foreach ((array) ($j['itens'] ?? []) as $x) if (is_array($x) && isset($x['i'])) $out[(int) $x['i']] = [(string) ($x['destino'] ?? ''), ($x['certeza'] ?? '') === 'alta' ? 'alta' : 'baixa'];
     }
     return $out;
