@@ -590,6 +590,8 @@ function central_radar(array $porMes, string $mes, array $regras, array $itens, 
             $rep[$rk] = ['chave' => $k, 'nome' => central_nome($s), 'valor' => round((float) $s['valor'], 2), 'vezes' => ($rep[$rk]['vezes'] ?? 0) + 1];
         }
         if (str_starts_with($k, 'iof') || preg_match('~^\d+/\d+$~', (string) ($s['parcela'] ?? '')) || preg_match('~\(\d{1,2}/\d{1,2}\)~', central_nome($s))) continue;  // IOF segue a compra
+        // Pix e boleto não são assinatura: pessoa (ballet, diarista), contador, imposto, recarga (Leonardo, 08/12/2026); assinatura vem no cartão ou em débito automático
+        if (preg_match('~\bpix\b|pagamento (efetuado|de titulo|de boleto)~', central_norm(($s['historico'] ?? '') . ' ' . central_nome($s)))) continue;
         if (!preg_match('~^(\d{1,2})/~', (string) ($s['data'] ?? ''), $dm)) continue;
         $dia = (int) $dm[1] >= 28 ? 31 : (int) $dm[1];
         $c = ($itens[(string) $s['id']] ?? '') ?: central_regra($regras, $k);
@@ -625,11 +627,14 @@ function central_radar(array $porMes, string $mes, array $regras, array $itens, 
  *  nome; a que já apareceu pelo cartão (mesma primeira palavra e valor até 2% diferente) não repete. -> a lista, da maior para a menor. Sem efeitos. */
 function central_radar_painel(array $ass, array $p, array $nao): array {
     $soma = [];
+    $vezes = array_count_values(array_map(fn($i) => central_norm((string) $i['nome']), [...(array) ($p['pousada'] ?? []), ...(array) ($p['fora'] ?? [])]));
     foreach ([[(array) ($p['pousada'] ?? []), 'pousada'], [(array) ($p['fora'] ?? []), 'tecnologia']] as [$lista, $centro])
         foreach ($lista as $i) {
             if ($centro === 'pousada' && ($i['tipo'] ?? '') !== 'fixo') continue;
             $k = central_norm((string) $i['nome']);
             if ($k === '' || isset($nao[$k])) continue;
+            // anual (IPTU, seguro, domínio, VPS de 12 meses) não é assinatura do mês; pago mais de uma vez no mês = cobra pelo uso (WhatsApp, API)
+            if (str_contains((string) ($i['detalhe'] ?? ''), 'anual') || ($vezes[$k] ?? 0) > 1) continue;
             $soma[$k] = ['chave' => $k, 'nome' => (string) $i['nome'], 'valor' => round(($soma[$k]['valor'] ?? 0) + (float) $i['valor'], 2), 'centro' => central_rotulo($centro), 'painel' => true];
         }
     foreach ($soma as $k => $a) {
