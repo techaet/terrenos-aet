@@ -7,6 +7,31 @@ const CASA = ['leo' => 'Leo', 'fernanda' => 'Fernanda', 'filhas' => 'Filhas', 'm
     'saude' => 'Saúde', 'transporte' => 'Transporte', 'servicos' => 'Diarista e serviços', 'lazer' => 'Lazer e viagens'];
 const NAO_E_CUSTO = 'ignorar';
 
+/** As divisões da Casa: as do dono (categorias.json, tela Categorias) ou as de fábrica (CASA). Leo e Fernanda não saem: são os donos dos
+ *  cartões (PESSOAS). */
+function central_casa(): array {
+    static $c = null;
+    return $c ??= ((array) (central_ler('categorias')['casa'] ?? []) ?: CASA);
+}
+
+/** Chave nova para uma divisão da Casa ("Pets e veterinário" -> "pets-e-veterinario"), sem repetir uma que existe. Sem efeitos. */
+function central_casa_chave(string $nome, array $casa): string {
+    $k = str_replace(' ', '-', central_norm($nome)) ?: 'divisao';
+    for ($n = 2, $b = $k; isset($casa[$k]); $n++) $k = "$b-$n";
+    return $k;
+}
+
+/** Apagar a divisão $de da Casa: o que estava nela (regras, decisões e marcas da IA nos lançamentos) passa para $para. -> [regras, itens,
+ *  lançamentos]. Sem efeitos. */
+function central_casa_mover(array $regras, array $itens, array $lanc, string $de, string $para): array {
+    $de = "casa:$de";
+    foreach ($regras as $k => $d) if ($d === $de) $regras[$k] = $para;
+    foreach ($itens as $k => $d) if ($d === $de) $itens[$k] = $para;
+    foreach ($lanc as &$l) foreach (['ia', 'confira', 'padrao'] as $c) if (($l[$c] ?? null) === $de) $l[$c] = $para;
+    unset($l);
+    return [$regras, $itens, $lanc];
+}
+
 /** Nome do fornecedor para a regra: sem acento, minúsculo, sem números (o mesmo fornecedor muda o número da fatura). */
 function central_norm(string $s): string {
     $s = mb_strtolower(trim($s));
@@ -20,7 +45,7 @@ function central_nome(array $s): string { return trim((string) ($s['descricao'] 
 /** Destino válido: um centro, "casa:<parte>" ou NAO_E_CUSTO. */
 function central_destino_ok(string $d): bool {
     if ($d === NAO_E_CUSTO || isset(CENTROS[$d])) return true;
-    return str_starts_with($d, 'casa:') && isset(CASA[substr($d, 5)]);
+    return str_starts_with($d, 'casa:') && isset(central_casa()[substr($d, 5)]);
 }
 
 /** Junta o que a pousada mandou (central_api.php) com as decisões do dono. Decisão de um lançamento ($itens[id]) vale mais que a regra do
@@ -37,7 +62,7 @@ function central_montar(array $p, array $regras, array $itens, array $extras = [
     };
     foreach ((array) ($p['pousada'] ?? []) as $i) $soma('pousada', (string) $i['nome'], (float) $i['valor'], (string) ($i['detalhe'] ?? ''));
     foreach ((array) ($p['fora'] ?? []) as $i) $soma('tecnologia', (string) $i['nome'], (float) $i['valor'], trim('painel da pousada · ' . ($i['detalhe'] ?? ''), ' ·'));
-    $casa = array_fill_keys(array_keys(CASA), 0.0);
+    $casa = array_fill_keys(array_keys(central_casa()), 0.0);
     $sem = [];
     $naPousada = $ign = $pousadaExtra = [0, 0.0];
     $contados = array_flip(array_map('strval', (array) ($p['contados'] ?? [])));
@@ -49,9 +74,9 @@ function central_montar(array $p, array $regras, array $itens, array $extras = [
         if ($d === NAO_E_CUSTO) { $ign = [$ign[0] + 1, round($ign[1] + $v, 2)]; continue; }
         if ($d === 'pousada') $pousadaExtra = [$pousadaExtra[0] + 1, round($pousadaExtra[1] + $v, 2)];
         $parte = str_starts_with($d, 'casa:') ? substr($d, 5) : '';
-        if ($parte !== '') $casa[$parte] = round($casa[$parte] + $v, 2);
+        if ($parte !== '') $casa[$parte] = round(($casa[$parte] ?? 0) + $v, 2);
         $falta = preg_match('~^(\d+)/(\d+)$~', (string) ($s['parcela'] ?? ''), $pm) && $pm[2] > $pm[1] ? 'faltam ' . ($pm[2] - $pm[1]) : '';
-        $soma($parte !== '' ? 'casa' : $d, central_nome($s), $v, implode(' · ', array_filter([$s['data'] ?? '', !empty($s['extra']) ? $s['historico'] : '', $parte !== '' ? CASA[$parte] : '',
+        $soma($parte !== '' ? 'casa' : $d, central_nome($s), $v, implode(' · ', array_filter([$s['data'] ?? '', !empty($s['extra']) ? $s['historico'] : '', $parte !== '' ? (central_casa()[$parte] ?? $parte) : '',
             $falta, ($s['ia'] ?? '') === $d ? 'IA' : '', isset($s['confira']) ? 'a conferir' : ''])));
     }
     foreach ($c as &$x) usort($x['linhas'], fn($a, $b) => $b['valor'] <=> $a['valor']);
@@ -140,7 +165,7 @@ function central_decidir(array $regras, array $itens, array $escolhas): array {
 
 function central_rotulo(string $d): string {
     if ($d === NAO_E_CUSTO) return 'Transferência / não é custo';
-    return str_starts_with($d, 'casa:') ? 'Casa · ' . (CASA[substr($d, 5)] ?? '?') : (CENTROS[$d] ?? $d);
+    return str_starts_with($d, 'casa:') ? 'Casa · ' . (central_casa()[substr($d, 5)] ?? '?') : (CENTROS[$d] ?? $d);
 }
 
 // ---------- Faturas do cartão, gastos em dinheiro e radar de assinaturas (fase 2) ----------
@@ -279,7 +304,7 @@ function central_pessoa(string $nome): string {
 /** "Nubank Leo •1234". Sem efeitos. */
 function central_cartao_nome(string $banco, string $pessoa, string $final): string {
     $b = trim(mb_convert_case(mb_strtolower(trim($banco)), MB_CASE_TITLE));
-    return trim(($b !== '' ? $b : 'Cartão') . ($pessoa !== '' ? ' ' . CASA[$pessoa] : '') . ($final !== '' ? " •$final" : ''));
+    return trim(($b !== '' ? $b : 'Cartão') . ($pessoa !== '' ? ' ' . (central_casa()[$pessoa] ?? CASA[$pessoa]) : '') . ($final !== '' ? " •$final" : ''));
 }
 
 /** O que cada pedaço da fatura disse sobre ela (banco, titular, final, cartões) -> uma ficha só (vale o primeiro que achou).
@@ -688,7 +713,9 @@ function central_saldo_fecha(?float $ini, ?float $fim, array $linhas): ?bool {
 function central_classificar_ia(array $lancs, array $regras): array {
     $out = [];
     foreach (array_chunk(central_classificar_pedido($lancs, $regras), 80) as $lote) {
-        try { $j = central_ia_json(CLASSIFICA_IA, json_encode(['itens' => $lote], JSON_UNESCAPED_UNICODE), true); } catch (RuntimeException) { continue; }
+        $novas = array_diff_key(central_casa(), CASA);  // divisões que o dono criou: a IA também pode usar
+        $sis = CLASSIFICA_IA . ($novas ? ' Outras divisões da casa: ' . implode(', ', array_map(fn($k, $n) => "casa:$k ($n)", array_keys($novas), $novas)) . '.' : '');
+        try { $j = central_ia_json($sis, json_encode(['itens' => $lote], JSON_UNESCAPED_UNICODE), true); } catch (RuntimeException) { continue; }
         foreach ((array) ($j['itens'] ?? []) as $x) if (is_array($x) && isset($x['i'])) $out[(int) $x['i']] = [(string) ($x['destino'] ?? ''), ($x['certeza'] ?? '') === 'alta' ? 'alta' : 'baixa'];
     }
     return $out;
