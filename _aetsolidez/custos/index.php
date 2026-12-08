@@ -611,7 +611,7 @@ foreach ($radar['assinaturas'] as $a) {
     echo '<div class="l' . ($x ? ' alerta' : '') . '"><span>' . ($x ? '📈 ' : '') . $h($a['nome']) . '<small>' . $h($a['centro']) . ($x ? ' · subiu de ' . $brl($x['de']) : '') . ' · ' . $brl($a['anual']) . ' por ano</small></span><b>' . $brl($a['valor']) . '</b></div>';
 }
 if (!$radar['assinaturas']) echo '<p class="dica">Nenhuma ainda.</p>';
-echo '<p class="dica">Assinatura = o mesmo nome, no mesmo dia do mês e com o mesmo valor em dois meses seguidos. Compra parcelada não conta.</p>';
+echo '<p class="dica">Assinatura = o mesmo nome, no mesmo dia do mês e com o mesmo valor em dois meses seguidos. Compra parcelada não conta. "Em dobro" só avisa quando uma assinatura cobra duas vezes o mesmo valor no mesmo mês da compra.</p>';
 echo '</details>';
 echo '<details open class="card" id="telegram"' . (in_array($ok, ['tg', 'teste', 'tg_off'], true) || str_contains($msg, 'Telegram') || str_contains($msg, 'mensagem') ? ' open' : '') . '><summary><b>Avisos no Telegram</b> · '
     . (!empty($cfg['tg_chat']) ? 'ligados (@' . $h($cfg['tg_bot']) . ')' : 'desligados') . '</summary>';

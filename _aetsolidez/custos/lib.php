@@ -408,8 +408,9 @@ function central_partes(string $texto, int $max = 9000): array {
 /** Radar de assinaturas, olhando o mês $mes e os dois anteriores. $porMes = ['AAAA-MM' => saídas] (banco e cartões; dinheiro não entra).
  *  Assinatura (Leonardo, 08/12/2026) = o mesmo nome, no mesmo dia do mês e com o mesmo valor em dois meses seguidos; dia 28 em diante vale
  *  como o último dia do mês (o dia 31 cai no 30 em novembro). Compra parcelada e IOF nunca são assinatura (a parcela repete o dia e o valor da
- *  compra). Aumento = era assinatura e, em $mes, o mesmo nome no mesmo dia cobrou mais (5% e R$ 1 ou mais). Repetida = o mesmo nome com o
- *  mesmo valor duas vezes em $mes (fora Pix, que se repete de propósito).
+ *  compra). Aumento = era assinatura e, em $mes, o mesmo nome no mesmo dia cobrou mais (5% e R$ 1 ou mais). Repetida = uma assinatura cobrada
+ *  duas vezes com o mesmo valor no mesmo mês da compra (a data da linha, não o mês da fatura: a fatura de 27/10 a 26/11 traz a de 27/10 e a de
+ *  27/11, e isso é normal; Leonardo, 08/12/2026). Compra comum repetida (duas cervejas de R$ 34) não é erro e não avisa; Pix também não.
  *  -> ['assinaturas' => [[chave, nome, valor, anual, centro]], 'mensal', 'aumentos' => [[chave, nome, de, para]], 'repetidas' => [[chave, nome, valor, vezes]]]. Sem efeitos. */
 function central_radar(array $porMes, string $mes, array $regras, array $itens): array {
     $meses = [central_mes_soma($mes, -2), central_mes_soma($mes, -1), $mes];
@@ -420,7 +421,7 @@ function central_radar(array $porMes, string $mes, array $regras, array $itens):
         $k = central_norm(central_nome($s));
         if ($k === '') continue;
         if ($m === $mes && !str_contains(mb_strtolower((string) ($s['historico'] ?? '')), 'pix')) {
-            $rk = $k . '|' . number_format((float) $s['valor'], 2, '.', '');
+            $rk = $k . '|' . number_format((float) $s['valor'], 2, '.', '') . '|' . (preg_match('~^\d{1,2}/(\d{1,2})~', (string) ($s['data'] ?? ''), $mm) ? (int) $mm[1] : '');
             $rep[$rk] = ['chave' => $k, 'nome' => central_nome($s), 'valor' => round((float) $s['valor'], 2), 'vezes' => ($rep[$rk]['vezes'] ?? 0) + 1];
         }
         if (str_starts_with($k, 'iof') || preg_match('~^\d+/\d+$~', (string) ($s['parcela'] ?? '')) || preg_match('~\(\d{1,2}/\d{1,2}\)~', central_nome($s))) continue;  // IOF segue a compra
@@ -445,7 +446,7 @@ function central_radar(array $porMes, string $mes, array $regras, array $itens):
     }
     usort($ass, fn($a, $b) => $b['valor'] <=> $a['valor']);
     return ['assinaturas' => $ass, 'mensal' => round(array_sum(array_column($ass, 'valor')), 2), 'aumentos' => $aum,
-        'repetidas' => array_values(array_filter($rep, fn($r) => $r['vezes'] > 1))];
+        'repetidas' => array_values(array_filter($rep, fn($r) => $r['vezes'] > 1 && in_array($r['chave'], array_column($ass, 'chave'), true)))];
 }
 
 /** Os avisos do radar que ainda não foram dados. A 1ª vez só guarda o que já existe (senão todas as assinaturas chegariam como "novas").
