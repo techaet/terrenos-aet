@@ -436,7 +436,7 @@ $radar = central_radar(central_radar_dados($mes), $mes, $regras, $itens, $radarN
 $radar['assinaturas'] = central_radar_painel($radar['assinaturas'], ['fora' => $foraPrevisto] + $p, $radarNao);
 $radar['mensal'] = round(array_sum(array_column($radar['assinaturas'], 'valor')), 2);
 $csrf = '<input type="hidden" name="csrf" value="' . $_SESSION['csrf'] . '"><input type="hidden" name="mes" value="' . $mes . '">';
-$cores = ['pousada' => '#2f7f7a', 'tecnologia' => '#5b5fc7', 'casa' => '#c0713a', 'veterinaria' => '#3c8d4f', 'altavista' => '#b5953b', 'galeria' => '#8a4f7d', 'terrenos' => '#6b7d3a'];
+$cores = ['pousada' => '#2f7f7a', 'tecnologia' => '#5b5fc7', 'casa' => '#c0713a', 'veterinaria' => '#3c8d4f', 'altavista' => '#b5953b', 'galeria' => '#8a4f7d', 'terrenos' => '#6b7d3a', 'aet' => '#3f5f8a'];
 $opcoes = function (string $sel = '', string $vazio = 'Escolher…') use ($h) {
     $op = fn(string $v, string $n) => '<option value="' . $v . '"' . ($v === $sel ? ' selected' : '') . '>' . $h($n) . '</option>';
     $o = '<option value="">' . $vazio . '</option>';

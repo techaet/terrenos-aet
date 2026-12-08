@@ -2,7 +2,7 @@
 declare(strict_types=1);
 // Central de custos da AET Solidez: regras sem efeitos (testadas em scripts/test_central.php) + leitura e gravação dos arquivos de _dados/.
 
-const CENTROS = ['pousada' => 'Pousada', 'tecnologia' => 'Tecnologia', 'casa' => 'Casa', 'veterinaria' => 'Veterinária', 'altavista' => 'Alta Vista', 'galeria' => 'Galeria', 'terrenos' => 'Terrenos AET Solidez'];
+const CENTROS = ['pousada' => 'Pousada', 'tecnologia' => 'Tecnologia', 'casa' => 'Casa', 'veterinaria' => 'Veterinária', 'altavista' => 'Alta Vista', 'galeria' => 'Galeria', 'terrenos' => 'Terrenos AET Solidez', 'aet' => 'AET Solidez'];
 const CASA = ['leo' => 'Leo', 'fernanda' => 'Fernanda', 'filhas' => 'Filhas', 'moradia' => 'Moradia', 'contas' => 'Contas da casa', 'mercado' => 'Mercado e feira',
     'saude' => 'Saúde', 'transporte' => 'Transporte', 'servicos' => 'Diarista e serviços', 'lazer' => 'Lazer e viagens'];
 const NAO_E_CUSTO = 'ignorar';
@@ -666,8 +666,8 @@ function central_radar_avisos(array $r, array $estado, string $mes, callable $br
 // ---------- Quem se paga (fase 3) ----------
 
 /** Negócios que têm receita; Alta Vista só tem custos (Leonardo, 07/12/2026). */
-const NEGOCIOS = ['pousada', 'veterinaria', 'galeria', 'altavista', 'terrenos'];
-const SEM_RECEITA = ['altavista', 'terrenos'];
+const NEGOCIOS = ['pousada', 'veterinaria', 'galeria', 'altavista', 'terrenos', 'aet'];
+const SEM_RECEITA = ['altavista', 'terrenos', 'aet'];
 /** Destinos de uma entrada do Inter. "pousada" = já está no faturamento do painel dela, não soma de novo. */
 const RECEITA_DESTINOS = ['galeria' => 'Galeria', 'veterinaria' => 'Veterinária', 'pousada' => 'Pousada (já no painel)', 'ignorar' => 'Não é receita'];
 
@@ -890,7 +890,7 @@ const CLASSIFICA_IA = 'Você classifica gastos (de cartão de crédito ou saída
     . 'tecnologia = software, nuvem, domínios, hospedagem de sites, IA (OpenAI, ChatGPT, Anthropic, Claude, Groq, Perplexity, Higgsfield, Apify), Google Workspace, Apple iCloud, GitHub, Hostinger, Canva, CapCut, apps de trabalho; '
     . 'pousada = Pousada Campeche Lofts (Florianópolis): limpeza, enxoval, cama e banho, amenities, lavanderia, manutenção e material de construção da pousada, Airbnb, Booking; '
     . 'veterinaria = clínica veterinária da Dra. Fernanda: medicamentos e materiais veterinários, CRMV, cursos e congressos de veterinária; '
-    . 'altavista = empreendimento Alta Vista em Marau (RS); galeria = Galeria Primo Fioravanso (salas comerciais alugadas); terrenos = terrenos de Ibiraquera e Imaruí (associação do loteamento, luz da Cooperativa de Paulo Lopes); '
+    . 'altavista = empreendimento Alta Vista em Marau (RS); galeria = Galeria Primo Fioravanso (salas comerciais alugadas); terrenos = terrenos de Ibiraquera e Imaruí (associação do loteamento, luz da Cooperativa de Paulo Lopes); aet = AET Solidez, a holding (planos de saúde pagos pela empresa, certificado digital, Safe2pay); '
     . 'casa:moradia (aluguel, condomínio e IPTU da casa, móveis, utilidades do lar), casa:contas (luz, água, gás, internet, celular, streaming da família como Netflix e Spotify), '
     . 'casa:mercado (supermercado, feira, padaria, açougue, hortifruti), casa:saude (farmácia, médico, dentista, exames, plano de saúde, academia), '
     . 'casa:transporte (combustível, Uber, 99, estacionamento, pedágio, oficina, seguro do carro), casa:servicos (diarista, jardineiro, consertos da casa), '
