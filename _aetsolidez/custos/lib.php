@@ -135,6 +135,9 @@ function central_entrada_auto(array $p, array $e): string {
 function central_regra(array $regras, string $nome): string {
     $n = central_norm($nome);
     if (isset($regras[$n])) return (string) $regras[$n];
+    // no extrato de outro banco o nome vem depois da operação ("Pix enviado Raisa…"): a regra do nome vale igual
+    $sem = (string) preg_replace('~^(pix (enviado|recebido)|pagamento de boleto( outros bancos)?|debito autom empresas conveniadas|ted (enviada|recebida)|transferencia (enviada|recebida)) ~', '', $n);
+    if (isset($regras[$sem])) return (string) $regras[$sem];
     $achou = '';
     foreach ($regras as $k => $d) if (str_starts_with((string) $k, '~') && ($t = substr((string) $k, 1)) !== '' && str_contains(" $n ", " $t ") && strlen($t) > strlen($achou)) [$achou, $dest] = [$t, (string) $d];
     return $achou !== '' ? $dest : '';
