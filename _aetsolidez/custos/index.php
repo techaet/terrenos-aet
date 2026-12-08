@@ -38,7 +38,10 @@ function topo(string $titulo): void {
         . '.olho{background:none;border:0;color:var(--muted);padding:0 4px;cursor:pointer;font-size:14px}.oculto .val,.oculto .l b,.oculto .partes{filter:blur(7px)}'
         . '.partes{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.partes span{background:var(--bg);border-radius:20px;padding:3px 10px;font-size:13px}'
         . '.login{max-width:360px;margin:12vh auto}.login input{width:100%;margin:6px 0 12px}'
-        . '</style></head><body><main>';
+        . '.acoes{display:grid;gap:14px;margin-bottom:14px}@media(min-width:720px){.acoes{grid-template-columns:1fr 1fr;align-items:start}}.acoes .card{margin:0}.acoes summary{color:var(--ink);font-size:16px}'
+        . '.form label{display:block;font-size:14px;color:var(--muted);margin:10px 0}.form input,.form select{display:block;width:100%;margin-top:4px;color:var(--ink)}.form button{margin-top:6px}'
+        . '.alerta{background:#fbeaea;margin:0 -8px;padding:6px 8px;border-radius:6px}'
+        . '</style><script>addEventListener("submit",e=>{const t=e.target.dataset.espera,b=e.target.querySelector("button");if(b){b.disabled=true;if(t)b.textContent=t}})</script></head><body><main>';
 }
 
 // ---------- Senha: criada uma vez pelo link de convite; depois, entrar ----------
@@ -103,32 +106,144 @@ if ($post && ($_POST['op'] ?? '') === 'esquecer') {
     central_gravar('regras', $regras);
     header('Location: /custos/?mes=' . $mes . '&ok=regra', true, 303); exit;
 }
+$op = $post ? (string) ($_POST['op'] ?? '') : '';
+$voltar = function (string $q): never { header('Location: /custos/?' . $q, true, 303); exit; };
+if ($op === 'fatura') {  // PDF da fatura: o Ghostscript tira o texto, a IA separa as linhas, elas entram no mês do vencimento
+    @set_time_limit(300);
+    $cartao = trim(mb_substr((string) ($_POST['cartao'] ?? ''), 0, 40));
+    $f = $_FILES['pdf'] ?? null;
+    if ($cartao === '') $msg = 'Diga de qual cartão é a fatura.';
+    elseif (!$f || $f['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) $msg = 'Escolha o PDF da fatura.';
+    elseif (file_get_contents($f['tmp_name'], false, null, 0, 5) !== '%PDF-') $msg = 'O arquivo não é um PDF.';
+    else {
+        $fid = 'f' . substr(sha1_file($f['tmp_name']), 0, 12);
+        $faturas = central_ler('faturas');
+        if (isset($faturas[$fid])) $msg = 'Esta fatura já foi enviada (' . $faturas[$fid]['cartao'] . ').';
+        else {
+            $r = central_ler_fatura($f['tmp_name'], (string) ($_POST['senha'] ?? ''));
+            if (isset($r['erro'])) $msg = $r['erro'];
+            else {
+                $mesF = $r['vencimento'] !== '' ? substr($r['vencimento'], 0, 7) : $mes;
+                $novos = central_fatura_lancamentos($fid, $cartao, $mesF, $r['linhas'], (string) ($_POST['padrao'] ?? ''));
+                central_gravar('lancamentos', central_ler('lancamentos') + $novos);
+                $faturas[$fid] = ['cartao' => $cartao, 'mes' => $mesF, 'vencimento' => $r['vencimento'], 'total' => $r['total'],
+                    'soma' => round(array_sum(array_column($r['linhas'], 'valor')), 2), 'n' => count($novos), 'em' => date('c')];
+                central_gravar('faturas', $faturas);
+                central_radar_avisar($mesF);
+                $voltar("mes=$mesF&ok=fatura&f=$fid");
+            }
+        }
+    }
+}
+if ($op === 'desfazer') {  // tira a fatura e as linhas dela
+    $fid = (string) ($_POST['fatura'] ?? '');
+    $faturas = central_ler('faturas');
+    unset($faturas[$fid]);
+    $lanc = array_filter(central_ler('lancamentos'), fn($l) => ($l['fatura'] ?? '') !== $fid);
+    central_gravar('faturas', $faturas);
+    central_gravar('lancamentos', $lanc);
+    central_gravar('itens', array_filter($itens, fn($k) => !str_starts_with((string) $k, "$fid-"), ARRAY_FILTER_USE_KEY));
+    $voltar("mes=$mes&ok=desfeita");
+}
+if ($op === 'dinheiro') {
+    $dia = (string) ($_POST['data'] ?? '');
+    $v = central_valor_br((string) ($_POST['valor'] ?? ''));
+    $desc = trim(mb_substr((string) ($_POST['descricao'] ?? ''), 0, 80));
+    $dest = (string) ($_POST['destino'] ?? '');
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $dia) || $desc === '' || $v <= 0 || !central_destino_ok($dest)) $msg = 'Preencha a data, o que foi, o valor e de quem é.';
+    else {
+        $id = 'd' . bin2hex(random_bytes(5));
+        central_gravar('lancamentos', central_ler('lancamentos') + [$id => ['id' => $id, 'mes' => substr($dia, 0, 7), 'data' => implode('/', array_reverse(explode('-', $dia))),
+            'historico' => 'Dinheiro', 'descricao' => $desc, 'valor' => $v, 'extra' => true, 'origem' => 'dinheiro']]);
+        central_gravar('itens', $itens + [$id => $dest]);
+        $voltar('mes=' . substr($dia, 0, 7) . '&ok=dinheiro');
+    }
+}
+if ($op === 'apagar') {
+    $id = (string) ($_POST['id'] ?? '');
+    $lanc = central_ler('lancamentos');
+    if (($lanc[$id]['origem'] ?? '') === 'dinheiro') { unset($lanc[$id], $itens[$id]); central_gravar('lancamentos', $lanc); central_gravar('itens', $itens); }
+    $voltar("mes=$mes&ok=apagado");
+}
+$tg = function (string $metodo, array $campos = []) use (&$cfg) {
+    $ch = curl_init('https://api.telegram.org/bot' . ($campos['_token'] ?? $cfg['tg_token'] ?? '') . "/$metodo");
+    unset($campos['_token']);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20, CURLOPT_POST => true, CURLOPT_POSTFIELDS => $campos]);
+    return (array) json_decode((string) curl_exec($ch), true);
+};
+if ($op === 'tg_token') {
+    $tok = trim((string) ($_POST['token'] ?? ''));
+    $r = preg_match('/^\d+:[\w-]{30,}$/', $tok) ? $tg('getMe', ['_token' => $tok]) : [];
+    if (empty($r['ok'])) $msg = 'O Telegram não aceitou este token. Copie de novo a linha inteira que o @BotFather mandou.';
+    else { $cfg = ['tg_token' => $tok, 'tg_bot' => (string) $r['result']['username']] + array_diff_key($cfg, ['tg_chat' => 1]); central_gravar('config', $cfg); $voltar("mes=$mes&ok=tg#telegram"); }
+}
+if ($op === 'tg_chat') {  // o chat de quem mandou /start por último ao bot
+    $chat = '';
+    foreach ((array) ($tg('getUpdates')['result'] ?? []) as $u) if (($u['message']['chat']['type'] ?? '') === 'private') $chat = (string) $u['message']['chat']['id'];
+    if ($chat === '') $msg = 'Ainda não chegou nenhuma mensagem. Abra o bot no Telegram, toque em Começar (ou mande /start) e tente de novo.';
+    else {
+        $cfg['tg_chat'] = $chat;
+        central_gravar('config', $cfg);
+        central_telegram('✅ Central de custos ligada. Os avisos do radar de assinaturas chegam aqui.', $cfg);
+        central_radar_avisar($mes);  // a 1ª rodada só guarda o que já existe
+        $voltar("mes=$mes&ok=tg#telegram");
+    }
+}
+if ($op === 'tg_teste') { $msg = central_telegram('Teste da Central de custos.', $cfg) ? '' : 'O Telegram não entregou a mensagem.'; if ($msg === '') $voltar("mes=$mes&ok=teste#telegram"); }
+if ($op === 'tg_desligar') { central_gravar('config', array_diff_key($cfg, ['tg_token' => 1, 'tg_bot' => 1, 'tg_chat' => 1])); $voltar("mes=$mes&ok=tg_off#telegram"); }
+
 [$p, $aviso] = central_buscar($mes, isset($_GET['atualizar']));
-$t = central_montar($p, $regras, $itens);
+if (isset($_GET['atualizar'])) central_radar_avisar($mes);
+$extras = central_extras($mes);
+$t = central_montar($p, $regras, $itens, $extras);
+$faturas = central_ler('faturas');
+$radar = central_radar(central_radar_dados($mes), $mes, $regras, $itens);
+$csrf = '<input type="hidden" name="csrf" value="' . $_SESSION['csrf'] . '"><input type="hidden" name="mes" value="' . $mes . '">';
 $cores = ['pousada' => '#2f7f7a', 'tecnologia' => '#5b5fc7', 'casa' => '#c0713a', 'veterinaria' => '#3c8d4f', 'altavista' => '#b5953b', 'galeria' => '#8a4f7d'];
-$opcoes = function () use ($h) {
-    $o = '<option value="">Escolher…</option>';
-    foreach (CENTROS as $k => $n) if ($k !== 'casa') $o .= '<option value="' . $k . '">' . $h($n) . ($k === 'pousada' ? ' (já está no painel dela)' : '') . '</option>';
+$opcoes = function (string $sel = '', string $vazio = 'Escolher…') use ($h) {
+    $op = fn(string $v, string $n) => '<option value="' . $v . '"' . ($v === $sel ? ' selected' : '') . '>' . $h($n) . '</option>';
+    $o = '<option value="">' . $vazio . '</option>';
+    foreach (CENTROS as $k => $n) if ($k !== 'casa') $o .= $op($k, $n . ($k === 'pousada' ? ' (já está no painel dela)' : ''));
     $o .= '<optgroup label="Casa">';
-    foreach (CASA as $k => $n) $o .= '<option value="casa:' . $k . '">Casa · ' . $h($n) . '</option>';
-    return $o . '</optgroup><option value="' . NAO_E_CUSTO . '">Não é custo (transferência, investimento)</option>';
+    foreach (CASA as $k => $n) $o .= $op("casa:$k", "Casa · $n");
+    return $o . '</optgroup>' . $op(NAO_E_CUSTO, 'Não é custo (transferência, investimento, pagamento da fatura)');
 };
 
 topo('Central de custos');
 echo '<form method="get" class="topo"><h1>Central de custos</h1><input type="month" name="mes" value="' . $mes . '" max="' . date('Y-m') . '" onchange="this.form.submit()" aria-label="Mês">'
     . '<a class="bt sec" href="?mes=' . $mes . '&amp;atualizar=1">Atualizar</a><span class="total">' . $brl($t['total']) . '</span></form>';
-if (($_GET['ok'] ?? '') !== '') echo '<div class="ok">' . ($_GET['ok'] === 'regra' ? 'Regra esquecida.' : 'Guardado. As próximas contas do mesmo fornecedor já vão para o lugar certo.') . '</div>';
+$ok = (string) ($_GET['ok'] ?? '');
+if ($ok === 'fatura' && ($fa = $faturas[(string) ($_GET['f'] ?? '')] ?? null)) {
+    $bate = $fa['total'] === null || abs($fa['soma'] - $fa['total']) <= 1;
+    echo '<div class="' . ($bate ? 'ok' : 'erro') . '">Fatura do cartão ' . $h($fa['cartao']) . ' lida: ' . $fa['n'] . ' lançamentos, ' . $brl($fa['soma'])
+        . ($fa['total'] === null ? '.' : ($bate ? ', bate com o total da fatura.' : '. O total da fatura é ' . $brl($fa['total']) . ': confira se faltou linha (ou se há saldo anterior ou juros). Se estiver errado, desfaça e envie de novo.')) . '</div>';
+} elseif ($ok !== '') echo '<div class="ok">' . $h(['regra' => 'Regra esquecida.', 'desfeita' => 'Fatura desfeita.', 'dinheiro' => 'Gasto em dinheiro lançado.', 'apagado' => 'Gasto apagado.',
+    'tg' => 'Telegram gravado.', 'teste' => 'Mensagem de teste enviada.', 'tg_off' => 'Telegram desligado.'][$ok] ?? 'Guardado. As próximas contas do mesmo fornecedor já vão para o lugar certo.') . '</div>';
+if ($msg) echo '<div class="erro">' . $h($msg) . '</div>';
+$cartoes = array_values(array_unique(array_column($faturas, 'cartao')));
+echo '<div class="acoes"><details class="card"><summary><b>Enviar fatura do cartão</b></summary><form method="post" enctype="multipart/form-data" class="form" data-espera="Lendo a fatura… (até 1 minuto)">' . $csrf
+    . '<input type="hidden" name="op" value="fatura"><label>Cartão<input name="cartao" list="cartoes" required maxlength="40" placeholder="ex.: Nubank Leo"></label><datalist id="cartoes">'
+    . implode('', array_map(fn($c) => '<option value="' . $h($c) . '">', $cartoes)) . '</datalist>'
+    . '<label>PDF da fatura<input type="file" name="pdf" accept="application/pdf" required></label>'
+    . '<label>Senha do PDF (só se o banco pôs senha)<input type="password" name="senha" autocomplete="off"></label>'
+    . '<label>De quem é a maior parte (as linhas já vêm marcadas assim; você confere)<select name="padrao">' . $opcoes('', 'Ninguém, eu escolho linha a linha') . '</select></label>'
+    . '<button>Ler a fatura</button><p class="dica">Entra no mês do vencimento. O pagamento da fatura que sai do banco marque como "Não é custo", senão conta duas vezes.</p></form></details>'
+    . '<details class="card"><summary><b>Lançar gasto em dinheiro</b></summary><form method="post" class="form">' . $csrf . '<input type="hidden" name="op" value="dinheiro">'
+    . '<label>Dia<input type="date" name="data" required value="' . ($mes === date('Y-m') ? date('Y-m-d') : "$mes-01") . '" max="' . date('Y-m-d') . '"></label>'
+    . '<label>O que foi<input name="descricao" required maxlength="80" placeholder="ex.: Feira de sábado"></label><label>Valor (R$)<input name="valor" inputmode="decimal" required placeholder="0,00"></label>'
+    . '<label>De quem é<select name="destino" required>' . $opcoes() . '</select></label><button>Lançar</button></form></details></div>';
 if ($aviso) echo '<div class="erro">' . $h($aviso) . '</div>';
 if (($p['banco']['erro'] ?? '') !== '') echo '<div class="erro">Banco Inter: ' . $h($p['banco']['erro']) . '</div>';
 
 if ($t['sem_dono']) {
-    echo '<form method="post" class="card sem"><div class="cab"><span>Sem dono · ' . count($t['sem_dono']) . '</span><small>' . $brl(array_sum(array_column($t['sem_dono'], 'valor'))) . ' que saíram do Inter</small></div>'
+    echo '<form method="post" class="card sem"><div class="cab"><span>Sem dono · ' . count($t['sem_dono']) . '</span><small>' . $brl(array_sum(array_column($t['sem_dono'], 'valor'))) . ' do Inter e dos cartões</small></div>'
         . '<p class="dica">De quem é cada uma? Com "sempre", o fornecedor fica aprendido para os próximos meses.</p>'
         . '<input type="hidden" name="csrf" value="' . $_SESSION['csrf'] . '"><input type="hidden" name="op" value="decidir"><input type="hidden" name="mes" value="' . $mes . '">';
+    usort($t['sem_dono'], fn($a, $b) => [$a['historico'], $a['data']] <=> [$b['historico'], $b['data']]);
     foreach ($t['sem_dono'] as $s) {
         $id = $h($s['id']);
         echo '<div class="l"><span>' . $h(central_nome($s)) . '<small>' . $h($s['data'] . ' · ' . $s['historico']) . '</small></span><b>' . $brl((float) $s['valor']) . '</b>'
-            . '<select name="destino[' . $id . ']" aria-label="Centro de ' . $h(central_nome($s)) . '">' . $opcoes() . '</select>'
+            . '<select name="destino[' . $id . ']" aria-label="Centro de ' . $h(central_nome($s)) . '">' . $opcoes((string) ($s['padrao'] ?? '')) . '</select>'
             . '<label><input type="checkbox" name="sempre[' . $id . ']" value="1" checked> sempre</label><input type="hidden" name="nome[' . $id . ']" value="' . $h(central_nome($s)) . '"></div>';
     }
     echo '<p style="margin:12px 0 0"><button>Guardar</button></p></form>';
@@ -147,7 +262,7 @@ foreach (CENTROS as $k => $nome) {
         echo '</div>';
     }
     if ($k === 'pousada') echo '<p class="dica" style="margin:0 0 6px">A mesma soma da aba Custos do painel da pousada' . ($t['na_pousada'][0] ? ' (inclui ' . $t['na_pousada'][0] . ' saída(s) do Inter que ele já conta)' : '') . '.</p>';
-    if (!$c['linhas']) echo '<p class="dica" style="margin:0">' . ($k === 'casa' ? 'Entra com a fatura do cartão (próxima fase) ou pelo "sem dono".' : 'Nada neste mês.') . '</p>';
+    if (!$c['linhas']) echo '<p class="dica" style="margin:0">' . ($k === 'casa' ? 'Entra pela fatura do cartão, pelo gasto em dinheiro ou pelo "sem dono".' : 'Nada neste mês.') . '</p>';
     $lin = fn($l) => '<div class="l"><span>' . $h($l['nome']) . '<small>' . $h($l['detalhe']) . '</small></span><b>' . $brl($l['valor']) . '</b></div>';
     echo implode('', array_map($lin, array_slice($c['linhas'], 0, 5)));
     if (count($c['linhas']) > 5) echo '<details><summary>Mais ' . (count($c['linhas']) - 5) . '</summary>' . implode('', array_map($lin, array_slice($c['linhas'], 5))) . '</details>';
@@ -155,6 +270,43 @@ foreach (CENTROS as $k => $nome) {
 }
 echo '</div>';
 if ($t['ignorado'][0]) echo '<p class="dica">Fora da conta: ' . $t['ignorado'][0] . ' saída(s) marcadas como "não é custo" (' . $brl($t['ignorado'][1]) . ').</p>';
+$doMes = array_filter($faturas, fn($f) => $f['mes'] === $mes);
+$dinheiro = array_filter($extras, fn($l) => ($l['origem'] ?? '') === 'dinheiro');
+if ($doMes || $dinheiro) {
+    echo '<details class="card"><summary>Faturas e dinheiro deste mês (' . (count($doMes) + count($dinheiro)) . ')</summary>';
+    foreach ($doMes as $fid => $f) echo '<form method="post" class="l">' . $csrf . '<input type="hidden" name="op" value="desfazer"><input type="hidden" name="fatura" value="' . $h($fid) . '">'
+        . '<span>Cartão ' . $h($f['cartao']) . '<small>' . $f['n'] . ' lançamentos' . ($f['vencimento'] ? ' · vence ' . $h(implode('/', array_reverse(explode('-', $f['vencimento'])))) : '')
+        . ($f['total'] !== null && abs($f['soma'] - $f['total']) > 1 ? ' · total da fatura ' . $brl($f['total']) : '') . '</small></span><b>' . $brl($f['soma']) . '</b>'
+        . '<button class="sec" onclick="return confirm(\'Tirar esta fatura e todas as linhas dela?\')">Desfazer</button></form>';
+    foreach ($dinheiro as $l) echo '<form method="post" class="l">' . $csrf . '<input type="hidden" name="op" value="apagar"><input type="hidden" name="id" value="' . $h($l['id']) . '">'
+        . '<span>' . $h($l['descricao']) . '<small>' . $h($l['data'] . ' · dinheiro · ' . central_rotulo((string) ($itens[$l['id']] ?? ''))) . '</small></span><b>' . $brl((float) $l['valor']) . '</b>'
+        . '<button class="sec" onclick="return confirm(\'Apagar este gasto?\')">Apagar</button></form>';
+    echo '</details>';
+}
+
+$alerta = $radar['aumentos'] || $radar['repetidas'];
+echo '<details class="card radar"' . ($alerta ? ' open' : '') . '><summary><b>Assinaturas</b> · ' . $brl($radar['mensal']) . ' por mês · ' . $brl($radar['mensal'] * 12) . ' por ano</summary>';
+foreach ($radar['repetidas'] as $a) echo '<div class="l alerta"><span>⚠ ' . $h($a['nome']) . '<small>cobrou ' . $a['vezes'] . ' vezes o mesmo valor neste mês: confira se não é em dobro</small></span><b>' . $brl($a['valor']) . '</b></div>';
+$subiu = array_column($radar['aumentos'], null, 'chave');
+foreach ($radar['assinaturas'] as $a) {
+    $x = $subiu[$a['chave']] ?? null;
+    echo '<div class="l' . ($x ? ' alerta' : '') . '"><span>' . ($x ? '📈 ' : '') . $h($a['nome']) . '<small>' . $h($a['centro']) . ($x ? ' · subiu de ' . $brl($x['de']) : '') . ' · ' . $brl($a['anual']) . ' por ano</small></span><b>' . $brl($a['valor']) . '</b></div>';
+}
+if (!$radar['assinaturas']) echo '<p class="dica">Nenhuma ainda. Assinatura = o mesmo fornecedor em dois meses seguidos, com valor parecido; aparece quando houver dois meses de Inter e de faturas.</p>';
+echo '</details>';
+
+echo '<details class="card" id="telegram"' . (in_array($ok, ['tg', 'teste', 'tg_off'], true) || str_contains($msg, 'Telegram') || str_contains($msg, 'mensagem') ? ' open' : '') . '><summary><b>Avisos no Telegram</b> · '
+    . (!empty($cfg['tg_chat']) ? 'ligados (@' . $h($cfg['tg_bot']) . ')' : 'desligados') . '</summary>';
+if (empty($cfg['tg_token'])) echo '<form method="post" class="form">' . $csrf . '<input type="hidden" name="op" value="tg_token"><ol class="dica"><li>No Telegram, abra o <b>@BotFather</b> e mande <b>/newbot</b>.</li>'
+    . '<li>Dê um nome (ex.: Custos AET) e um usuário terminado em "bot" (ex.: custos_aet_bot).</li><li>Copie o token que ele manda (a linha com números, dois-pontos e letras) e cole aqui.</li></ol>'
+    . '<label>Token do bot<input name="token" required autocomplete="off"></label><button>Gravar</button></form>';
+elseif (empty($cfg['tg_chat'])) echo '<form method="post" class="form">' . $csrf . '<input type="hidden" name="op" value="tg_chat"><p>Agora abra <a href="https://t.me/' . $h($cfg['tg_bot']) . '" target="_blank" rel="noopener">@' . $h($cfg['tg_bot'])
+    . '</a> no Telegram e toque em <b>Começar</b>. Depois toque aqui:</p><button>Já mandei, conferir</button></form>';
+else echo '<p class="dica">Chegam no seu chat com @' . $h($cfg['tg_bot']) . ': assinatura nova, aumento de preço e cobrança repetida, quando você envia uma fatura ou o banco é lido (todo dia de manhã).</p>'
+    . '<form method="post" style="display:inline">' . $csrf . '<input type="hidden" name="op" value="tg_teste"><button class="sec">Mandar teste</button></form> '
+    . '<form method="post" style="display:inline">' . $csrf . '<input type="hidden" name="op" value="tg_desligar"><button class="sec" onclick="return confirm(\'Desligar os avisos?\')">Desligar</button></form>';
+echo '</details>';
+
 if ($regras) {
     echo '<details class="card"><summary>Fornecedores aprendidos (' . count($regras) . ')</summary>';
     foreach ($regras as $k => $d) echo '<form method="post" class="l"><span>' . $h($k) . '<small>' . $h(central_rotulo((string) $d)) . '</small></span><input type="hidden" name="csrf" value="' . $_SESSION['csrf'] . '">'
