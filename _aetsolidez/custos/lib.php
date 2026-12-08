@@ -151,7 +151,7 @@ function central_livro(array $p, string $mes, array $regras, array $itens, array
         $falta = preg_match('~^(\d+)/(\d+)$~', (string) ($s['parcela'] ?? ''), $pm) && $pm[2] > $pm[1] ? 'parcela ' . $pm[1] . '/' . $pm[2] : '';
         $out[] = ['id' => $id, 'tipo' => 'saida', 'data' => (string) ($s['data'] ?? ''), 'ordem' => central_data_ordem((string) ($s['data'] ?? ''), $mes),
             'conta' => !empty($s['extra']) ? (string) $s['historico'] : 'Inter PJ', 'descricao' => central_nome($s),
-            'detalhe' => implode(' · ', array_filter([empty($s['extra']) ? (string) ($s['historico'] ?? '') : '', $falta])),
+            'detalhe' => implode(' · ', array_filter([empty($s['extra']) ? (string) ($s['historico'] ?? '') : '', $falta, (string) ($s['iof_de'] ?? '')])),
             'valor' => -round((float) $s['valor'], 2), 'destino' => $d, 'por' => $por, 'conferir' => $d === '' || $por === 'duvida'];
     }
     foreach ((array) ($p['banco']['entradas'] ?? []) as $e) {
@@ -250,6 +250,29 @@ function central_whats_casar(array $linhas, array $recibos, string $mes): array 
         if ($melhor === null) continue;
         $usado[$melhor] = true;
         $out[] = (string) $l['id'];
+    }
+    return $out;
+}
+
+/** Cada "IOF despesa no exterior" do cartão ligado à compra que o gerou: o IOF é 3,5% da compra em moeda de fora, no mesmo cartão e no mesmo
+ *  dia ou no seguinte (160,60 de n8n -> 5,62 de IOF). A compra mais perto dos 3,5% ganha; cada compra vale uma vez. -> [id do IOF => id da compra]. Sem efeitos. */
+function central_iof_casar(array $linhas, string $mes): array {
+    $dia = fn(array $l) => intdiv(strtotime(central_data_ordem((string) ($l['data'] ?? ''), $mes)) ?: 0, 86400);
+    $out = []; $usado = [];
+    foreach ($linhas as $l) {
+        if (!str_starts_with(central_norm(central_nome($l)), 'iof')) continue;
+        $melhor = null; $erro = 99.0;
+        foreach ($linhas as $c) {
+            $id = (string) $c['id'];
+            if (isset($usado[$id]) || str_starts_with(central_norm(central_nome($c)), 'iof') || ($c['historico'] ?? '') !== ($l['historico'] ?? '')) continue;
+            $d = $dia($l) - $dia($c);
+            $e = abs((float) $c['valor'] * 0.035 - (float) $l['valor']);
+            if ($d < 0 || $d > 1 || $e > 0.02 + (float) $l['valor'] * 0.01 || $e + $d / 100 >= $erro) continue;
+            [$melhor, $erro] = [$id, $e + $d / 100];
+        }
+        if ($melhor === null) continue;
+        $usado[$melhor] = true;
+        $out[(string) $l['id']] = $melhor;
     }
     return $out;
 }

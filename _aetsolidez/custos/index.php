@@ -32,7 +32,7 @@ function topo(string $titulo): void {
         . '.grade .card{margin:0;border-top:5px solid var(--cor)}.cab{display:flex;justify-content:space-between;align-items:baseline;font-weight:600}.cab small{color:var(--muted);font-weight:400}'
         . '.val{display:block;font-size:24px;font-weight:700;margin:4px 0 8px}.barra{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-bottom:8px}.barra i{display:block;height:100%;background:var(--cor)}'
         . '.l{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}.l small{display:block;color:var(--muted);font-size:12px}.l b{white-space:nowrap;font-weight:600}'
-        . 'details summary{cursor:pointer;color:var(--muted);font-size:14px;margin-top:4px}.dica{color:var(--muted);font-size:14px}'
+        . 'details summary{cursor:pointer;color:var(--muted);font-size:14px;margin-top:4px}.dica{color:var(--muted);font-size:14px}.grupo{margin:16px 0 4px;font-size:15px}'
         . '.sem{background:var(--areia);border-color:var(--areia-b)}.sem .l{align-items:center;flex-wrap:wrap}.sem .l span{flex:1;min-width:180px}.sem select{max-width:100%}.sem label{font-size:13px;color:var(--muted);white-space:nowrap}'
         . '.ok{background:#e8f4ec;border:1px solid #b9dcc4;padding:10px 14px;border-radius:10px;margin-bottom:14px}.erro{background:#fbeaea;border:1px solid #e6b8b8;color:var(--erro);padding:10px 14px;border-radius:10px;margin-bottom:14px}'
         . '.partes{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.partes span{background:var(--bg);border-radius:20px;padding:3px 10px;font-size:13px}'
@@ -397,6 +397,15 @@ if ($semConta) {
     }
     foreach (central_whats_casar($semConta, $recibos, $mes) as $id) $p['contados'][] = $id;
 }
+// o IOF vai para o mesmo negócio da compra que o gerou, e a linha diz de qual compra ele é
+$contadosId = array_flip(array_map('strval', (array) ($p['contados'] ?? [])));
+$porId = array_column($extras, null, 'id');
+foreach (central_iof_casar($extras, $mes) as $iof => $compra) {
+    $c = $porId[$compra];
+    $dest = isset($contadosId[$compra]) ? 'pousada' : ($transf[$compra] ?? (isset($itens[$compra]) ? (isset($c['confira']) ? '' : $itens[$compra]) : ($pagFatura[$compra] ?? central_regra($regras, central_nome($c)))));
+    if ($dest !== '') $transf[$iof] = $dest;  // compra em dúvida: o IOF espera por ela
+    foreach ($extras as $k => $l) if ((string) $l['id'] === $iof) $extras[$k]['iof_de'] = 'IOF de ' . central_nome($c) . ' (' . substr((string) $c['data'], 0, 5) . ', ' . $brl((float) $c['valor']) . ')';
+}
 $t = central_montar($p, $regras, $transf + $itens + $pagFatura, $extras);
 [$vet, $vetErro] = central_receita_vet($mes);
 $rc = central_receitas($p, ['itens' => $rcDados['itens'] + $transf] + $rcDados, $vet);
@@ -652,11 +661,18 @@ $alerta = $radar['aumentos'] || $radar['repetidas'];
 echo '<details open class="card radar" id="assinaturas"' . ($alerta ? ' open' : '') . '><summary><b>Assinaturas</b> · ' . $brl($radar['mensal']) . ' por mês · ' . $brl($radar['mensal'] * 12) . ' por ano</summary>';
 foreach ($radar['repetidas'] as $a) echo '<div class="l alerta"><span>⚠ ' . $h($a['nome']) . '<small>cobrou ' . $a['vezes'] . ' vezes o mesmo valor neste mês: confira se não é em dobro</small></span><b>' . $brl($a['valor']) . '</b></div>';
 $subiu = array_column($radar['aumentos'], null, 'chave');
-foreach ($radar['assinaturas'] as $a) {
+$grupos = [];  // cada negócio com o seu grupo, na ordem dos negócios; "sem dono" no fim
+foreach ($radar['assinaturas'] as $a) $grupos[explode(' · ', $a['centro'])[0]][] = $a;
+$ordem = array_flip(array_values(CENTROS));
+uksort($grupos, fn($a, $b) => ($ordem[$a] ?? 99) <=> ($ordem[$b] ?? 99));
+foreach ($grupos as $g => $lista) {
+echo '<h4 class="grupo">' . $h($g) . ' · ' . $brl(array_sum(array_column($lista, 'valor'))) . ' por mês</h4>';
+foreach ($lista as $a) {
     $x = $subiu[$a['chave']] ?? null;
     echo '<form method="post" class="l' . ($x ? ' alerta' : '') . '">' . $csrf . '<input type="hidden" name="op" value="nao_assinatura"><input type="hidden" name="chave" value="' . $h($a['chave']) . '">'
         . '<span>' . ($x ? '📈 ' : '') . $h($a['nome']) . '<small>' . $h($a['centro']) . ($x ? ' · subiu de ' . $brl($x['de']) : '') . ' · ' . $brl($a['anual']) . ' por ano' . (!empty($a['painel']) ? ' · lista de custos da pousada' : '') . '</small></span><b>' . $brl($a['valor']) . '</b>'
         . '<button class="sec">Não é assinatura</button></form>';
+}
 }
 if (!$radar['assinaturas']) echo '<p class="dica">Nenhuma ainda.</p>';
 echo '<p class="dica">Assinatura = o mesmo nome em dois meses seguidos, perto do mesmo dia e com quase o mesmo valor, mais as contas fixas da lista de custos da pousada. Compra parcelada não conta. O que não for, toque em "Não é assinatura". "Em dobro" só avisa quando uma assinatura cobra duas vezes o mesmo valor no mesmo mês da compra.</p>';
