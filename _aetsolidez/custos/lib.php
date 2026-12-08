@@ -43,7 +43,7 @@ function central_montar(array $p, array $regras, array $itens, array $extras = [
     $contados = array_flip(array_map('strval', (array) ($p['contados'] ?? [])));
     foreach ([...(array) ($p['banco']['saidas'] ?? []), ...$extras] as $s) {
         $v = (float) $s['valor'];
-        $d = isset($contados[(string) $s['id']]) ? 'pousada' : ($itens[(string) $s['id']] ?? $regras[central_norm(central_nome($s))] ?? '');
+        $d = isset($contados[(string) $s['id']]) ? 'pousada' : ($itens[(string) $s['id']] ?? central_regra($regras, central_nome($s)));
         if ($d === '' || !central_destino_ok($d)) { $sem[] = $s; continue; }
         if ($d === 'pousada' && empty($s['extra'])) { $naPousada = [$naPousada[0] + 1, round($naPousada[1] + $v, 2)]; continue; }  // do Inter: o painel dela já conta
         if ($d === NAO_E_CUSTO) { $ign = [$ign[0] + 1, round($ign[1] + $v, 2)]; continue; }
@@ -59,6 +59,73 @@ function central_montar(array $p, array $regras, array $itens, array $extras = [
         'total' => round(array_sum(array_column($c, 'total')), 2)];
 }
 
+/** O destino que as regras dão a um nome: a regra do nome exato vale primeiro; depois as regras "contém" (chave começando por "~"), a
+ *  mais longa primeiro. '' = nenhuma. Sem efeitos. */
+function central_regra(array $regras, string $nome): string {
+    $n = central_norm($nome);
+    if (isset($regras[$n])) return (string) $regras[$n];
+    $achou = '';
+    foreach ($regras as $k => $d) if (str_starts_with((string) $k, '~') && ($t = substr((string) $k, 1)) !== '' && str_contains(" $n ", " $t ") && strlen($t) > strlen($achou)) [$achou, $dest] = [$t, (string) $d];
+    return $achou !== '' ? $dest : '';
+}
+
+/** "dd/mm" ou "dd/mm/aaaa" -> "aaaammdd" para ordenar; sem ano = o ano do mês $mes, ou o anterior se o mês da data é depois dele. Sem efeitos. */
+function central_data_ordem(string $data, string $mes): string {
+    if (!preg_match('~^(\d{2})/(\d{2})(?:/(\d{4}))?~', $data, $m)) return '00000000';
+    $ano = ($m[3] ?? '') !== '' ? $m[3] : (string) ((int) substr($mes, 0, 4) - ($m[2] > substr($mes, 5, 2) ? 1 : 0));
+    return "$ano$m[2]$m[1]";
+}
+
+/** Todos os movimentos do mês numa lista só (o "livro"): saídas do Inter, das faturas, dos extratos e do dinheiro, e entradas do Inter e dos
+ *  extratos, cada um com a conta, o destino e quem decidiu. Decide na mesma ordem de central_montar e central_receitas (os totais batem):
+ *  saída = pousada contada no painel > transferência achada ($transf) > sua escolha ou a da IA ($itens) > pagamento de fatura ($pagFatura) >
+ *  regra. Entrada = sua escolha ($rc['itens'], com $transf) > regra; entrada do Inter sem destino = Pix de hóspede, já no painel da pousada.
+ *  -> [['id','tipo' => saida|entrada,'data','ordem','conta','descricao','detalhe','valor' (saída negativa),'destino','por' => painel|auto|voce|ia|duvida|regra|'','conferir']]
+ *  do mais novo para o mais velho. Sem efeitos. */
+function central_livro(array $p, string $mes, array $regras, array $itens, array $transf, array $pagFatura, array $extras, array $rc): array {
+    $out = [];
+    $contados = array_flip(array_map('strval', (array) ($p['contados'] ?? [])));
+    foreach ([...(array) ($p['banco']['saidas'] ?? []), ...$extras] as $s) {
+        $id = (string) $s['id'];
+        [$d, $por] = match (true) {
+            isset($contados[$id]) => ['pousada', 'painel'],
+            isset($transf[$id]) => [$transf[$id], 'auto'],
+            isset($itens[$id]) => [(string) $itens[$id], isset($s['confira']) ? 'duvida' : (($s['ia'] ?? '') === $itens[$id] ? 'ia' : 'voce')],
+            isset($pagFatura[$id]) => [$pagFatura[$id], 'auto'],
+            default => ($r = central_regra($regras, central_nome($s))) !== '' ? [$r, 'regra'] : ['', ''],
+        };
+        $falta = preg_match('~^(\d+)/(\d+)$~', (string) ($s['parcela'] ?? ''), $pm) && $pm[2] > $pm[1] ? 'parcela ' . $pm[1] . '/' . $pm[2] : '';
+        $out[] = ['id' => $id, 'tipo' => 'saida', 'data' => (string) ($s['data'] ?? ''), 'ordem' => central_data_ordem((string) ($s['data'] ?? ''), $mes),
+            'conta' => !empty($s['extra']) ? (string) $s['historico'] : 'Inter PJ', 'descricao' => central_nome($s),
+            'detalhe' => implode(' · ', array_filter([empty($s['extra']) ? (string) ($s['historico'] ?? '') : '', $falta])),
+            'valor' => -round((float) $s['valor'], 2), 'destino' => $d, 'por' => $por, 'conferir' => $d === '' || $por === 'duvida'];
+    }
+    foreach ((array) ($p['banco']['entradas'] ?? []) as $e) {
+        $id = (string) $e['id'];
+        $doExtrato = ($e['origem'] ?? '') === 'extrato';
+        [$d, $por] = isset($rc['itens'][$id]) ? [(string) $rc['itens'][$id], isset($transf[$id]) ? 'auto' : 'voce']
+            : ((($r = central_regra((array) ($rc['regras'] ?? []), central_nome($e))) !== '') ? [$r, 'regra'] : ($doExtrato ? ['', ''] : ['pousada', 'auto']));
+        $out[] = ['id' => $id, 'tipo' => 'entrada', 'data' => (string) ($e['data'] ?? ''), 'ordem' => central_data_ordem((string) ($e['data'] ?? ''), $mes),
+            'conta' => $doExtrato ? (string) $e['historico'] : 'Inter PJ', 'descricao' => central_nome($e), 'detalhe' => $doExtrato ? '' : (string) ($e['historico'] ?? ''),
+            'valor' => round((float) $e['valor'], 2), 'destino' => $d, 'por' => $por, 'conferir' => $d === ''];
+    }
+    usort($out, fn($a, $b) => [$b['ordem'], $a['descricao']] <=> [$a['ordem'], $b['descricao']]);
+    return $out;
+}
+
+/** As contas que aparecem no livro, com o que saiu e entrou no mês e quantos faltam classificar. Sem efeitos. */
+function central_contas(array $livro): array {
+    $c = [];
+    foreach ($livro as $l) {
+        $c[$l['conta']] ??= ['saiu' => 0.0, 'entrou' => 0.0, 'n' => 0, 'conferir' => 0];
+        $c[$l['conta']][$l['valor'] < 0 ? 'saiu' : 'entrou'] = round($c[$l['conta']][$l['valor'] < 0 ? 'saiu' : 'entrou'] + abs($l['valor']), 2);
+        $c[$l['conta']]['n']++;
+        $c[$l['conta']]['conferir'] += (int) $l['conferir'];
+    }
+    uksort($c, fn($a, $b) => [$a !== 'Inter PJ', $a] <=> [$b !== 'Inter PJ', $b]);
+    return $c;
+}
+
 /** Grava as escolhas da caixa "sem dono": $escolhas = [id => [destino, sempre (bool), nome]]. Sempre = regra do fornecedor (vale para os
  *  próximos meses); senão, só este lançamento. Destino inválido ou vazio é ignorado. -> [regras, itens]. Sem efeitos. */
 function central_decidir(array $regras, array $itens, array $escolhas): array {
@@ -72,7 +139,7 @@ function central_decidir(array $regras, array $itens, array $escolhas): array {
 }
 
 function central_rotulo(string $d): string {
-    if ($d === NAO_E_CUSTO) return 'Não é custo';
+    if ($d === NAO_E_CUSTO) return 'Transferência / não é custo';
     return str_starts_with($d, 'casa:') ? 'Casa · ' . (CASA[substr($d, 5)] ?? '?') : (CENTROS[$d] ?? $d);
 }
 
@@ -96,8 +163,10 @@ function central_fatura_linhas(array $ia): array {
         [$desc, $v] = central_linha_base($l);
         if ($desc === '' || $v == 0) continue;
         if ($v < 0 && preg_match('/\b(pagamento|pgto|deb autom)/', central_norm($desc))) continue;  // o pagamento da fatura anterior, se a IA deixou passar
+        $data = preg_match('~\d{2}/\d{2}~', (string) ($l['data'] ?? ''), $m) ? $m[0] : '';
+        if ($data === '' && !str_starts_with(central_norm($desc), 'iof')) continue;  // lançamento de verdade tem data; sem data é tabela explicativa (ex.: "Anuidade - entenda como é calculada")
         $par = trim((string) ($l['parcela'] ?? ''));
-        $out[] = ['data' => preg_match('~\d{2}/\d{2}~', (string) ($l['data'] ?? ''), $m) ? $m[0] : '', 'descricao' => mb_substr($desc, 0, 120), 'valor' => $v,
+        $out[] = ['data' => $data, 'descricao' => mb_substr($desc, 0, 120), 'valor' => $v,
             'parcela' => preg_match('~^\d{1,2}\s*/\s*\d{1,2}$~', $par) ? str_replace(' ', '', $par) : '',
             'final' => preg_match('/(\d{4})\D*$/', (string) ($l['final'] ?? ''), $f) ? $f[1] : ''];
     }
@@ -230,7 +299,7 @@ function central_fatura_ficha(array $pedacos): array {
 /** O que mandar à IA para classificar: as linhas sem regra aprendida. -> [[i, descricao, valor, pessoa]]. Sem efeitos. */
 function central_classificar_pedido(array $lancs, array $regras): array {
     $out = [];
-    foreach (array_values($lancs) as $i => $l) if (!isset($regras[central_norm(central_nome($l))])) $out[] = ['i' => $i, 'descricao' => $l['descricao'], 'valor' => $l['valor'], 'dono' => CASA[$l['pessoa'] ?? ''] ?? ''];
+    foreach (array_values($lancs) as $i => $l) if (central_regra($regras, central_nome($l)) === '') $out[] = ['i' => $i, 'descricao' => $l['descricao'], 'valor' => $l['valor'], 'dono' => CASA[$l['pessoa'] ?? ''] ?? ''];
     return $out;
 }
 
@@ -245,7 +314,7 @@ function central_classificar_aplicar(array $lancs, array $ia, array $regras): ar
     foreach ($ids as $i => $id) {
         $l = &$lancs[$id];
         $nome = central_norm(central_nome($l));
-        if (isset($regras[$nome])) { $antes = [$regras[$nome], 'alta']; continue; }
+        if (($rg = central_regra($regras, $nome)) !== '') { $antes = [$rg, 'alta']; continue; }
         [$dest, $certeza] = str_starts_with($nome, 'iof') && $antes ? $antes : ($ia[$i] ?? ['', 'baixa']);
         if (!central_destino_ok((string) $dest) || $dest === 'casa') $dest = '';
         if ($dest === 'pousada' || ($dest === NAO_E_CUSTO && $l['valor'] < 0)) $certeza = 'baixa';  // estorno abate da compra, não some
@@ -302,7 +371,7 @@ function central_radar(array $porMes, string $mes, array $regras, array $itens):
         $k = central_norm(central_nome($s));
         if ($k === '') continue;
         $por[$k]['nome'] = central_nome($s);
-        $por[$k]['centro'] = $itens[(string) $s['id']] ?? $regras[$k] ?? ($por[$k]['centro'] ?? '');
+        $por[$k]['centro'] = ($itens[(string) $s['id']] ?? '') ?: central_regra($regras, $k) ?: ($por[$k]['centro'] ?? '');
         $por[$k]['v'][$m] = max($por[$k]['v'][$m] ?? 0, round((float) $s['valor'], 2));
         if ($m === $mes && !str_contains(mb_strtolower((string) ($s['historico'] ?? '')), 'pix')) {
             $rk = $k . '|' . number_format((float) $s['valor'], 2, '.', '');
@@ -366,7 +435,7 @@ function central_receitas(array $p, array $r, ?float $vet): array {
     $rec = ['pousada' => isset($p['receita']) ? (float) $p['receita'] : null, 'veterinaria' => $vet, 'galeria' => 0.0];
     $sem = []; $linhas = [];
     foreach ((array) ($p['banco']['entradas'] ?? []) as $e) {
-        $d = $r['itens'][(string) $e['id']] ?? $r['regras'][central_norm(central_nome($e))] ?? '';
+        $d = $r['itens'][(string) $e['id']] ?? central_regra($r['regras'], central_nome($e));
         if (!isset(RECEITA_DESTINOS[$d])) { $sem[] = $e; continue; }
         if ($d === 'pousada' || $d === 'ignorar') continue;
         $rec[$d] = round((float) ($rec[$d] ?? 0) + (float) $e['valor'], 2);
