@@ -35,12 +35,11 @@ function topo(string $titulo): void {
         . 'details summary{cursor:pointer;color:var(--muted);font-size:14px;margin-top:4px}.dica{color:var(--muted);font-size:14px}'
         . '.sem{background:var(--areia);border-color:var(--areia-b)}.sem .l{align-items:center;flex-wrap:wrap}.sem .l span{flex:1;min-width:180px}.sem select{max-width:100%}.sem label{font-size:13px;color:var(--muted);white-space:nowrap}'
         . '.ok{background:#e8f4ec;border:1px solid #b9dcc4;padding:10px 14px;border-radius:10px;margin-bottom:14px}.erro{background:#fbeaea;border:1px solid #e6b8b8;color:var(--erro);padding:10px 14px;border-radius:10px;margin-bottom:14px}'
-        . '.olho{background:none;border:0;color:var(--muted);padding:0 4px;cursor:pointer;font-size:14px}.oculto .val,.oculto .l b,.oculto .partes{filter:blur(7px)}'
         . '.partes{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.partes span{background:var(--bg);border-radius:20px;padding:3px 10px;font-size:13px}'
         . '.login{max-width:360px;margin:12vh auto}.login input{width:100%;margin:6px 0 12px}'
         . '.acoes{display:grid;gap:14px;margin-bottom:14px}@media(min-width:720px){.acoes{grid-template-columns:1fr 1fr;align-items:start}}.acoes .card{margin:0}.acoes summary{color:var(--ink);font-size:16px}'
         . '.form label{display:block;font-size:14px;color:var(--muted);margin:10px 0}.form input,.form select{display:block;width:100%;margin-top:4px;color:var(--ink)}.form button{margin-top:6px}'
-        . '.qp{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}.qp th{font-weight:400;color:var(--muted);font-size:13px;text-align:right}.qp td{padding:6px 0;border-top:1px solid var(--line);text-align:right}.qp td:first-child,.qp th:first-child{text-align:left}.qp td i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px}.qp .sep td{border-top:2px solid var(--ink)}.pos{color:#2b7a46}.neg{color:var(--erro)}tr.oculto .v{filter:blur(7px)}'
+        . '.qp{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}.qp th{font-weight:400;color:var(--muted);font-size:13px;text-align:right}.qp td{padding:6px 0;border-top:1px solid var(--line);text-align:right}.qp td:first-child,.qp th:first-child{text-align:left}.qp td i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px}.qp .sep td{border-top:2px solid var(--ink)}.pos{color:#2b7a46}.neg{color:var(--erro)}'
         . '.solta{display:flex!important;flex-direction:column;align-items:center;gap:2px;border:2px dashed var(--line);border-radius:12px;padding:22px 12px;text-align:center;cursor:pointer;color:var(--ink)!important}.solta.em{border-color:var(--ink);background:var(--bg)}.solta input{position:absolute;width:1px;height:1px;opacity:0}.solta span{font-size:13px;color:var(--muted)}'
         . '.arq{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.arq .n{font-size:14px;word-break:break-all}.arq .x{padding:2px 10px;background:none;color:var(--muted);border:1px solid var(--line)}'
         . '.alerta{background:#fbeaea;margin:0 -8px;padding:6px 8px;border-radius:6px}'
@@ -51,7 +50,7 @@ function topo(string $titulo): void {
         . '.lin{display:grid;grid-template-columns:46px minmax(0,1fr) auto 250px 68px 76px;gap:8px;align-items:center;padding:6px 4px;border-top:1px solid var(--line);font-size:14px;scroll-margin-top:80px}'
         . '.lin .d{color:var(--muted);font-size:13px}.lin .n{overflow-wrap:anywhere}.lin .n small{display:block;color:var(--muted);font-size:12px}.lin .v{white-space:nowrap;text-align:right}.lin.ent .v{color:#2b7a46}.lin select{width:100%;padding:6px 8px}'
         . '.lin .s{font-size:12px;color:var(--muted);white-space:nowrap}.lin .m{font-size:12px;color:var(--muted);text-align:right}.lin .m.alto{color:#8a5a00;font-weight:600}.lin.conf{background:var(--areia)}.lin:target{outline:2px solid var(--ink);border-radius:6px}'
-        . '.esconde .lin.casa .v,.esconde .chip.casa .v,.esconde .partes.v{filter:blur(6px)}.lin.regra{grid-template-columns:62px minmax(0,1fr) 250px auto}.painel{margin:0 0 10px}'
+        . '.lin.regra{grid-template-columns:62px minmax(0,1fr) 250px auto}.painel{margin:0 0 10px}'
         . '.regra-nova{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:10px 0}.regra-nova label{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:4px}'
         . '@media(max-width:900px){.lin{grid-template-columns:42px minmax(0,1fr) auto}.lin .e{grid-column:1/-1}.lin .s{grid-column:1/3}.lin.regra{grid-template-columns:56px minmax(0,1fr)}.filtro input{margin-left:0;width:100%}}'
         . '</style><script>addEventListener("submit",e=>{const t=e.target.dataset.espera,b=e.target.querySelector("button:not([type=button])");if(b)setTimeout(()=>{b.disabled=true;if(t)b.textContent=t})})</script></head><body><main>';
@@ -370,8 +369,8 @@ foreach ($qp['negocios'] as $n => $x) echo '<tr><td><i style="background:' . $co
 echo '<tr class="sep"><td colspan="3">Soma dos negócios</td><td>' . $res($qp['soma']) . '</td></tr>'
     . '<tr><td colspan="3">− Tecnologia (custo comum de todos)</td><td>' . $brl($qp['tecnologia']) . '</td></tr>'
     . '<tr class="sep"><td colspan="3">Sobra para a casa</td><td>' . $res($qp['sobra']) . '</td></tr>'
-    . '<tr class="casa oculto"><td colspan="3">− Casa <button type="button" class="olho" onclick="this.closest(\'tr\').classList.toggle(\'oculto\');this.closest(\'table\').querySelector(\'.fim\').classList.toggle(\'oculto\')" aria-label="Mostrar ou esconder os valores da casa">👁</button></td><td class="v">' . $brl($qp['casa']) . '</td></tr>'
-    . '<tr class="sep fim oculto"><td colspan="3"><b>No fim do mês</b></td><td class="v">' . $res($qp['final']) . '</td></tr></table>'
+    . '<tr class="casa"><td colspan="3">− Casa</td><td class="v">' . $brl($qp['casa']) . '</td></tr>'
+    . '<tr class="sep fim"><td colspan="3"><b>No fim do mês</b></td><td class="v">' . $res($qp['final']) . '</td></tr></table>'
     . '<p class="dica" style="margin:8px 0 0">Pousada: o faturamento do painel dela (as noites do mês). Veterinária: os pagamentos recebidos no TechVet. Galeria: as entradas que você marca na lista abaixo.'
     . ($qp['faltou'] ? ' Negócio "sem dado" fica fora da soma.' : '') . '</p>';
 if ($vetErro !== '') echo '<div class="erro" style="margin:8px 0 0">' . $h($vetErro) . '</div>';
@@ -400,7 +399,7 @@ $recOpcoes = function (string $sel) use ($h) {
 $marca = ['ia' => 'IA', 'regra' => 'regra', 'auto' => 'auto', 'painel' => 'painel', 'duvida' => 'a conferir', 'voce' => ''];
 $volta = $h(http_build_query($f));
 
-echo '<section class="card esconde" id="livro"><div class="cab"><span>Lançamentos <button type="button" class="olho" onclick="this.closest(\'#livro\').classList.toggle(\'esconde\')" aria-label="Mostrar ou esconder os valores da casa">👁</button></span>'
+echo '<section class="card" id="livro"><div class="cab"><span>Lançamentos</span>'
     . '<small>' . count($livro) . ' no mês' . ($aClassificar ? ' · <a href="' . $url(['ver' => 'classificar', 'conta' => null, 'neg' => null, 'q' => null]) . '#livro">' . $aClassificar . ' a classificar</a>' : '') . '</small></div>';
 echo '<div class="chips"><span class="rot">Contas</span>';
 foreach ($contas as $nome => $c) echo '<a class="chip' . (($f['conta'] ?? '') === $nome ? ' on' : '') . '" href="' . $url(['conta' => ($f['conta'] ?? '') === $nome ? null : $nome]) . '#livro">' . $h($nome)
