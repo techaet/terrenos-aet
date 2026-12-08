@@ -1,0 +1,3 @@
+# Central de custos: os dados e as regras ficam no servidor (_dados/), nunca servidos
+RedirectMatch 404 ^/custos/(_dados|lib\.php)
+Options -Indexes
