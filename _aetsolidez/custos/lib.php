@@ -278,7 +278,7 @@ function central_meta_contas(string $token): array {
     return [$out, $erro];
 }
 
-/** Cobranças das contas de anúncio ligadas (config meta_contas = [id => centro]) do começo do mês anterior ao fim do seguinte, pela chave de
+/** Cobranças das contas de anúncio ligadas (config meta_contas = [id => centro]) de dois meses antes ao fim do seguinte (a fatura de um mês traz compras do fim do retrasado), pela chave de
  *  leitura (config meta_token): cobrança da conta e crédito posto no saldo (conta pré-paga). Cópia de 6 h (com erro, 1 h). -> [eventos, erro]. */
 function central_meta_eventos(string $mes): array {
     $cfg = central_ler('config');
@@ -288,7 +288,7 @@ function central_meta_eventos(string $mes): array {
     if ($cache && time() - (int) ($cache['em'] ?? 0) < (($cache['erro'] ?? '') === '' ? 21600 : 3600)) return [$cache['ev'], (string) ($cache['erro'] ?? '')];
     $ev = []; $erros = [];
     foreach ($contas as $id => $centro) {
-        $q = ['fields' => 'event_type,event_time,extra_data', 'limit' => 500, 'since' => strtotime(central_mes_soma($mes, -1) . '-01'), 'until' => strtotime(central_mes_soma($mes, 2) . '-01')];
+        $q = ['fields' => 'event_type,event_time,extra_data', 'limit' => 500, 'since' => strtotime(central_mes_soma($mes, -2) . '-01'), 'until' => strtotime(central_mes_soma($mes, 2) . '-01')];
         for ($pg = 0, $depois = ''; $pg < 10; $pg++) {
             [$r, $erro] = central_meta_get("act_$id/activities", $q + ($depois !== '' ? ['after' => $depois] : []), (string) $cfg['meta_token']);
             if ($erro !== '') { $erros[] = $erro; break; }
