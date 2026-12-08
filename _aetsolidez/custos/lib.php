@@ -102,10 +102,12 @@ function central_montar(array $p, array $regras, array $itens, array $extras = [
         'total' => round(array_sum(array_column($c, 'total')), 2)];
 }
 
-/** Todas as palavras de $quem (sem "de", "da"…) estão no nome do banco? Nome de uma palavra só precisa de 3 letras ou mais (Sky, Celesc). */
+/** Todas as palavras de $quem (sem "de", "da"…) estão no nome do banco? Palavra de 5 letras ou mais vale como começo de uma palavra do banco
+ *  ("Zen Telecom" = "ZEN INTERNET E TELECOMUNICACAO"). Nome de uma palavra só precisa de 3 letras ou mais (Sky, Celesc). */
 function central_nome_bate(string $quem, string $nome): bool {
     $a = array_values(array_filter(explode(' ', central_norm($quem)), fn($w) => strlen($w) > 1 && !in_array($w, ['de', 'da', 'do', 'dos', 'das', 'e'], true)));
-    return $a && (count($a) > 1 || strlen($a[0]) >= 3) && !array_diff($a, explode(' ', central_norm($nome)));
+    $b = explode(' ', central_norm($nome));
+    return $a && (count($a) > 1 || strlen($a[0]) >= 3) && !array_filter($a, fn($w) => !in_array($w, $b, true) && (strlen($w) < 5 || !array_filter($b, fn($x) => str_starts_with($x, $w))));
 }
 
 /** O que a pousada já sabe de uma saída do Inter (porta: conhecidos = {pousada, hospedes, recusados}): "Não são custo da pousada" = nada;
@@ -735,7 +737,6 @@ function central_entradas(string $mes): array {
     return array_values(array_filter(central_ler('entradas'), fn($l) => ($l['mes'] ?? '') === $mes));
 }
 
-/** Lançamentos das faturas, dos extratos e do dinheiro de um mês, no formato das saídas do banco. */
 /** As cobranças do cartão que o painel da pousada já conta como pagas "fora da pousada" ($pagos = [['dia' => 'AAAAMMDD', 'valor', 'nome']]):
  *  a primeira palavra do item no nome da cobrança, até 3 dias de distância e o cartão entre 2% abaixo e 12% acima (dólar com spread; o IOF vem
  *  em linha própria). Cada pagamento vale uma vez. -> [ids]. Sem efeitos. */
@@ -780,6 +781,7 @@ function central_fora_sem_cartao(array $fora, array $lanc, string $mes): array {
     }));
 }
 
+/** Lançamentos das faturas, dos extratos e do dinheiro de um mês, no formato das saídas do banco. */
 function central_extras(string $mes): array {
     return array_values(array_filter(central_ler('lancamentos'), fn($l) => ($l['mes'] ?? '') === $mes));
 }

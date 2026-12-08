@@ -139,21 +139,31 @@ $seguirRegras = function () use (&$regras, &$itens): int {
 $json = function (array $r): never { header('Content-Type: application/json; charset=utf-8'); echo json_encode($r, JSON_UNESCAPED_UNICODE); exit; };
 // decide lançamentos (escolha na linha ou em lote): saída = de quem é o custo; entrada = de quem é a receita. A decisão vale mais que a
 // transferência achada sozinha e tira as marcas da IA. -> quantos foram gravados
-$decide = function (array $ids, string $tipo, string $dest) use (&$itens): int {
+// A escolha vale também para o mesmo nome nos outros meses e nos próximos (Leonardo, 08/12/2026): vira a regra do nome exato.
+$decide = function (array $ids, string $tipo, string $dest) use (&$itens, &$regras, $mes, $seguirRegras): int {
     $ids = array_values(array_filter(array_map('strval', $ids), fn($x) => $x !== ''));
     if (!$ids) return 0;
+    $banco = (array) (central_ler("cache/$mes")['dados']['banco'] ?? []);
     if ($tipo === 'entrada') {
         if (!isset(RECEITA_DESTINOS[$dest])) return 0;
+        $nomes = array_column(array_map(fn($e) => ['id' => (string) $e['id'], 'n' => central_norm(central_nome($e))], [...(array) ($banco['entradas'] ?? []), ...central_ler('entradas')]), 'n', 'id');
         $rc = central_ler('receitas') + ['regras' => [], 'itens' => []];
-        foreach ($ids as $id) $rc['itens'][$id] = $dest;
+        foreach ($ids as $id) { $rc['itens'][$id] = $dest; if (($nomes[$id] ?? '') !== '') $rc['regras'][$nomes[$id]] = $dest; }
         central_gravar('receitas', $rc);
         return count($ids);
     }
     if (!central_destino_ok($dest)) return 0;
     $lanc = central_ler('lancamentos');
-    foreach ($ids as $id) { $itens[$id] = $dest; unset($lanc[$id]['confira'], $lanc[$id]['ia']); }
+    $nomes = array_column(array_map(fn($s) => ['id' => (string) $s['id'], 'n' => central_norm(central_nome($s))], [...(array) ($banco['saidas'] ?? []), ...array_values($lanc)]), 'n', 'id');
+    foreach ($ids as $id) {
+        $itens[$id] = $dest;
+        unset($lanc[$id]['confira'], $lanc[$id]['ia']);
+        if (($nomes[$id] ?? '') !== '' && !str_starts_with($nomes[$id], 'iof') && !central_meta_anuncio($nomes[$id])) $regras[$nomes[$id]] = $dest;  // IOF segue a compra; Meta, a conta de anúncio
+    }
     central_gravar('lancamentos', $lanc);
     central_gravar('itens', $itens);
+    central_gravar('regras', $regras);
+    $seguirRegras();
     return count($ids);
 };
 if ($op === 'linha' || $op === 'lote') $json(['ok' => $decide($op === 'lote' ? (array) ($_POST['ids'] ?? []) : [(string) ($_POST['id'] ?? '')], (string) ($_POST['tipo'] ?? ''), (string) ($_POST['destino'] ?? '')) > 0]);
@@ -576,9 +586,10 @@ if ($aba === 'classificar' || $aba === 'lancamentos') {
         . 'const aplica=(lin,o,por)=>{lin.dataset.por=por;const b=lin.querySelector(".cat");b.classList.remove("vaz");b.textContent="";const i=document.createElement("i");i.className="dot";i.style.background=o[2];b.append(i,o[1]);b.setAttribute("aria-label","Categoria de "+lin.dataset.nome+": "+o[1]);'
         . 'lin.querySelector(".m").textContent=por==="voce"?"":"regra";lin.classList.remove("conf");const c=lin.querySelector(".ck");if(c)c.checked=false;if(ABA==="classificar"){lin.remove();conta()}lote()};'
         . 'const pergunta=(lin,o,outros)=>{document.querySelector(".ask")?.remove();const a=document.createElement("div");a.className="ask";a.setAttribute("role","status");const t=document.createElement("span");'
-        . 't.textContent=lin.dataset.nome+" → "+o[1]+". "+(outros.length?"Fazer o mesmo com "+(outros.length===1?"o outro":"os outros "+outros.length)+" e com os próximos?":"Fazer o mesmo com os próximos?");'
-        . 'const sim=bt("Sim, todos"),nao=bt("Só este");sim.classList.add("forte");nao.onclick=()=>a.remove();sim.onclick=async()=>{sim.disabled=true;try{await post({op:"nome",tipo:lin.dataset.tipo,nome:lin.dataset.nome,destino:o[0]})}catch{falhou();sim.disabled=false;return}outros.forEach(x=>aplica(x,o,"regra"));a.remove()};'
-        . 'a.append(t,sim,nao);lin.before(a)};'
+        . 't.textContent=lin.dataset.nome+" → "+o[1]+". Vale também para "+(outros.length?(outros.length===1?"o outro, ":"os outros "+outros.length+", ")+"":"")+"os outros meses e os próximos.";'
+        . 'outros.forEach(x=>aplica(x,o,"regra"));const nao=bt("Só este"),ok=bt("Ok");ok.onclick=()=>a.remove();'
+        . 'nao.onclick=async()=>{nao.disabled=true;try{await post({op:"regra",tipo:lin.dataset.tipo,chave:lin.dataset.k,esquecer:"1"})}catch{falhou();nao.disabled=false;return}location.reload()};'
+        . 'a.append(t,ok,nao);lin.before(a)};'
         . 'document.addEventListener("click",e=>{const b=e.target.closest(".lin button.cat");if(!b)return;const lin=b.closest(".lin");if(pick&&pick.previousElementSibling===lin){fecha();return}'
         . 'abre(lin,lin.dataset.tipo,async o=>{try{await post({op:"linha",id:lin.dataset.id,tipo:lin.dataset.tipo,destino:o[0]})}catch{falhou();return}'
         . 'const outros=[...document.querySelectorAll(".lin")].filter(x=>x!==lin&&x.dataset.k===lin.dataset.k&&x.dataset.tipo===lin.dataset.tipo&&["","ia","duvida","regra","auto"].includes(x.dataset.por));pergunta(lin,o,outros);aplica(lin,o,"voce")})});'
@@ -637,7 +648,7 @@ echo '<section class="card" id="regras"><div class="cab"><span>Regras</span><sma
     . '<form method="post" class="regra-nova">' . $csrf . '<input type="hidden" name="op" value="regra_nova"><label>Quando o nome tiver<input name="texto" required minlength="3" maxlength="60" placeholder="ex.: uber, mercado livre"></label>'
     . '<label>É<select name="tipo" onchange="this.form.destino.innerHTML=this.form.querySelector(\'template[data-t=\'+this.value+\']\').innerHTML"><option value="saida">gasto</option><option value="entrada">entrada</option></select></label>'
     . '<label>De<select name="destino" required>' . $opcoes() . '</select></label><template data-t="saida">' . $opcoes() . '</template><template data-t="entrada">' . $recOpcoes('') . '</template><button>Criar regra</button></form>'
-    . '<p class="dica">"Igual a" nasce quando você responde "Sim" depois de escolher uma categoria: vale para o nome exato. "Contém" vale para qualquer nome com aquelas palavras; a mais longa ganha. Mudar aqui muda o que vier e o que a IA já tinha classificado.</p>';
+    . '<p class="dica">"Igual a" nasce sozinha quando você escolhe a categoria de uma linha: vale para o nome exato, em todos os meses ("Só este" desfaz). "Contém" vale para qualquer nome com aquelas palavras; a mais longa ganha. Mudar aqui muda o que vier e o que a IA já tinha classificado.</p>';
 $linhaR = function (string $k, string $d, string $tipo) use ($h, $csrf, $opcoes, $recOpcoes) {
     $contem = str_starts_with($k, '~');
     return '<form method="post" class="lin regra">' . $csrf . '<input type="hidden" name="op" value="regra"><input type="hidden" name="tipo" value="' . $tipo . '"><input type="hidden" name="chave" value="' . $h($k) . '">'
