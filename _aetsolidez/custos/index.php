@@ -40,6 +40,7 @@ function topo(string $titulo): void {
         . '.login{max-width:360px;margin:12vh auto}.login input{width:100%;margin:6px 0 12px}'
         . '.acoes{display:grid;gap:14px;margin-bottom:14px}@media(min-width:720px){.acoes{grid-template-columns:1fr 1fr;align-items:start}}.acoes .card{margin:0}.acoes summary{color:var(--ink);font-size:16px}'
         . '.form label{display:block;font-size:14px;color:var(--muted);margin:10px 0}.form input,.form select{display:block;width:100%;margin-top:4px;color:var(--ink)}.form button{margin-top:6px}'
+        . '.qp{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}.qp th{font-weight:400;color:var(--muted);font-size:13px;text-align:right}.qp td{padding:6px 0;border-top:1px solid var(--line);text-align:right}.qp td:first-child,.qp th:first-child{text-align:left}.qp td i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px}.qp .sep td{border-top:2px solid var(--ink)}.pos{color:#2b7a46}.neg{color:var(--erro)}tr.oculto .v{filter:blur(7px)}'
         . '.alerta{background:#fbeaea;margin:0 -8px;padding:6px 8px;border-radius:6px}'
         . '</style><script>addEventListener("submit",e=>{const t=e.target.dataset.espera,b=e.target.querySelector("button");if(b){b.disabled=true;if(t)b.textContent=t}})</script></head><body><main>';
 }
@@ -100,6 +101,18 @@ if ($post && ($_POST['op'] ?? '') === 'decidir') {
     central_gravar('regras', $regras);
     central_gravar('itens', $itens);
     header('Location: /custos/?mes=' . $mes . '&ok=' . count($esc), true, 303); exit;
+}
+if ($post && ($_POST['op'] ?? '') === 'receita') {  // entradas do Inter: de qual negócio é a receita
+    $rc = central_ler('receitas') + ['regras' => [], 'itens' => []];
+    $n = 0;
+    foreach ((array) ($_POST['destino'] ?? []) as $id => $dest) {
+        if (!isset(RECEITA_DESTINOS[$dest])) continue;
+        $k = central_norm((string) ($_POST['nome'][$id] ?? ''));
+        if (!empty($_POST['sempre'][$id]) && $k !== '') $rc['regras'][$k] = $dest; else $rc['itens'][(string) $id] = $dest;
+        $n++;
+    }
+    central_gravar('receitas', $rc);
+    header('Location: /custos/?mes=' . $mes . '&ok=receita#quem', true, 303); exit;
 }
 if ($post && ($_POST['op'] ?? '') === 'esquecer') {
     unset($regras[(string) ($_POST['regra'] ?? '')]);
@@ -196,6 +209,9 @@ if ($op === 'tg_desligar') { central_gravar('config', array_diff_key($cfg, ['tg_
 if (isset($_GET['atualizar'])) central_radar_avisar($mes);
 $extras = central_extras($mes);
 $t = central_montar($p, $regras, $itens, $extras);
+[$vet, $vetErro] = central_receita_vet($mes);
+$rc = central_receitas($p, central_ler('receitas') + ['regras' => [], 'itens' => []], $vet);
+$qp = central_quem_se_paga($t, $rc['receitas']);
 $faturas = central_ler('faturas');
 $radar = central_radar(central_radar_dados($mes), $mes, $regras, $itens);
 $csrf = '<input type="hidden" name="csrf" value="' . $_SESSION['csrf'] . '"><input type="hidden" name="mes" value="' . $mes . '">';
@@ -217,7 +233,7 @@ if ($ok === 'fatura' && ($fa = $faturas[(string) ($_GET['f'] ?? '')] ?? null)) {
     $bate = $fa['total'] === null || abs($fa['soma'] - $fa['total']) <= 1;
     echo '<div class="' . ($bate ? 'ok' : 'erro') . '">Fatura do cartão ' . $h($fa['cartao']) . ' lida: ' . $fa['n'] . ' lançamentos, ' . $brl($fa['soma'])
         . ($fa['total'] === null ? '.' : ($bate ? ', bate com o total da fatura.' : '. O total da fatura é ' . $brl($fa['total']) . ': confira se faltou linha (ou se há saldo anterior ou juros). Se estiver errado, desfaça e envie de novo.')) . '</div>';
-} elseif ($ok !== '') echo '<div class="ok">' . $h(['regra' => 'Regra esquecida.', 'desfeita' => 'Fatura desfeita.', 'dinheiro' => 'Gasto em dinheiro lançado.', 'apagado' => 'Gasto apagado.',
+} elseif ($ok !== '') echo '<div class="ok">' . $h(['regra' => 'Regra esquecida.', 'desfeita' => 'Fatura desfeita.', 'dinheiro' => 'Gasto em dinheiro lançado.', 'apagado' => 'Gasto apagado.', 'receita' => 'Entradas guardadas no "Quem se paga".',
     'tg' => 'Telegram gravado.', 'teste' => 'Mensagem de teste enviada.', 'tg_off' => 'Telegram desligado.'][$ok] ?? 'Guardado. As próximas contas do mesmo fornecedor já vão para o lugar certo.') . '</div>';
 if ($msg) echo '<div class="erro">' . $h($msg) . '</div>';
 $cartoes = array_values(array_unique(array_column($faturas, 'cartao')));
@@ -249,6 +265,31 @@ if ($t['sem_dono']) {
     echo '<p style="margin:12px 0 0"><button>Guardar</button></p></form>';
 }
 
+$res = fn(?float $v) => $v === null ? '<span class="dica">—</span>' : '<b class="' . ($v < 0 ? 'neg' : 'pos') . '">' . $brl($v) . '</b>';
+echo '<section class="card" id="quem"><div class="cab"><span>Quem se paga</span><small>receita − custo do mês</small></div><table class="qp"><tr><th></th><th>Receita</th><th>Custo</th><th>Resultado</th></tr>';
+foreach ($qp['negocios'] as $n => $x) echo '<tr><td><i style="background:' . $cores[$n] . '"></i>' . $h(CENTROS[$n]) . '</td><td>'
+    . ($x['sem_receita'] ? '<span class="dica">só custos</span>' : ($x['receita'] === null ? '<span class="dica">sem dado</span>' : $brl($x['receita']))) . '</td><td>' . $brl($x['custo']) . '</td><td>' . $res($x['resultado']) . '</td></tr>';
+echo '<tr class="sep"><td colspan="3">Soma dos negócios</td><td>' . $res($qp['soma']) . '</td></tr>'
+    . '<tr><td colspan="3">− Tecnologia (custo comum de todos)</td><td>' . $brl($qp['tecnologia']) . '</td></tr>'
+    . '<tr class="sep"><td colspan="3">Sobra para a casa</td><td>' . $res($qp['sobra']) . '</td></tr>'
+    . '<tr class="casa oculto"><td colspan="3">− Casa <button type="button" class="olho" onclick="this.closest(\'tr\').classList.toggle(\'oculto\');this.closest(\'table\').querySelector(\'.fim\').classList.toggle(\'oculto\')" aria-label="Mostrar ou esconder os valores da casa">👁</button></td><td class="v">' . $brl($qp['casa']) . '</td></tr>'
+    . '<tr class="sep fim oculto"><td colspan="3"><b>No fim do mês</b></td><td class="v">' . $res($qp['final']) . '</td></tr></table>'
+    . '<p class="dica" style="margin:8px 0 0">Pousada: o faturamento do painel dela (as noites do mês). Veterinária: os pagamentos recebidos no TechVet. Galeria: as entradas do Inter que você marca abaixo.'
+    . ($qp['faltou'] ? ' Negócio "sem dado" fica fora da soma.' : '') . '</p>';
+if ($vetErro !== '') echo '<div class="erro" style="margin:8px 0 0">' . $h($vetErro) . '</div>';
+if ($rc['sem_dono']) {
+    echo '<details' . (isset($_GET['entradas']) ? ' open' : '') . '><summary>Entradas do Inter sem dono · ' . count($rc['sem_dono']) . ' (' . $brl(array_sum(array_column($rc['sem_dono'], 'valor'))) . ')</summary>'
+        . '<form method="post" class="sem" style="padding:8px 0 0"><p class="dica">A maioria é Pix de hóspede, que já está no faturamento da pousada. Marque os aluguéis da Galeria: com "sempre", o nome fica aprendido.</p>'
+        . $csrf . '<input type="hidden" name="op" value="receita">';
+    foreach ($rc['sem_dono'] as $e) {
+        $id = $h($e['id']);
+        echo '<div class="l"><span>' . $h(central_nome($e)) . '<small>' . $h($e['data'] . ' · ' . $e['historico']) . '</small></span><b>' . $brl((float) $e['valor']) . '</b><select name="destino[' . $id . ']" aria-label="De quem é a entrada de ' . $h(central_nome($e)) . '"><option value="">Deixar</option>'
+            . implode('', array_map(fn($k, $v) => '<option value="' . $k . '">' . $h($v) . '</option>', array_keys(RECEITA_DESTINOS), RECEITA_DESTINOS))
+            . '</select><label><input type="checkbox" name="sempre[' . $id . ']" value="1" checked> sempre</label><input type="hidden" name="nome[' . $id . ']" value="' . $h(central_nome($e)) . '"></div>';
+    }
+    echo '<p style="margin:12px 0 0"><button>Guardar</button></p></form></details>';
+}
+echo '</section>';
 echo '<div class="grade">';
 foreach (CENTROS as $k => $nome) {
     $c = $t['centros'][$k];

@@ -184,6 +184,50 @@ function central_radar_avisos(array $r, array $estado, string $mes, callable $br
 
 // ---------- Arquivos (_dados/, gravável no servidor) ----------
 
+// ---------- Quem se paga (fase 3) ----------
+
+/** Negócios que têm receita; Alta Vista só tem custos (Leonardo, 07/12/2026). */
+const NEGOCIOS = ['pousada', 'veterinaria', 'galeria', 'altavista'];
+const SEM_RECEITA = ['altavista'];
+/** Destinos de uma entrada do Inter. "pousada" = já está no faturamento do painel dela, não soma de novo. */
+const RECEITA_DESTINOS = ['galeria' => 'Galeria', 'veterinaria' => 'Veterinária', 'pousada' => 'Pousada (já no painel)', 'ignorar' => 'Não é receita'];
+
+/** Receita de cada negócio no mês: pousada = o faturamento do painel dela; veterinária = os pagamentos do TechVet ($vet; null = não
+ *  respondeu); galeria (e outra, se o dono escolher) = as entradas do Inter que ele ensinou ($r = ['regras' => [nome => destino],
+ *  'itens' => [id => destino]]). Entrada sem destino fica fora (quase sempre Pix de hóspede, já no painel) e vai para a lista.
+ *  -> ['receitas' => [negócio => valor|null], 'sem_dono' => [entradas], 'linhas' => [negócio => [entradas]]]. Sem efeitos. */
+function central_receitas(array $p, array $r, ?float $vet): array {
+    $rec = ['pousada' => isset($p['receita']) ? (float) $p['receita'] : null, 'veterinaria' => $vet, 'galeria' => 0.0];
+    $sem = []; $linhas = [];
+    foreach ((array) ($p['banco']['entradas'] ?? []) as $e) {
+        $d = $r['itens'][(string) $e['id']] ?? $r['regras'][central_norm(central_nome($e))] ?? '';
+        if (!isset(RECEITA_DESTINOS[$d])) { $sem[] = $e; continue; }
+        if ($d === 'pousada' || $d === 'ignorar') continue;
+        $rec[$d] = round((float) ($rec[$d] ?? 0) + (float) $e['valor'], 2);
+        $linhas[$d][] = $e;
+    }
+    return ['receitas' => $rec, 'sem_dono' => $sem, 'linhas' => $linhas];
+}
+
+/** Receita − custo de cada negócio; depois a soma dos resultados paga a Tecnologia (custo comum, sem dividir) e o que sobra paga a Casa.
+ *  $m = central_montar. Receita null (fonte fora do ar) = resultado null e o negócio não entra na soma. Sem efeitos. */
+function central_quem_se_paga(array $m, array $receitas): array {
+    $lin = []; $soma = 0.0; $faltou = false;
+    foreach (NEGOCIOS as $n) {
+        $custo = (float) $m['centros'][$n]['total'];
+        $sem = in_array($n, SEM_RECEITA, true);
+        $rec = $sem ? 0.0 : ($receitas[$n] ?? null);
+        if ($rec === null) { $faltou = true; $lin[$n] = ['receita' => null, 'custo' => $custo, 'resultado' => null, 'sem_receita' => false]; continue; }
+        $res = round($rec - $custo, 2);
+        $soma = round($soma + $res, 2);
+        $lin[$n] = ['receita' => $sem ? null : round($rec, 2), 'custo' => $custo, 'resultado' => $res, 'sem_receita' => $sem];
+    }
+    $tec = (float) $m['centros']['tecnologia']['total'];
+    $casa = (float) $m['centros']['casa']['total'];
+    $sobra = round($soma - $tec, 2);
+    return ['negocios' => $lin, 'soma' => $soma, 'tecnologia' => $tec, 'sobra' => $sobra, 'casa' => $casa, 'final' => round($sobra - $casa, 2), 'faltou' => $faltou];
+}
+
 const DADOS = __DIR__ . '/_dados';
 
 function central_ler(string $nome): array {
@@ -216,6 +260,27 @@ function central_buscar(string $mes, bool $forcar = false): array {
 /** Lançamentos das faturas e do dinheiro de um mês, no formato das saídas do banco. */
 function central_extras(string $mes): array {
     return array_values(array_filter(central_ler('lancamentos'), fn($l) => ($l['mes'] ?? '') === $mes));
+}
+
+/** Receita da veterinária no mês: os pagamentos recebidos no TechVet (data do pagamento), lidos pelo usuário só de leitura
+ *  (config techvet: host, banco, usuario, senha, organizacao). Cópia de 30 min. -> [valor|null, erro]. */
+function central_receita_vet(string $mes): array {
+    $cache = central_ler("cache/vet-$mes");
+    if ($cache && time() - (int) ($cache['em'] ?? 0) < 1800) return [(float) $cache['valor'], ''];
+    $t = (array) (central_ler('config')['techvet'] ?? []);
+    if (empty($t['host'])) return [null, 'O TechVet não está ligado na central.'];
+    try {
+        $db = new PDO("mysql:host={$t['host']};dbname={$t['banco']};charset=utf8mb4", (string) $t['usuario'], (string) $t['senha'],
+            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 5]);
+        $q = $db->prepare('SELECT COALESCE(SUM(p.amountCents), 0) FROM billingPayments p JOIN billingCharges c ON c.id = p.chargeId
+            WHERE c.organizationId = ? AND p.paidAt >= ? AND p.paidAt < ?');
+        $q->execute([(int) $t['organizacao'], "$mes-01", central_mes_soma($mes, 1) . '-01']);
+        $v = round((int) $q->fetchColumn() / 100, 2);
+        central_gravar("cache/vet-$mes", ['em' => time(), 'valor' => $v]);
+        return [$v, ''];
+    } catch (Throwable $e) {
+        return $cache ? [(float) $cache['valor'], 'O TechVet não respondeu; mostrando a cópia de ' . date('d/m H:i', (int) $cache['em']) . '.'] : [null, 'O TechVet não respondeu.'];
+    }
 }
 
 /** Texto do PDF pelo Ghostscript. -> [texto, erro]. */
