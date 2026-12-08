@@ -374,11 +374,22 @@ $rcDados = central_ler('receitas') + ['regras' => [], 'itens' => []];
 $lancMes = array_column($extras, null, 'id');
 $transf = array_filter(central_transferencias([...(array) ($p['banco']['saidas'] ?? []), ...$doExtrato], $p['banco']['entradas']),
     fn($id) => isset($lancMes[$id]) ? !isset($itens[$id]) || isset($lancMes[$id]['ia']) || isset($lancMes[$id]['confira']) : !isset($itens[$id]) && !isset($rcDados['itens'][$id]), ARRAY_FILTER_USE_KEY);
-// cobrança da Meta no cartão = o negócio dono da conta de anúncio (a da Pousada já está no painel dela); sua escolha vale mais
+// cobrança da Meta no cartão = o negócio dono da conta de anúncio (a da Pousada já está no painel dela). A Meta é quem diz de quem é a conta,
+// então vale mais que uma escolha (Leonardo, 08/12/2026: classificar pelo dono da campanha)
 [$metaEv, $metaErro] = central_meta_eventos($mes);
-foreach (central_meta_casar($extras, $metaEv, $mes) as $id => $centro) {
-    if (isset($itens[$id]) && !isset($lancMes[$id]['ia']) && !isset($lancMes[$id]['confira'])) continue;
-    if ($centro === 'pousada') $p['contados'][] = $id; else $transf[$id] ??= $centro;
+$metaCasadas = central_meta_casar($extras, $metaEv, $mes);
+foreach ($metaCasadas as $id => $centro) { if ($centro === 'pousada') $p['contados'][] = $id; else $transf[$id] ??= $centro; }
+// o resto da Meta pode ser o WhatsApp da pousada, em dólar: o recibo dele já está no painel (do mês da compra, o anterior ou este)
+$semConta = array_filter($extras, fn($l) => !isset($metaCasadas[(string) $l['id']]) && central_meta_anuncio(central_nome($l)));
+if ($semConta) {
+    $recibos = [];
+    foreach ([central_mes_soma($mes, -1), $mes] as $m) {
+        $dm = $m === $mes ? $p : ((central_ler("cache/$m")['dados'] ?? null) ?: central_buscar($m)[0]);
+        foreach ((array) ($dm['pousada'] ?? []) as $i)
+            if (str_contains(central_norm((string) $i['nome']), 'whatsapp') && preg_match('~(\d{2}/\d{2})~', (string) ($i['detalhe'] ?? ''), $x))
+                $recibos[] = ['dia' => central_data_ordem($x[1], $m), 'valor' => (float) $i['valor']];
+    }
+    foreach (central_whats_casar($semConta, $recibos, $mes) as $id) $p['contados'][] = $id;
 }
 $t = central_montar($p, $regras, $transf + $itens + $pagFatura, $extras);
 [$vet, $vetErro] = central_receita_vet($mes);

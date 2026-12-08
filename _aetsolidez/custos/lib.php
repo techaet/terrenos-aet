@@ -230,6 +230,30 @@ function central_meta_casar(array $linhas, array $ev, string $mes): array {
     return $out;
 }
 
+/** O WhatsApp da Meta é cobrado em dólar no cartão; o painel da pousada já conta o recibo em reais pela cotação do dia ($recibos =
+ *  [['dia' => 'AAAAMMDD', 'valor']]). Cobrança da Meta no cartão até 3 dias do recibo e de 0 a 12% acima dele (IOF e a taxa do banco sobre a
+ *  cotação: R$ 287,23 pela cotação viraram R$ 307,32 no cartão) = o mesmo gasto, já no painel. A mais perto de 7% acima; cada recibo vale uma
+ *  vez. -> [ids]. Sem efeitos. */
+function central_whats_casar(array $linhas, array $recibos, string $mes): array {
+    $dia = fn(string $ymd) => intdiv(mktime(12, 0, 0, (int) substr($ymd, 4, 2), (int) substr($ymd, 6, 2), (int) substr($ymd, 0, 4)), 86400);
+    $out = []; $usado = [];
+    foreach ($linhas as $l) {
+        $quando = central_data_ordem((string) ($l['data'] ?? ''), $mes);
+        if ($quando === '00000000' || !central_meta_anuncio(central_nome($l))) continue;
+        $melhor = null; $nota = 99.0;
+        foreach ($recibos as $i => $r) {
+            $x = (float) $r['valor'] > 0 ? (float) $l['valor'] / (float) $r['valor'] : 0;
+            $d = abs($dia((string) $r['dia']) - $dia($quando));
+            if (isset($usado[$i]) || $x < 1 || $x > 1.12 || $d > 3) continue;
+            if (abs($x - 1.07) + $d / 100 < $nota) [$nota, $melhor] = [abs($x - 1.07) + $d / 100, $i];
+        }
+        if ($melhor === null) continue;
+        $usado[$melhor] = true;
+        $out[] = (string) $l['id'];
+    }
+    return $out;
+}
+
 /** GET na API da Meta. -> [resposta, erro]. */
 function central_meta_get(string $caminho, array $q, string $token): array {
     $ch = curl_init('https://graph.facebook.com/v21.0/' . $caminho . '?' . http_build_query($q + ['access_token' => $token]));
