@@ -48,6 +48,7 @@ function central_nome(array $s): string { return trim((string) ($s['descricao'] 
 /** Destino válido: um centro, "casa:<parte>" ou NAO_E_CUSTO. */
 function central_destino_ok(string $d): bool {
     if ($d === NAO_E_CUSTO || $d === ESTORNO || $d === LUCROS || isset(CENTROS[$d])) return true;
+    if (str_contains($d, '+')) return !array_diff($q = explode('+', $d), array_diff(array_keys(CENTROS), ['casa'])) && count(array_unique($q)) === count($q);  // dividido em partes iguais (holding: galeria+pousada)
     return str_starts_with($d, 'casa:') && isset(central_casa()[substr($d, 5)]);
 }
 
@@ -76,6 +77,15 @@ function central_montar(array $p, array $regras, array $itens, array $extras = [
         $d = isset($contados[(string) $s['id']]) ? 'pousada' : ($itens[(string) $s['id']] ?? central_regra($regras, central_nome($s)));
         if ($d === '' && empty($s['extra'])) $d = central_conhecido((array) ($p['conhecidos'] ?? []), central_nome($s));
         if ($d === '' || !central_destino_ok($d)) { $sem[] = $s; continue; }
+        if (str_contains($d, '+')) {  // dividido em partes iguais; a parte da pousada não está no painel dela
+            $q = explode('+', $d);
+            foreach ($q as $i => $x) {
+                $parte = $i === count($q) - 1 ? round($v - round($v / count($q), 2) * (count($q) - 1), 2) : round($v / count($q), 2);
+                if ($x === 'pousada') $pousadaExtra = [$pousadaExtra[0] + 1, round($pousadaExtra[1] + $parte, 2)];
+                $soma($x, central_nome($s), $parte, implode(' · ', array_filter([$s['data'] ?? '', central_rotulo($d)])));
+            }
+            continue;
+        }
         if ($d === 'pousada' && (empty($s['extra']) || isset($contados[(string) $s['id']]))) { $naPousada = [$naPousada[0] + 1, round($naPousada[1] + $v, 2)]; continue; }  // do Inter: o painel dela já conta
         if ($d === NAO_E_CUSTO) { $ign = [$ign[0] + 1, round($ign[1] + $v, 2)]; continue; }
         if ($d === ESTORNO) { $est = [$est[0] + 1, round($est[1] + $v, 2)]; continue; }
@@ -200,6 +210,7 @@ function central_rotulo(string $d): string {
     if ($d === NAO_E_CUSTO) return 'Transferência / não é custo';
     if ($d === ESTORNO) return 'Estorno a hóspede';
     if ($d === LUCROS) return 'Distribuição de lucros';
+    if (str_contains($d, '+')) return implode(' + ', array_map(fn($q) => CENTROS[$q] ?? $q, explode('+', $d))) . ' (dividido)';
     return str_starts_with($d, 'casa:') ? 'Casa · ' . (central_casa()[substr($d, 5)] ?? '?') : (CENTROS[$d] ?? $d);
 }
 
@@ -548,7 +559,7 @@ function central_partes(string $texto, int $max = 9000): array {
 }
 
 /** Radar de assinaturas, olhando o mês $mes e os dois anteriores. $porMes = ['AAAA-MM' => saídas] (banco e cartões; dinheiro não entra).
- *  Assinatura (Leonardo, 08/12/2026) = o mesmo nome em dois meses seguidos, até 3 dias de distância no mês e com o valor até 2% diferente
+ *  Assinatura (Leonardo, 08/12/2026) = o mesmo nome em dois meses seguidos, até 3 dias de distância no mês e com o valor até 3% diferente
  *  (cobrança em dólar varia centavos; o contador paga dia 13 num mês e dia 10 no outro); dia 28 em diante vale como o último dia do mês (o dia
  *  31 cai no 30 em novembro). Fica de fora o que você disse que não é assinatura ($nao = [chave => true]) e o que não é custo (transferência,
  *  retirada de lucro, estorno). Compra parcelada e IOF nunca são assinatura (a parcela repete o dia e o valor da
@@ -585,8 +596,8 @@ function central_radar(array $porMes, string $mes, array $regras, array $itens, 
     };
     $ass = $aum = [];
     foreach ($por as $k => $x) {
-        $agora = $par($x, $meses[1], $mes, 0.98, 1.02);
-        $antes = $par($x, $meses[0], $meses[1], 0.98, 1.02);
+        $agora = $par($x, $meses[1], $mes, 0.97, 1.03);
+        $antes = $par($x, $meses[0], $meses[1], 0.97, 1.03);
         if (!$agora && !$antes) continue;
         $valor = $agora ? $agora[1] : $antes[1];
         if ($antes && ($up = $par($x, $meses[1], $mes, 1.05, 99)) && $up[1] - $antes[1] >= 1) {
