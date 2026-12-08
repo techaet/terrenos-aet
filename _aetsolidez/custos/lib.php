@@ -206,7 +206,7 @@ function central_rotulo(string $d): string {
 function central_meta_anuncio(string $nome): bool { return (bool) preg_match('~^(facebk|facebook|meta ads?)( |$)~', central_norm($nome)); }
 
 /** As cobranças da Meta no cartão ($linhas, formato das saídas) casadas com as cobranças das contas de anúncio ($ev = [['centro', 'dia' =>
- *  'AAAAMMDD', 'centavos']]): mesmo valor, até 3 dias de distância, a mais perto; empate entre negócios diferentes ou nada perto = não decide
+ *  'AAAAMMDD', 'centavos']]): mesmo valor (com ou sem o imposto da Meta, até 2 centavos), até 3 dias de distância, a mais perto; empate entre negócios diferentes ou nada perto = não decide
  *  (fica para você). Cada cobrança da Meta vale uma vez. -> [id => centro]. Sem efeitos. */
 function central_meta_casar(array $linhas, array $ev, string $mes): array {
     $dia = fn(string $ymd) => intdiv(mktime(12, 0, 0, (int) substr($ymd, 4, 2), (int) substr($ymd, 6, 2), (int) substr($ymd, 0, 4)), 86400);
@@ -217,7 +217,9 @@ function central_meta_casar(array $linhas, array $ev, string $mes): array {
         $c = (int) round((float) $l['valor'] * 100);
         $perto = []; $dist = 4;
         foreach ($ev as $i => $e) {
-            if (isset($usado[$i]) || (int) $e['centavos'] !== $c) continue;
+            // a conta pós-paga registra o valor sem imposto e o cartão cobra com os 12,15% (R$ 165,12 → R$ 187,95); crédito no saldo vem igual.
+            // shortcut: imposto fixo; se a Meta mudar a alíquota, nada casa e as linhas ficam para você
+            if (isset($usado[$i]) || min(abs($c - (int) $e['centavos']), abs($c - $e['centavos'] / 0.8785)) > 2) continue;
             $d = abs($dia((string) $e['dia']) - $dia($quando));
             if ($d < $dist) [$dist, $perto] = [$d, [$i]]; elseif ($d === $dist) $perto[] = $i;
         }
