@@ -485,7 +485,8 @@ foreach ($radar['assinaturas'] as $a) {
     $x = $subiu[$a['chave']] ?? null;
     echo '<div class="l' . ($x ? ' alerta' : '') . '"><span>' . ($x ? '📈 ' : '') . $h($a['nome']) . '<small>' . $h($a['centro']) . ($x ? ' · subiu de ' . $brl($x['de']) : '') . ' · ' . $brl($a['anual']) . ' por ano</small></span><b>' . $brl($a['valor']) . '</b></div>';
 }
-if (!$radar['assinaturas']) echo '<p class="dica">Nenhuma ainda. Assinatura = o mesmo fornecedor em dois meses seguidos, com valor parecido; aparece quando houver dois meses de Inter e de faturas.</p>';
+if (!$radar['assinaturas']) echo '<p class="dica">Nenhuma ainda.</p>';
+echo '<p class="dica">Assinatura = o mesmo nome, no mesmo dia do mês e com o mesmo valor em dois meses seguidos. Compra parcelada não conta.</p>';
 echo '</details>';
 
 echo '<details class="card" id="telegram"' . (in_array($ok, ['tg', 'teste', 'tg_off'], true) || str_contains($msg, 'Telegram') || str_contains($msg, 'mensagem') ? ' open' : '') . '><summary><b>Avisos no Telegram</b> · '

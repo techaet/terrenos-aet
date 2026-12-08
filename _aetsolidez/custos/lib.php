@@ -359,8 +359,10 @@ function central_partes(string $texto, int $max = 9000): array {
 }
 
 /** Radar de assinaturas, olhando o mês $mes e os dois anteriores. $porMes = ['AAAA-MM' => saídas] (banco e cartões; dinheiro não entra).
- *  Assinatura = o mesmo fornecedor em dois meses seguidos com valor parecido (até 25% de diferença). Aumento = subiu 5% e R$ 1 ou mais do
- *  mês anterior para $mes. Repetida = o mesmo fornecedor com o mesmo valor duas vezes em $mes (fora Pix, que se repete de propósito).
+ *  Assinatura (Leonardo, 08/12/2026) = o mesmo nome, no mesmo dia do mês e com o mesmo valor em dois meses seguidos; dia 28 em diante vale
+ *  como o último dia do mês (o dia 31 cai no 30 em novembro). Compra parcelada e IOF nunca são assinatura (a parcela repete o dia e o valor da
+ *  compra). Aumento = era assinatura e, em $mes, o mesmo nome no mesmo dia cobrou mais (5% e R$ 1 ou mais). Repetida = o mesmo nome com o
+ *  mesmo valor duas vezes em $mes (fora Pix, que se repete de propósito).
  *  -> ['assinaturas' => [[chave, nome, valor, anual, centro]], 'mensal', 'aumentos' => [[chave, nome, de, para]], 'repetidas' => [[chave, nome, valor, vezes]]]. Sem efeitos. */
 function central_radar(array $porMes, string $mes, array $regras, array $itens): array {
     $meses = [central_mes_soma($mes, -2), central_mes_soma($mes, -1), $mes];
@@ -370,24 +372,29 @@ function central_radar(array $porMes, string $mes, array $regras, array $itens):
         if (($s['origem'] ?? '') === 'dinheiro' || (float) $s['valor'] <= 0) continue;
         $k = central_norm(central_nome($s));
         if ($k === '') continue;
-        $por[$k]['nome'] = central_nome($s);
-        $por[$k]['centro'] = ($itens[(string) $s['id']] ?? '') ?: central_regra($regras, $k) ?: ($por[$k]['centro'] ?? '');
-        $por[$k]['v'][$m] = max($por[$k]['v'][$m] ?? 0, round((float) $s['valor'], 2));
         if ($m === $mes && !str_contains(mb_strtolower((string) ($s['historico'] ?? '')), 'pix')) {
             $rk = $k . '|' . number_format((float) $s['valor'], 2, '.', '');
             $rep[$rk] = ['chave' => $k, 'nome' => central_nome($s), 'valor' => round((float) $s['valor'], 2), 'vezes' => ($rep[$rk]['vezes'] ?? 0) + 1];
         }
+        if (str_starts_with($k, 'iof') || preg_match('~^\d+/\d+$~', (string) ($s['parcela'] ?? '')) || preg_match('~\(\d{1,2}/\d{1,2}\)~', central_nome($s))) continue;  // IOF segue a compra
+        if (!preg_match('~^(\d{1,2})/~', (string) ($s['data'] ?? ''), $dm)) continue;
+        $dia = (int) $dm[1] >= 28 ? 31 : (int) $dm[1];
+        $por[$k]['nome'] = central_nome($s);
+        $por[$k]['centro'] = ($itens[(string) $s['id']] ?? '') ?: central_regra($regras, $k) ?: ($por[$k]['centro'] ?? '');
+        $por[$k]['c'][$m][$dia][] = round((float) $s['valor'], 2);
     }
-    $parecido = fn(float $a, float $b) => abs($a - $b) <= 0.25 * max($a, $b);
+    $igual = fn(array $x, string $a, string $b) => array_filter(array_intersect_key($x['c'][$a] ?? [], $x['c'][$b] ?? []), fn($vs, $d) => (bool) array_intersect($vs, $x['c'][$b][$d]), ARRAY_FILTER_USE_BOTH);
     $ass = $aum = [];
     foreach ($por as $k => $x) {
-        $e = false;
-        for ($i = 0; $i < 2; $i++) if (isset($x['v'][$meses[$i]], $x['v'][$meses[$i + 1]]) && $parecido($x['v'][$meses[$i]], $x['v'][$meses[$i + 1]])) $e = true;
-        if (!$e) continue;
-        $valor = $x['v'][$mes] ?? $x['v'][$meses[1]];
+        $agora = $igual($x, $meses[1], $mes);
+        $antes = $igual($x, $meses[0], $meses[1]);
+        if (!$agora && !$antes) continue;
+        $valor = $agora ? max(array_intersect(...[reset($agora), $x['c'][$mes][array_key_first($agora)]])) : max(reset($antes));
+        if (!$agora) foreach (array_keys($antes) as $d) if (($para = max($x['c'][$mes][$d] ?? [0])) > $valor * 1.05 && $para - $valor >= 1) {
+            $aum[] = ['chave' => $k, 'nome' => $x['nome'], 'de' => $valor, 'para' => $para];
+            $valor = $para;
+        }
         $ass[] = ['chave' => $k, 'nome' => $x['nome'], 'valor' => $valor, 'anual' => round($valor * 12, 2), 'centro' => $x['centro'] !== '' ? central_rotulo($x['centro']) : 'sem dono'];
-        [$de, $para] = [$x['v'][$meses[1]] ?? 0, $x['v'][$mes] ?? 0];
-        if ($de > 0 && $para > $de * 1.05 && $para - $de >= 1) $aum[] = ['chave' => $k, 'nome' => $x['nome'], 'de' => $de, 'para' => $para];
     }
     usort($ass, fn($a, $b) => $b['valor'] <=> $a['valor']);
     return ['assinaturas' => $ass, 'mensal' => round(array_sum(array_column($ass, 'valor')), 2), 'aumentos' => $aum,
