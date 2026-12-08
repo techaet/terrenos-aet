@@ -422,6 +422,9 @@ foreach (central_iof_casar($extras, $mes) as $iof => $compra) {
     if ($dest !== '') $transf[$iof] = $dest;  // compra em dúvida: o IOF espera por ela
     foreach ($extras as $k => $l) if ((string) $l['id'] === $iof) $extras[$k]['iof_de'] = 'IOF de ' . central_nome($c) . ' (' . substr((string) $c['data'], 0, 5) . ', ' . $brl((float) $c['valor']) . ')';
 }
+// imposto: o Darf pago de verdade, dividido pela receita, fica no lugar dos 15% que o painel da pousada estima (Leonardo, 08/12/2026)
+$p['imposto_partes'] = central_imposto_partes($mes);
+$p['pousada'] = array_values(array_filter((array) ($p['pousada'] ?? []), fn($i) => ($i['nome'] ?? '') !== 'Imposto'));
 $foraPrevisto = (array) ($p['fora'] ?? []);
 $p['fora'] = central_fora_sem_cartao($foraPrevisto, central_ler('lancamentos'), $mes);
 $t = central_montar($p, $regras, $transf + $itens + $pagFatura, $extras);
@@ -433,7 +436,7 @@ $radar = central_radar(central_radar_dados($mes), $mes, $regras, $itens, $radarN
 $radar['assinaturas'] = central_radar_painel($radar['assinaturas'], ['fora' => $foraPrevisto] + $p, $radarNao);
 $radar['mensal'] = round(array_sum(array_column($radar['assinaturas'], 'valor')), 2);
 $csrf = '<input type="hidden" name="csrf" value="' . $_SESSION['csrf'] . '"><input type="hidden" name="mes" value="' . $mes . '">';
-$cores = ['pousada' => '#2f7f7a', 'tecnologia' => '#5b5fc7', 'casa' => '#c0713a', 'veterinaria' => '#3c8d4f', 'altavista' => '#b5953b', 'galeria' => '#8a4f7d'];
+$cores = ['pousada' => '#2f7f7a', 'tecnologia' => '#5b5fc7', 'casa' => '#c0713a', 'veterinaria' => '#3c8d4f', 'altavista' => '#b5953b', 'galeria' => '#8a4f7d', 'terrenos' => '#6b7d3a'];
 $opcoes = function (string $sel = '', string $vazio = 'Escolher…') use ($h) {
     $op = fn(string $v, string $n) => '<option value="' . $v . '"' . ($v === $sel ? ' selected' : '') . '>' . $h($n) . '</option>';
     $o = '<option value="">' . $vazio . '</option>';
@@ -460,7 +463,8 @@ $recOpcoes = function (string $sel) use ($h, $recRotulo) {
 // as escolhas do seletor de categoria (o mesmo nas linhas e no lote)
 $OPC = ['saida' => [['Negócios', array_map(fn($k) => [$k, CENTROS[$k], $cores[$k], CENTROS[$k]], array_values(array_diff(array_keys(CENTROS), ['casa'])))],
     ['Casa', array_map(fn($k, $n) => ["casa:$k", "Casa · $n", $cores['casa'], $n], array_keys(central_casa()), central_casa())],
-    ['Dividido', [['galeria+pousada', 'Galeria + Pousada (dividido)', '#8a4f7d', 'Metade em cada: custo da holding, como a contabilidade']]],
+    ['Dividido', [['galeria+pousada', 'Galeria + Pousada (dividido)', '#8a4f7d', 'Metade em cada: custo da holding, como a contabilidade'],
+        [IMPOSTO, 'Imposto (Pousada + Galeria)', '#8a4f7d', 'Darf e Receita Federal: dividido pela receita de cada uma nos 3 meses antes']]],
     ['Não é custo', [[ESTORNO, 'Estorno a hóspede', '#7fa9a6', 'Devolução de reserva cancelada ou de caução'], [LUCROS, 'Distribuição de lucros', '#b08d57', 'Retirada do sócio: sai do caixa, não é custo'], [NAO_E_CUSTO, 'Transferência / não é custo', '#8a8f96', 'Transferência, pagamento da fatura, investimento']]]],
     'entrada' => [['Receita de', array_map(fn($k) => [$k, $recRotulo($k), $cores[$k], $recRotulo($k)], ['galeria', 'veterinaria', 'pousada'])],
     ['Não é receita', [['ignorar', $recRotulo('ignorar'), '#8a8f96', 'Transferência entre as suas contas']]]]];
@@ -539,7 +543,7 @@ if ($aba === 'lancamentos') {
     $f = $filtroDe($_GET) + ['aba' => 'lancamentos'];
     $f['ver'] ??= 'tudo';
     $url = fn(array $muda) => '?' . $h(http_build_query(array_filter($muda + $f, fn($v) => $v !== null && $v !== '')));
-    $doNeg = fn(string $d, string $neg) => $neg === 'transf' ? $d === NAO_E_CUSTO : ($neg === ESTORNO ? $d === ESTORNO : ($neg === 'casa' ? str_starts_with($d, 'casa:') : in_array($neg, explode('+', $d), true)));
+    $doNeg = fn(string $d, string $neg) => $neg === 'transf' ? $d === NAO_E_CUSTO : ($neg === ESTORNO ? $d === ESTORNO : ($neg === 'casa' ? str_starts_with($d, 'casa:') : in_array($neg, explode('+', $d === IMPOSTO ? 'galeria+pousada' : $d), true)));
     $ver = array_filter($livro, function ($l) use ($f, $doNeg) {
         if ($f['ver'] === 'saidas' && $l['valor'] > 0 || $f['ver'] === 'entradas' && $l['valor'] < 0) return false;
         if (isset($f['conta']) && $l['conta'] !== $f['conta']) return false;

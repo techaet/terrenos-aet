@@ -2,13 +2,15 @@
 declare(strict_types=1);
 // Central de custos da AET Solidez: regras sem efeitos (testadas em scripts/test_central.php) + leitura e gravação dos arquivos de _dados/.
 
-const CENTROS = ['pousada' => 'Pousada', 'tecnologia' => 'Tecnologia', 'casa' => 'Casa', 'veterinaria' => 'Veterinária', 'altavista' => 'Alta Vista', 'galeria' => 'Galeria'];
+const CENTROS = ['pousada' => 'Pousada', 'tecnologia' => 'Tecnologia', 'casa' => 'Casa', 'veterinaria' => 'Veterinária', 'altavista' => 'Alta Vista', 'galeria' => 'Galeria', 'terrenos' => 'Terrenos AET Solidez'];
 const CASA = ['leo' => 'Leo', 'fernanda' => 'Fernanda', 'filhas' => 'Filhas', 'moradia' => 'Moradia', 'contas' => 'Contas da casa', 'mercado' => 'Mercado e feira',
     'saude' => 'Saúde', 'transporte' => 'Transporte', 'servicos' => 'Diarista e serviços', 'lazer' => 'Lazer e viagens'];
 const NAO_E_CUSTO = 'ignorar';
 // devolução a hóspede (cancelamento ou caução): não é custo, porque a reserva cancelada sai do faturamento do painel e a caução nunca foi receita
 const ESTORNO = 'estorno';
 const LUCROS = 'lucros';  // distribuição de lucros ao sócio: sai do caixa, não é custo
+// imposto da holding (Darf, Receita Federal): dividido entre Pousada e Galeria pela receita de cada uma (central_imposto_partes)
+const IMPOSTO = 'imposto';
 
 /** As divisões da Casa: as do dono (categorias.json, tela Categorias) ou as de fábrica (CASA). Leo e Fernanda não saem: são os donos dos
  *  cartões (PESSOAS). */
@@ -47,7 +49,7 @@ function central_nome(array $s): string { return trim((string) ($s['descricao'] 
 
 /** Destino válido: um centro, "casa:<parte>" ou NAO_E_CUSTO. */
 function central_destino_ok(string $d): bool {
-    if ($d === NAO_E_CUSTO || $d === ESTORNO || $d === LUCROS || isset(CENTROS[$d])) return true;
+    if ($d === NAO_E_CUSTO || $d === ESTORNO || $d === LUCROS || $d === IMPOSTO || isset(CENTROS[$d])) return true;
     if (str_contains($d, '+')) return !array_diff($q = explode('+', $d), array_diff(array_keys(CENTROS), ['casa'])) && count(array_unique($q)) === count($q);  // dividido em partes iguais (holding: galeria+pousada)
     return str_starts_with($d, 'casa:') && isset(central_casa()[substr($d, 5)]);
 }
@@ -77,12 +79,14 @@ function central_montar(array $p, array $regras, array $itens, array $extras = [
         $d = isset($contados[(string) $s['id']]) ? 'pousada' : ($itens[(string) $s['id']] ?? central_regra($regras, central_nome($s)));
         if ($d === '' && empty($s['extra'])) $d = central_conhecido((array) ($p['conhecidos'] ?? []), central_nome($s));
         if ($d === '' || !central_destino_ok($d)) { $sem[] = $s; continue; }
-        if (str_contains($d, '+')) {  // dividido em partes iguais; a parte da pousada não está no painel dela
-            $q = explode('+', $d);
+        if (str_contains($d, '+') || $d === IMPOSTO) {  // dividido (em partes iguais, ou o imposto pela receita); a parte da pousada não está no painel dela
+            $fr = $d === IMPOSTO ? ((array) ($p['imposto_partes'] ?? []) ?: ['pousada' => 0.5, 'galeria' => 0.5]) : array_fill_keys(explode('+', $d), 1 / count(explode('+', $d)));
+            $q = array_keys($fr); $feito = 0.0;
             foreach ($q as $i => $x) {
-                $parte = $i === count($q) - 1 ? round($v - round($v / count($q), 2) * (count($q) - 1), 2) : round($v / count($q), 2);
+                $parte = $i === count($q) - 1 ? round($v - $feito, 2) : round($v * $fr[$x], 2);
+                $feito += $parte;
                 if ($x === 'pousada') $pousadaExtra = [$pousadaExtra[0] + 1, round($pousadaExtra[1] + $parte, 2)];
-                $soma($x, central_nome($s), $parte, implode(' · ', array_filter([$s['data'] ?? '', central_rotulo($d)])));
+                $soma($x, central_nome($s), $parte, implode(' · ', array_filter([$s['data'] ?? '', central_rotulo($d), $d === IMPOSTO ? round($fr[$x] * 100) . '% de R$ ' . number_format($v, 2, ',', '.') : ''])));
             }
             continue;
         }
@@ -212,6 +216,7 @@ function central_rotulo(string $d): string {
     if ($d === NAO_E_CUSTO) return 'Transferência / não é custo';
     if ($d === ESTORNO) return 'Estorno a hóspede';
     if ($d === LUCROS) return 'Distribuição de lucros';
+    if ($d === IMPOSTO) return 'Imposto (Pousada + Galeria, pela receita)';
     if (str_contains($d, '+')) return implode(' + ', array_map(fn($q) => CENTROS[$q] ?? $q, explode('+', $d))) . ' (dividido)';
     return str_starts_with($d, 'casa:') ? 'Casa · ' . (central_casa()[substr($d, 5)] ?? '?') : (CENTROS[$d] ?? $d);
 }
@@ -661,8 +666,8 @@ function central_radar_avisos(array $r, array $estado, string $mes, callable $br
 // ---------- Quem se paga (fase 3) ----------
 
 /** Negócios que têm receita; Alta Vista só tem custos (Leonardo, 07/12/2026). */
-const NEGOCIOS = ['pousada', 'veterinaria', 'galeria', 'altavista'];
-const SEM_RECEITA = ['altavista'];
+const NEGOCIOS = ['pousada', 'veterinaria', 'galeria', 'altavista', 'terrenos'];
+const SEM_RECEITA = ['altavista', 'terrenos'];
 /** Destinos de uma entrada do Inter. "pousada" = já está no faturamento do painel dela, não soma de novo. */
 const RECEITA_DESTINOS = ['galeria' => 'Galeria', 'veterinaria' => 'Veterinária', 'pousada' => 'Pousada (já no painel)', 'ignorar' => 'Não é receita'];
 
@@ -782,6 +787,27 @@ function central_fora_sem_cartao(array $fora, array $lanc, string $mes): array {
 }
 
 /** Lançamentos das faturas, dos extratos e do dinheiro de um mês, no formato das saídas do banco. */
+/** Quanto do imposto da holding é de cada negócio: a receita da Pousada (painel) e da Galeria (entradas do Inter) nos 3 meses antes de $mes,
+ *  porque o Darf pago num mês é do mês ou do trimestre anterior. Sem receita nenhuma = metade cada. -> ['pousada' => fração, 'galeria' => fração]. */
+function central_imposto_partes(string $mes): array {
+    $r = central_ler('receitas') + ['regras' => [], 'itens' => []];
+    $t = ['pousada' => 0.0, 'galeria' => 0.0];
+    foreach ([1, 2, 3] as $n) {
+        $m = central_mes_soma($mes, -$n);
+        if (!$p = (array) (central_ler("cache/$m")['dados'] ?? [])) continue;
+        $p['banco']['entradas'] = [...(array) ($p['banco']['entradas'] ?? []), ...central_entradas($m)];
+        $rec = central_receitas($p, $r, null)['receitas'];
+        foreach ($t as $k => $x) $t[$k] = $x + (float) ($rec[$k] ?? 0);
+    }
+    return central_imposto_fracoes($t);
+}
+
+/** [negócio => receita] -> [negócio => fração da soma]; soma zero = partes iguais. Sem efeitos. */
+function central_imposto_fracoes(array $t): array {
+    $s = array_sum($t);
+    return array_map(fn($x) => $s > 0 ? $x / $s : 1 / count($t), $t);
+}
+
 function central_extras(string $mes): array {
     return array_values(array_filter(central_ler('lancamentos'), fn($l) => ($l['mes'] ?? '') === $mes));
 }
@@ -864,7 +890,7 @@ const CLASSIFICA_IA = 'Você classifica gastos (de cartão de crédito ou saída
     . 'tecnologia = software, nuvem, domínios, hospedagem de sites, IA (OpenAI, ChatGPT, Anthropic, Claude, Groq, Perplexity, Higgsfield, Apify), Google Workspace, Apple iCloud, GitHub, Hostinger, Canva, CapCut, apps de trabalho; '
     . 'pousada = Pousada Campeche Lofts (Florianópolis): limpeza, enxoval, cama e banho, amenities, lavanderia, manutenção e material de construção da pousada, Airbnb, Booking; '
     . 'veterinaria = clínica veterinária da Dra. Fernanda: medicamentos e materiais veterinários, CRMV, cursos e congressos de veterinária; '
-    . 'altavista = empreendimento Alta Vista em Marau (RS); galeria = Galeria Primo Fioravanso (salas comerciais alugadas); '
+    . 'altavista = empreendimento Alta Vista em Marau (RS); galeria = Galeria Primo Fioravanso (salas comerciais alugadas); terrenos = terrenos de Ibiraquera e Imaruí (associação do loteamento, luz da Cooperativa de Paulo Lopes); '
     . 'casa:moradia (aluguel, condomínio e IPTU da casa, móveis, utilidades do lar), casa:contas (luz, água, gás, internet, celular, streaming da família como Netflix e Spotify), '
     . 'casa:mercado (supermercado, feira, padaria, açougue, hortifruti), casa:saude (farmácia, médico, dentista, exames, plano de saúde, academia), '
     . 'casa:transporte (combustível, Uber, 99, estacionamento, pedágio, oficina, seguro do carro), casa:servicos (diarista, jardineiro, consertos da casa), '
