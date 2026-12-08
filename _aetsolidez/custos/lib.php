@@ -263,16 +263,17 @@ function central_meta_get(string $caminho, array $q, string $token): array {
     return isset($r['error']) ? [[], 'A Meta recusou: ' . mb_substr((string) ($r['error']['message'] ?? ''), 0, 160)] : [$r, ''];
 }
 
-/** As contas de anúncio que a chave enxerga, com um palpite do negócio pelo nome dela e da empresa. -> [[id => ['nome', 'centro']], erro]. */
+/** As contas de anúncio que a chave enxerga, com um palpite do negócio pelo nome dela. O nome da empresa dona pediria a permissão
+ *  business_management, que a chave só de leitura não tem. -> [[id => ['nome', 'centro']], erro]. */
 function central_meta_contas(string $token): array {
-    [$r, $erro] = central_meta_get('me/adaccounts', ['fields' => 'account_id,name,business{name}', 'limit' => 100], $token);
+    [$r, $erro] = central_meta_get('me/adaccounts', ['fields' => 'account_id,name', 'limit' => 100], $token);
     $out = [];
     foreach ((array) ($r['data'] ?? []) as $a) {
-        $n = central_norm(($a['name'] ?? '') . ' ' . ($a['business']['name'] ?? ''));
+        $n = central_norm((string) ($a['name'] ?? ''));
         $palpite = ['vet' => 'veterinaria', 'alta vista' => 'altavista', 'galeria' => 'galeria', 'campeche' => 'pousada', 'pousada' => 'pousada', 'aet' => 'tecnologia'];
         $centro = '';
         foreach ($palpite as $p => $c) if (str_contains(" $n ", $p)) { $centro = $c; break; }
-        $out[(string) $a['account_id']] = ['nome' => trim(($a['name'] ?? '') . (isset($a['business']['name']) ? ' · ' . $a['business']['name'] : '')), 'centro' => $centro];
+        $out[(string) $a['account_id']] = ['nome' => trim((string) ($a['name'] ?? '')), 'centro' => $centro];
     }
     return [$out, $erro];
 }
