@@ -341,6 +341,25 @@ if ($op === 'tg_chat') {  // o chat de quem mandou /start por último ao bot
     }
 }
 if ($op === 'tg_teste') { $msg = central_telegram('Teste da Central de custos.', $cfg) ? '' : 'O Telegram não entregou a mensagem.'; if ($msg === '') $voltar("mes=$mes&aba=ajustes&ok=teste"); }
+// ---------- Anúncios da Meta: chave de leitura e o negócio de cada conta de anúncio ----------
+if ($op === 'meta_token') {
+    $tok = trim((string) ($_POST['token'] ?? ''));
+    [$contas, $erro] = $tok === '' ? [[], 'Cole a chave.'] : central_meta_contas($tok);
+    if ($erro === '' && !$contas) $erro = 'A chave funcionou, mas não enxerga nenhuma conta de anúncio.';
+    if ($erro !== '') $msg = $erro;
+    else {
+        $cfg = ['meta_token' => $tok, 'meta_lista' => array_map(fn($c) => $c['nome'], $contas),
+            'meta_contas' => array_filter(array_map(fn($c) => $c['centro'], $contas))] + $cfg;
+        central_gravar('config', $cfg); $voltar("mes=$mes&aba=ajustes&ok=meta#meta");
+    }
+}
+if ($op === 'meta_contas') {
+    $cfg['meta_contas'] = array_filter(array_intersect_key(array_map('strval', (array) ($_POST['conta'] ?? [])), (array) ($cfg['meta_lista'] ?? [])), fn($c) => isset(CENTROS[$c]));
+    central_gravar('config', $cfg);
+    foreach (glob(DADOS . '/cache/meta-*.json') ?: [] as $f) unlink($f);
+    $voltar("mes=$mes&aba=ajustes&ok=meta_contas#meta");
+}
+if ($op === 'meta_desligar') { central_gravar('config', array_diff_key($cfg, ['meta_token' => 1, 'meta_lista' => 1, 'meta_contas' => 1])); $voltar("mes=$mes&aba=ajustes&ok=meta_off#meta"); }
 if ($op === 'tg_desligar') { central_gravar('config', array_diff_key($cfg, ['tg_token' => 1, 'tg_bot' => 1, 'tg_chat' => 1])); $voltar("mes=$mes&aba=ajustes&ok=tg_off"); }
 
 [$p, $aviso] = central_buscar($mes, isset($_GET['atualizar']));
@@ -355,6 +374,12 @@ $rcDados = central_ler('receitas') + ['regras' => [], 'itens' => []];
 $lancMes = array_column($extras, null, 'id');
 $transf = array_filter(central_transferencias([...(array) ($p['banco']['saidas'] ?? []), ...$doExtrato], $p['banco']['entradas']),
     fn($id) => isset($lancMes[$id]) ? !isset($itens[$id]) || isset($lancMes[$id]['ia']) || isset($lancMes[$id]['confira']) : !isset($itens[$id]) && !isset($rcDados['itens'][$id]), ARRAY_FILTER_USE_KEY);
+// cobrança da Meta no cartão = o negócio dono da conta de anúncio (a da Pousada já está no painel dela); sua escolha vale mais
+[$metaEv, $metaErro] = central_meta_eventos($mes);
+foreach (central_meta_casar($extras, $metaEv, $mes) as $id => $centro) {
+    if (isset($itens[$id]) && !isset($lancMes[$id]['ia']) && !isset($lancMes[$id]['confira'])) continue;
+    if ($centro === 'pousada') $p['contados'][] = $id; else $transf[$id] ??= $centro;
+}
 $t = central_montar($p, $regras, $transf + $itens + $pagFatura, $extras);
 [$vet, $vetErro] = central_receita_vet($mes);
 $rc = central_receitas($p, ['itens' => $rcDados['itens'] + $transf] + $rcDados, $vet);
@@ -374,7 +399,7 @@ $opcoes = function (string $sel = '', string $vazio = 'Escolher…') use ($h) {
 $livro = central_livro($p, $mes, $regras, $itens, $transf, $pagFatura, $extras, ['itens' => $rcDados['itens'] + $transf, 'regras' => $rcDados['regras']]);
 $pend = array_values(array_filter($livro, fn($l) => $l['conferir']));
 $ABAS = ['classificar' => 'Classificar', 'lancamentos' => 'Lançamentos', 'resumo' => 'Resumo', 'categorias' => 'Categorias', 'regras' => 'Regras', 'ajustes' => 'Ajustes'];
-$aba = (string) ($_GET['aba'] ?? (str_starts_with($op, 'cat_') ? 'categorias' : (str_starts_with($op, 'regra') ? 'regras' : (str_starts_with($op, 'tg_') ? 'ajustes' : '')))) ;
+$aba = (string) ($_GET['aba'] ?? (str_starts_with($op, 'cat_') ? 'categorias' : (str_starts_with($op, 'regra') ? 'regras' : (str_starts_with($op, 'tg_') || str_starts_with($op, 'meta_') ? 'ajustes' : '')))) ;
 if (!isset($ABAS[$aba])) $aba = $pend ? 'classificar' : 'resumo';
 $MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 $mesNome = $MESES[(int) substr($mes, 5) - 1] . ' de ' . substr($mes, 0, 4);
@@ -434,7 +459,7 @@ if ($ok === 'fatura') {
     }
     foreach ((array) ($fl['erros'] ?? []) as $e) echo '<div class="erro">' . $h($e) . '</div>';
 } elseif ($ok !== '') echo '<div class="ok">' . $h(['regra' => 'Regra esquecida.', 'desfeita' => 'Arquivo desfeito.', 'dinheiro' => 'Gasto em dinheiro lançado.', 'apagado' => 'Gasto apagado.', 'regra_nova' => 'Regra criada.' . (($n = (int) ($_GET['n'] ?? 0)) ? " $n lançamento(s) que a IA tinha classificado passaram a seguir a regra." : ''), 'regra_mudou' => 'Regra mudada.',
-    'tg' => 'Telegram gravado.', 'teste' => 'Mensagem de teste enviada.', 'tg_off' => 'Telegram desligado.', 'cat_nova' => 'Divisão criada.', 'cat_nome' => 'Nome mudado.', 'cat_apagada' => 'Divisão apagada; os lançamentos e as regras dela foram para a escolhida.'][$ok] ?? 'Guardado. As próximas contas do mesmo fornecedor já vão para o lugar certo.') . '</div>';
+    'tg' => 'Telegram gravado.', 'teste' => 'Mensagem de teste enviada.', 'tg_off' => 'Telegram desligado.', 'meta' => 'Chave da Meta gravada. Confira o negócio de cada conta.', 'meta_contas' => 'Contas de anúncio gravadas.', 'meta_off' => 'Anúncios da Meta desligados.', 'cat_nova' => 'Divisão criada.', 'cat_nome' => 'Nome mudado.', 'cat_apagada' => 'Divisão apagada; os lançamentos e as regras dela foram para a escolhida.'][$ok] ?? 'Guardado. As próximas contas do mesmo fornecedor já vão para o lugar certo.') . '</div>';
 if ($msg) echo '<div class="erro">' . $h($msg) . '</div>';
 if ($aviso) echo '<div class="erro">' . $h($aviso) . '</div>';
 if (($p['banco']['erro'] ?? '') !== '') echo '<div class="erro">Banco Inter: ' . $h($p['banco']['erro']) . '</div>';
@@ -624,6 +649,24 @@ elseif (empty($cfg['tg_chat'])) echo '<form method="post" class="form">' . $csrf
 else echo '<p class="dica">Chegam no seu chat com @' . $h($cfg['tg_bot']) . ': assinatura nova, aumento de preço e cobrança repetida, quando você envia uma fatura ou o banco é lido (todo dia de manhã).</p>'
     . '<form method="post" style="display:inline">' . $csrf . '<input type="hidden" name="op" value="tg_teste"><button class="sec">Mandar teste</button></form> '
     . '<form method="post" style="display:inline">' . $csrf . '<input type="hidden" name="op" value="tg_desligar"><button class="sec" onclick="return confirm(\'Desligar os avisos?\')">Desligar</button></form>';
+echo '</details>';
+echo '<details class="card" id="meta"' . (in_array($ok, ['meta', 'meta_contas', 'meta_off'], true) || str_contains($msg, 'Meta') || str_contains($msg, 'chave') || $metaErro !== '' ? ' open' : '') . '><summary><b>Anúncios da Meta</b> · '
+    . (!empty($cfg['meta_token']) ? count((array) ($cfg['meta_contas'] ?? [])) . ' conta(s) ligada(s)' : 'desligados') . '</summary>';
+if (empty($cfg['meta_token'])) echo '<form method="post" class="form">' . $csrf . '<input type="hidden" name="op" value="meta_token">'
+    . '<p class="dica">Cada cobrança "FACEBK *…" do cartão é de uma conta de anúncio. Com uma chave de leitura da Meta, a central acha a conta pelo valor e pela data e põe no negócio dono dela. A da Pousada fica "já no painel", porque o painel dela já conta os anúncios.</p>'
+    . '<ol class="dica"><li>Em cada empresa (Vet, Alta Vista, Galeria, Campeche), no Gerenciador de Negócios: Contas de anúncio → a conta → <b>Atribuir parceiro</b> → ID da empresa da AET Solidez → permissão de ver desempenho.</li>'
+    . '<li>Na AET Solidez: Usuários do sistema → adicionar → <b>Atribuir ativos</b>: as contas de anúncio, ver desempenho.</li><li><b>Gerar token</b>: permissão <b>ads_read</b>, validade "Nunca". Cole aqui.</li></ol>'
+    . '<label>Chave (token) da Meta<input name="token" type="password" required autocomplete="off"></label><button>Gravar</button></form>';
+else {
+    if ($metaErro !== '') echo '<p class="erro">' . $h(rtrim($metaErro, '.')) . '. As cobranças da Meta ficam para você classificar até a chave voltar a funcionar.</p>';
+    echo '<form method="post" class="form">' . $csrf . '<input type="hidden" name="op" value="meta_contas"><p class="dica">De quem é cada conta de anúncio:</p>';
+    foreach ((array) ($cfg['meta_lista'] ?? []) as $id => $nome) {
+        echo '<label>' . $h($nome) . '<select name="conta[' . $h((string) $id) . ']"><option value="">Não usar</option>';
+        foreach (CENTROS as $c => $n) echo '<option value="' . $c . '"' . (($cfg['meta_contas'][$id] ?? '') === $c ? ' selected' : '') . '>' . $h($n) . '</option>';
+        echo '</select></label>';
+    }
+    echo '<button>Gravar</button></form><form method="post" style="display:inline">' . $csrf . '<input type="hidden" name="op" value="meta_desligar"><button class="sec" onclick="return confirm(\'Desligar e apagar a chave da Meta?\')">Desligar</button></form>';
+}
 echo '</details>';
 }
 echo '<p class="dica"><a href="?sair=1">Sair</a></p></main></body></html>';

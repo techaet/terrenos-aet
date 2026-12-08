@@ -74,7 +74,7 @@ function central_montar(array $p, array $regras, array $itens, array $extras = [
         $d = isset($contados[(string) $s['id']]) ? 'pousada' : ($itens[(string) $s['id']] ?? central_regra($regras, central_nome($s)));
         if ($d === '' && empty($s['extra'])) $d = central_conhecido((array) ($p['conhecidos'] ?? []), central_nome($s));
         if ($d === '' || !central_destino_ok($d)) { $sem[] = $s; continue; }
-        if ($d === 'pousada' && empty($s['extra'])) { $naPousada = [$naPousada[0] + 1, round($naPousada[1] + $v, 2)]; continue; }  // do Inter: o painel dela já conta
+        if ($d === 'pousada' && (empty($s['extra']) || isset($contados[(string) $s['id']]))) { $naPousada = [$naPousada[0] + 1, round($naPousada[1] + $v, 2)]; continue; }  // do Inter: o painel dela já conta
         if ($d === NAO_E_CUSTO) { $ign = [$ign[0] + 1, round($ign[1] + $v, 2)]; continue; }
         if ($d === ESTORNO) { $est = [$est[0] + 1, round($est[1] + $v, 2)]; continue; }
         if ($d === LUCROS) { $luc = [$luc[0] + 1, round($luc[1] + $v, 2)]; continue; }
@@ -200,6 +200,85 @@ function central_rotulo(string $d): string {
 }
 
 // ---------- Faturas do cartão, gastos em dinheiro e radar de assinaturas (fase 2) ----------
+
+// ---------- Anúncios da Meta: cada cobrança "FACEBK *…" do cartão é de uma conta de anúncio, e a conta é de um negócio ----------
+
+function central_meta_anuncio(string $nome): bool { return (bool) preg_match('~^(facebk|facebook|meta ads?)( |$)~', central_norm($nome)); }
+
+/** As cobranças da Meta no cartão ($linhas, formato das saídas) casadas com as cobranças das contas de anúncio ($ev = [['centro', 'dia' =>
+ *  'AAAAMMDD', 'centavos']]): mesmo valor, até 3 dias de distância, a mais perto; empate entre negócios diferentes ou nada perto = não decide
+ *  (fica para você). Cada cobrança da Meta vale uma vez. -> [id => centro]. Sem efeitos. */
+function central_meta_casar(array $linhas, array $ev, string $mes): array {
+    $dia = fn(string $ymd) => intdiv(mktime(12, 0, 0, (int) substr($ymd, 4, 2), (int) substr($ymd, 6, 2), (int) substr($ymd, 0, 4)), 86400);
+    $out = []; $usado = [];
+    foreach ($linhas as $l) {
+        $quando = central_data_ordem((string) ($l['data'] ?? ''), $mes);
+        if ($quando === '00000000' || !central_meta_anuncio(central_nome($l))) continue;
+        $c = (int) round((float) $l['valor'] * 100);
+        $perto = []; $dist = 4;
+        foreach ($ev as $i => $e) {
+            if (isset($usado[$i]) || (int) $e['centavos'] !== $c) continue;
+            $d = abs($dia((string) $e['dia']) - $dia($quando));
+            if ($d < $dist) [$dist, $perto] = [$d, [$i]]; elseif ($d === $dist) $perto[] = $i;
+        }
+        if (!$perto || count(array_unique(array_map(fn($i) => $ev[$i]['centro'], $perto))) > 1) continue;
+        $usado[$perto[0]] = true;
+        $out[(string) $l['id']] = (string) $ev[$perto[0]]['centro'];
+    }
+    return $out;
+}
+
+/** GET na API da Meta. -> [resposta, erro]. */
+function central_meta_get(string $caminho, array $q, string $token): array {
+    $ch = curl_init('https://graph.facebook.com/v21.0/' . $caminho . '?' . http_build_query($q + ['access_token' => $token]));
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 40]);
+    $r = json_decode((string) curl_exec($ch), true);
+    if (!is_array($r)) return [[], 'A Meta não respondeu.'];
+    return isset($r['error']) ? [[], 'A Meta recusou: ' . mb_substr((string) ($r['error']['message'] ?? ''), 0, 160)] : [$r, ''];
+}
+
+/** As contas de anúncio que a chave enxerga, com um palpite do negócio pelo nome dela e da empresa. -> [[id => ['nome', 'centro']], erro]. */
+function central_meta_contas(string $token): array {
+    [$r, $erro] = central_meta_get('me/adaccounts', ['fields' => 'account_id,name,business{name}', 'limit' => 100], $token);
+    $out = [];
+    foreach ((array) ($r['data'] ?? []) as $a) {
+        $n = central_norm(($a['name'] ?? '') . ' ' . ($a['business']['name'] ?? ''));
+        $palpite = ['vet' => 'veterinaria', 'alta vista' => 'altavista', 'galeria' => 'galeria', 'campeche' => 'pousada', 'pousada' => 'pousada', 'aet' => 'tecnologia'];
+        $centro = '';
+        foreach ($palpite as $p => $c) if (str_contains(" $n ", $p)) { $centro = $c; break; }
+        $out[(string) $a['account_id']] = ['nome' => trim(($a['name'] ?? '') . (isset($a['business']['name']) ? ' · ' . $a['business']['name'] : '')), 'centro' => $centro];
+    }
+    return [$out, $erro];
+}
+
+/** Cobranças das contas de anúncio ligadas (config meta_contas = [id => centro]) do começo do mês anterior ao fim do seguinte, pela chave de
+ *  leitura (config meta_token): cobrança da conta e crédito posto no saldo (conta pré-paga). Cópia de 6 h (com erro, 1 h). -> [eventos, erro]. */
+function central_meta_eventos(string $mes): array {
+    $cfg = central_ler('config');
+    $contas = array_filter((array) ($cfg['meta_contas'] ?? []), fn($c) => isset(CENTROS[$c]));
+    if (empty($cfg['meta_token']) || !$contas) return [[], ''];
+    $cache = central_ler("cache/meta-$mes");
+    if ($cache && time() - (int) ($cache['em'] ?? 0) < (($cache['erro'] ?? '') === '' ? 21600 : 3600)) return [$cache['ev'], (string) ($cache['erro'] ?? '')];
+    $ev = []; $erros = [];
+    foreach ($contas as $id => $centro) {
+        $q = ['fields' => 'event_type,event_time,extra_data', 'limit' => 500, 'since' => strtotime(central_mes_soma($mes, -1) . '-01'), 'until' => strtotime(central_mes_soma($mes, 2) . '-01')];
+        for ($pg = 0, $depois = ''; $pg < 10; $pg++) {
+            [$r, $erro] = central_meta_get("act_$id/activities", $q + ($depois !== '' ? ['after' => $depois] : []), (string) $cfg['meta_token']);
+            if ($erro !== '') { $erros[] = $erro; break; }
+            foreach ((array) ($r['data'] ?? []) as $e) {
+                if (!in_array($e['event_type'] ?? '', ['ad_account_billing_charge', 'funding_event_successful'], true)) continue;
+                $x = (array) json_decode((string) ($e['extra_data'] ?? ''), true);
+                if (($x['currency'] ?? 'BRL') !== 'BRL') continue;
+                $t = new DateTime((string) $e['event_time']);
+                $t->setTimezone(new DateTimeZone('America/Sao_Paulo'));
+                $ev[] = ['centro' => $centro, 'conta' => (string) $id, 'dia' => $t->format('Ymd'), 'centavos' => (int) ($x['new_value'] ?? $x['amount'] ?? 0)];
+            }
+            if (($depois = (string) ($r['paging']['cursors']['after'] ?? '')) === '' || empty($r['paging']['next'])) break;
+        }
+    }
+    central_gravar("cache/meta-$mes", ['em' => time(), 'ev' => $ev, 'erro' => $erros ? $erros[0] : '']);  // com erro, tenta de novo em 1 h
+    return [$ev, $erros ? $erros[0] : ''];
+}
 
 /** 'AAAA-MM' + n meses. */
 function central_mes_soma(string $mes, int $n): string { return date('Y-m', strtotime("$mes-01 " . ($n >= 0 ? '+' : '') . "$n month")); }
