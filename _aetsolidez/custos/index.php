@@ -471,7 +471,7 @@ $linha = function (array $l) use ($h, $brl, $corDe, $recRotulo, $marca) {
 
 topo('Central de custos');
 echo '<form method="get" class="topo"><h1>Central de custos</h1><input type="hidden" name="aba" value="' . $aba . '"><input type="month" name="mes" value="' . $mes . '" max="' . date('Y-m') . '" onchange="this.form.submit()" aria-label="Mês">'
-    . '<a class="bt sec" href="?mes=' . $mes . '&amp;aba=' . $aba . '&amp;atualizar=1">Atualizar</a><span class="total" title="Custo do mês, todos os negócios">' . $brl($t['total']) . '</span></form>';
+    . '<button class="sec" name="atualizar" value="1">Atualizar</button><span class="total" title="Custo do mês, todos os negócios">' . $brl($t['total']) . '</span></form>';
 echo '<nav class="abas" aria-label="Seções">';
 foreach ($ABAS as $k => $n) echo '<a href="?mes=' . $mes . '&amp;aba=' . $k . '"' . ($k === $aba ? ' class="on" aria-current="page"' : '') . '>' . $n
     . ($k === 'classificar' && $pend ? ' <span class="n" id="nAba">' . count($pend) . '</span>' : '') . '</a>';
