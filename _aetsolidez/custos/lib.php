@@ -69,8 +69,10 @@ function central_montar(array $p, array $regras, array $itens, array $extras = [
     $sem = [];
     $naPousada = $ign = $est = $luc = $pousadaExtra = [0, 0.0];
     $contados = array_flip(array_map('strval', (array) ($p['contados'] ?? [])));
+    $contadosFora = array_flip(array_map('strval', (array) ($p['contados_fora'] ?? [])));
     foreach ([...(array) ($p['banco']['saidas'] ?? []), ...$extras] as $s) {
         $v = (float) $s['valor'];
+        if (isset($contadosFora[(string) $s['id']])) { $naPousada = [$naPousada[0] + 1, round($naPousada[1] + $v, 2)]; continue; }  // Tecnologia: o painel dela já conta
         $d = isset($contados[(string) $s['id']]) ? 'pousada' : ($itens[(string) $s['id']] ?? central_regra($regras, central_nome($s)));
         if ($d === '' && empty($s['extra'])) $d = central_conhecido((array) ($p['conhecidos'] ?? []), central_nome($s));
         if ($d === '' || !central_destino_ok($d)) { $sem[] = $s; continue; }
@@ -138,10 +140,12 @@ function central_data_ordem(string $data, string $mes): string {
 function central_livro(array $p, string $mes, array $regras, array $itens, array $transf, array $pagFatura, array $extras, array $rc): array {
     $out = [];
     $contados = array_flip(array_map('strval', (array) ($p['contados'] ?? [])));
+    $contadosFora = array_flip(array_map('strval', (array) ($p['contados_fora'] ?? [])));
     foreach ([...(array) ($p['banco']['saidas'] ?? []), ...$extras] as $s) {
         $id = (string) $s['id'];
         [$d, $por] = match (true) {
             isset($contados[$id]) => ['pousada', 'painel'],
+            isset($contadosFora[$id]) => ['tecnologia', 'painel'],
             isset($transf[$id]) => [$transf[$id], 'auto'],
             isset($itens[$id]) => [(string) $itens[$id], isset($s['confira']) ? 'duvida' : (($s['ia'] ?? '') === $itens[$id] ? 'ia' : 'voce')],
             isset($pagFatura[$id]) => [$pagFatura[$id], 'auto'],
@@ -721,6 +725,50 @@ function central_entradas(string $mes): array {
 }
 
 /** Lançamentos das faturas, dos extratos e do dinheiro de um mês, no formato das saídas do banco. */
+/** As cobranças do cartão que o painel da pousada já conta como pagas "fora da pousada" ($pagos = [['dia' => 'AAAAMMDD', 'valor', 'nome']]):
+ *  a primeira palavra do item no nome da cobrança, até 3 dias de distância e o cartão entre 2% abaixo e 12% acima (dólar com spread; o IOF vem
+ *  em linha própria). Cada pagamento vale uma vez. -> [ids]. Sem efeitos. */
+function central_fora_casar(array $linhas, array $pagos, string $mes): array {
+    $dia = fn(string $ymd) => intdiv(mktime(12, 0, 0, (int) substr($ymd, 4, 2), (int) substr($ymd, 6, 2), (int) substr($ymd, 0, 4)), 86400);
+    $out = []; $usado = [];
+    foreach ($linhas as $l) {
+        $n = central_norm(central_nome($l));
+        $quando = central_data_ordem((string) ($l['data'] ?? ''), (string) ($l['mes'] ?? $mes));
+        if ($quando === '00000000' || str_starts_with($n, 'iof')) continue;
+        $melhor = null; $nota = 99.0;
+        foreach ($pagos as $i => $r) {
+            $w = explode(' ', central_norm((string) $r['nome']))[0];
+            $x = (float) $r['valor'] > 0 ? (float) $l['valor'] / (float) $r['valor'] : 0;
+            $d = abs($dia((string) $r['dia']) - $dia($quando));
+            if (isset($usado[$i]) || $w === '' || !str_contains(" $n ", " $w ") || $x < 0.98 || $x > 1.12 || $d > 3) continue;
+            if (abs($x - 1) + $d / 100 < $nota) [$nota, $melhor] = [abs($x - 1) + $d / 100, $i];
+        }
+        if ($melhor === null) continue;
+        $usado[$melhor] = true;
+        $out[] = (string) $l['id'];
+    }
+    return $out;
+}
+
+/** Os custos "fora da pousada" previstos pelo painel dela, sem os que o cartão já trouxe (Leonardo, 08/12/2026: a cobrança de verdade substitui
+ *  a prevista). Bate quando a primeira palavra do item ("Claude", "Hostinger", "Apple") é uma palavra do nome da cobrança ("ANTHROPIC* CLAUDE
+ *  SUB"). Mensal: compra do mesmo mês; anual (÷ 12): compra nos últimos 12 meses (a data da compra, não o mês da fatura). $lanc = todos os
+ *  lançamentos. Sem efeitos. */
+function central_fora_sem_cartao(array $fora, array $lanc, string $mes): array {
+    return array_values(array_filter($fora, function ($i) use ($lanc, $mes) {
+        $det = central_norm((string) ($i['detalhe'] ?? ''));
+        if (!str_contains($det, 'previsto')) return true;
+        $w = explode(' ', central_norm((string) $i['nome']))[0];
+        $de = str_contains($det, 'anual') ? central_mes_soma($mes, -11) : $mes;
+        foreach ($lanc as $l) {
+            $n = central_norm(central_nome($l));
+            $quando = substr(central_data_ordem((string) ($l['data'] ?? ''), (string) ($l['mes'] ?? $mes)), 0, 4) . '-' . substr(central_data_ordem((string) ($l['data'] ?? ''), (string) ($l['mes'] ?? $mes)), 4, 2);
+            if ($quando >= $de && $quando <= $mes && !str_starts_with($n, 'iof') && str_contains(" $n ", " $w ")) return false;
+        }
+        return true;
+    }));
+}
+
 function central_extras(string $mes): array {
     return array_values(array_filter(central_ler('lancamentos'), fn($l) => ($l['mes'] ?? '') === $mes));
 }

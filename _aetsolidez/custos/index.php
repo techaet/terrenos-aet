@@ -397,22 +397,30 @@ if ($semConta) {
     }
     foreach (central_whats_casar($semConta, $recibos, $mes) as $id) $p['contados'][] = $id;
 }
+// cobrança do cartão que o painel da pousada já conta "fora da pousada" (Claude, Apple pagos): não soma de novo
+$pagosFora = [];
+foreach ([central_mes_soma($mes, -2), central_mes_soma($mes, -1), $mes] as $m)
+    foreach ((array) ((($m === $mes ? $p : (central_ler("cache/$m")['dados'] ?? []))['fora']) ?? []) as $i)
+        if (preg_match('~pago (\d{2}/\d{2})~', (string) ($i['detalhe'] ?? ''), $x)) $pagosFora[] = ['dia' => central_data_ordem($x[1], $m), 'valor' => (float) $i['valor'], 'nome' => (string) $i['nome']];
+$p['contados_fora'] = central_fora_casar($extras, $pagosFora, $mes);
 // o IOF vai para o mesmo negócio da compra que o gerou, e a linha diz de qual compra ele é
 $contadosId = array_flip(array_map('strval', (array) ($p['contados'] ?? [])));
 $porId = array_column($extras, null, 'id');
 foreach (central_iof_casar($extras, $mes) as $iof => $compra) {
     $c = $porId[$compra];
-    $dest = isset($contadosId[$compra]) ? 'pousada' : ($transf[$compra] ?? (isset($itens[$compra]) ? (isset($c['confira']) ? '' : $itens[$compra]) : ($pagFatura[$compra] ?? central_regra($regras, central_nome($c)))));
+    $dest = isset($contadosId[$compra]) ? 'pousada' : (in_array($compra, $p['contados_fora'], true) ? 'tecnologia' : ($transf[$compra] ?? (isset($itens[$compra]) ? (isset($c['confira']) ? '' : $itens[$compra]) : ($pagFatura[$compra] ?? central_regra($regras, central_nome($c))))));
     if ($dest !== '') $transf[$iof] = $dest;  // compra em dúvida: o IOF espera por ela
     foreach ($extras as $k => $l) if ((string) $l['id'] === $iof) $extras[$k]['iof_de'] = 'IOF de ' . central_nome($c) . ' (' . substr((string) $c['data'], 0, 5) . ', ' . $brl((float) $c['valor']) . ')';
 }
+$foraPrevisto = (array) ($p['fora'] ?? []);
+$p['fora'] = central_fora_sem_cartao($foraPrevisto, central_ler('lancamentos'), $mes);
 $t = central_montar($p, $regras, $transf + $itens + $pagFatura, $extras);
 [$vet, $vetErro] = central_receita_vet($mes);
 $rc = central_receitas($p, ['itens' => $rcDados['itens'] + $transf] + $rcDados, $vet);
 $qp = central_quem_se_paga($t, $rc['receitas']);
 $radarNao = central_ler('radar_nao');
 $radar = central_radar(central_radar_dados($mes), $mes, $regras, $itens, $radarNao);
-$radar['assinaturas'] = central_radar_painel($radar['assinaturas'], $p, $radarNao);
+$radar['assinaturas'] = central_radar_painel($radar['assinaturas'], ['fora' => $foraPrevisto] + $p, $radarNao);
 $radar['mensal'] = round(array_sum(array_column($radar['assinaturas'], 'valor')), 2);
 $csrf = '<input type="hidden" name="csrf" value="' . $_SESSION['csrf'] . '"><input type="hidden" name="mes" value="' . $mes . '">';
 $cores = ['pousada' => '#2f7f7a', 'tecnologia' => '#5b5fc7', 'casa' => '#c0713a', 'veterinaria' => '#3c8d4f', 'altavista' => '#b5953b', 'galeria' => '#8a4f7d'];
@@ -450,7 +458,7 @@ $linha = function (array $l) use ($h, $brl, $corDe, $recRotulo, $marca) {
     $ent = $l['tipo'] === 'entrada';
     $d = $l['destino'];
     $rot = $d === '' ? '' : ($ent ? $recRotulo($d) : central_rotulo($d));
-    $cat = $l['por'] === 'painel' ? '<span class="cat dica">Pousada (o painel dela conta)</span>'
+    $cat = $l['por'] === 'painel' ? '<span class="cat dica">' . ($d === 'tecnologia' ? 'Tecnologia (o painel da pousada conta)' : 'Pousada (o painel dela conta)') . '</span>'
         : '<button type="button" class="pill cat' . ($d === '' ? ' vaz' : '') . '" aria-label="Categoria de ' . $h($l['descricao']) . ': ' . $h($rot ?: 'escolher') . '">'
             . ($d === '' ? 'Escolher categoria' : '<i class="dot" style="background:' . $corDe($d) . '"></i>' . $h($rot)) . '</button>';
     return '<div class="lin' . ($ent ? ' ent' : '') . ($l['conferir'] ? ' conf' : '') . '" id="l-' . $h($l['id']) . '" data-id="' . $h($l['id']) . '" data-tipo="' . $l['tipo'] . '" data-k="' . $h(central_norm($l['descricao']))
