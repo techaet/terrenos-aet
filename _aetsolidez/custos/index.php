@@ -390,10 +390,10 @@ $rcDados = central_ler('receitas') + ['regras' => [], 'itens' => []];
 $lancMes = array_column($extras, null, 'id');
 $transf = array_filter(central_transferencias([...(array) ($p['banco']['saidas'] ?? []), ...$doExtrato], $p['banco']['entradas']),
     fn($id) => isset($lancMes[$id]) ? !isset($itens[$id]) || isset($lancMes[$id]['ia']) || isset($lancMes[$id]['confira']) : !isset($itens[$id]) && !isset($rcDados['itens'][$id]), ARRAY_FILTER_USE_KEY);
-// cobrança da Meta no cartão = o negócio dono da conta de anúncio (a da Pousada já está no painel dela). A Meta é quem diz de quem é a conta,
-// então vale mais que uma escolha (Leonardo, 08/12/2026: classificar pelo dono da campanha)
+// cobrança da Meta no cartão, ou Pix do Inter ao "Facebook Serviços Online" (crédito da conta pré-paga) = o negócio dono da conta de anúncio
+// (a da Pousada já está no painel dela). A Meta é quem diz de quem é a conta, então vale mais que uma escolha (Leonardo, 08/12/2026)
 [$metaEv, $metaErro] = central_meta_eventos($mes);
-$metaCasadas = central_meta_casar($extras, $metaEv, $mes);
+$metaCasadas = central_meta_casar([...$extras, ...(array) ($p['banco']['saidas'] ?? [])], $metaEv, $mes);
 foreach ($metaCasadas as $id => $centro) { if ($centro === 'pousada') $p['contados'][] = $id; else $transf[$id] ??= $centro; }
 // o resto da Meta pode ser o WhatsApp da pousada, em dólar: o recibo dele já está no painel (do mês da compra, o anterior ou este)
 $semConta = array_filter($extras, fn($l) => !isset($metaCasadas[(string) $l['id']]) && central_meta_anuncio(central_nome($l)));
