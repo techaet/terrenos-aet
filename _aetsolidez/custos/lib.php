@@ -6,6 +6,8 @@ const CENTROS = ['pousada' => 'Pousada', 'tecnologia' => 'Tecnologia', 'casa' =>
 const CASA = ['leo' => 'Leo', 'fernanda' => 'Fernanda', 'filhas' => 'Filhas', 'moradia' => 'Moradia', 'contas' => 'Contas da casa', 'mercado' => 'Mercado e feira',
     'saude' => 'Saúde', 'transporte' => 'Transporte', 'servicos' => 'Diarista e serviços', 'lazer' => 'Lazer e viagens'];
 const NAO_E_CUSTO = 'ignorar';
+// devolução a hóspede (cancelamento ou caução): não é custo, porque a reserva cancelada sai do faturamento do painel e a caução nunca foi receita
+const ESTORNO = 'estorno';
 
 /** As divisões da Casa: as do dono (categorias.json, tela Categorias) ou as de fábrica (CASA). Leo e Fernanda não saem: são os donos dos
  *  cartões (PESSOAS). */
@@ -44,7 +46,7 @@ function central_nome(array $s): string { return trim((string) ($s['descricao'] 
 
 /** Destino válido: um centro, "casa:<parte>" ou NAO_E_CUSTO. */
 function central_destino_ok(string $d): bool {
-    if ($d === NAO_E_CUSTO || isset(CENTROS[$d])) return true;
+    if ($d === NAO_E_CUSTO || $d === ESTORNO || isset(CENTROS[$d])) return true;
     return str_starts_with($d, 'casa:') && isset(central_casa()[substr($d, 5)]);
 }
 
@@ -64,7 +66,7 @@ function central_montar(array $p, array $regras, array $itens, array $extras = [
     foreach ((array) ($p['fora'] ?? []) as $i) $soma('tecnologia', (string) $i['nome'], (float) $i['valor'], trim('painel da pousada · ' . ($i['detalhe'] ?? ''), ' ·'));
     $casa = array_fill_keys(array_keys(central_casa()), 0.0);
     $sem = [];
-    $naPousada = $ign = $pousadaExtra = [0, 0.0];
+    $naPousada = $ign = $est = $pousadaExtra = [0, 0.0];
     $contados = array_flip(array_map('strval', (array) ($p['contados'] ?? [])));
     foreach ([...(array) ($p['banco']['saidas'] ?? []), ...$extras] as $s) {
         $v = (float) $s['valor'];
@@ -72,6 +74,7 @@ function central_montar(array $p, array $regras, array $itens, array $extras = [
         if ($d === '' || !central_destino_ok($d)) { $sem[] = $s; continue; }
         if ($d === 'pousada' && empty($s['extra'])) { $naPousada = [$naPousada[0] + 1, round($naPousada[1] + $v, 2)]; continue; }  // do Inter: o painel dela já conta
         if ($d === NAO_E_CUSTO) { $ign = [$ign[0] + 1, round($ign[1] + $v, 2)]; continue; }
+        if ($d === ESTORNO) { $est = [$est[0] + 1, round($est[1] + $v, 2)]; continue; }
         if ($d === 'pousada') $pousadaExtra = [$pousadaExtra[0] + 1, round($pousadaExtra[1] + $v, 2)];
         $parte = str_starts_with($d, 'casa:') ? substr($d, 5) : '';
         if ($parte !== '') $casa[$parte] = round(($casa[$parte] ?? 0) + $v, 2);
@@ -80,7 +83,7 @@ function central_montar(array $p, array $regras, array $itens, array $extras = [
             $falta, ($s['ia'] ?? '') === $d ? 'IA' : '', isset($s['confira']) ? 'a conferir' : ''])));
     }
     foreach ($c as &$x) usort($x['linhas'], fn($a, $b) => $b['valor'] <=> $a['valor']);
-    return ['centros' => $c, 'casa' => array_filter($casa), 'sem_dono' => $sem, 'na_pousada' => $naPousada, 'pousada_extra' => $pousadaExtra, 'ignorado' => $ign,
+    return ['centros' => $c, 'casa' => array_filter($casa), 'sem_dono' => $sem, 'na_pousada' => $naPousada, 'pousada_extra' => $pousadaExtra, 'ignorado' => $ign, 'estorno' => $est,
         'total' => round(array_sum(array_column($c, 'total')), 2)];
 }
 
@@ -165,6 +168,7 @@ function central_decidir(array $regras, array $itens, array $escolhas): array {
 
 function central_rotulo(string $d): string {
     if ($d === NAO_E_CUSTO) return 'Transferência / não é custo';
+    if ($d === ESTORNO) return 'Estorno a hóspede';
     return str_starts_with($d, 'casa:') ? 'Casa · ' . (central_casa()[substr($d, 5)] ?? '?') : (CENTROS[$d] ?? $d);
 }
 
