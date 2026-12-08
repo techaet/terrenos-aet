@@ -121,7 +121,7 @@ $filtroDe = function (array $f) use ($mes): array {
     $ver = (string) ($f['ver'] ?? '');
     $neg = (string) ($f['neg'] ?? '');
     return ['mes' => $mes] + array_filter(['ver' => in_array($ver, ['saidas', 'entradas', 'tudo'], true) ? $ver : '',
-        'conta' => mb_substr((string) ($f['conta'] ?? ''), 0, 80), 'neg' => isset(CENTROS[$neg]) || $neg === 'transf' || $neg === ESTORNO ? $neg : '', 'q' => mb_substr(trim((string) ($f['q'] ?? '')), 0, 60)]);
+        'conta' => mb_substr((string) ($f['conta'] ?? ''), 0, 80), 'neg' => isset(CENTROS[$neg]) || $neg === 'transf' || $neg === ESTORNO || $neg === LUCROS ? $neg : '', 'q' => mb_substr(trim((string) ($f['q'] ?? '')), 0, 60)]);
 };
 // regra nova ou mudada: o que a IA classificou (ou deixou em dúvida) e a regra agora cobre passa a seguir a regra
 $seguirRegras = function () use (&$regras, &$itens): int {
@@ -368,7 +368,7 @@ $opcoes = function (string $sel = '', string $vazio = 'Escolher…') use ($h) {
     foreach (CENTROS as $k => $n) if ($k !== 'casa') $o .= $op($k, $n);
     $o .= '<optgroup label="Casa">';
     foreach (central_casa() as $k => $n) $o .= $op("casa:$k", "Casa · $n");
-    return $o . '</optgroup>' . $op(ESTORNO, 'Estorno a hóspede (cancelamento ou caução)') . $op(NAO_E_CUSTO, 'Transferência / não é custo (pagamento da fatura, investimento)');
+    return $o . '</optgroup>' . $op(ESTORNO, 'Estorno a hóspede (cancelamento ou caução)') . $op(LUCROS, 'Distribuição de lucros (retirada do sócio)') . $op(NAO_E_CUSTO, 'Transferência / não é custo (pagamento da fatura, investimento)');
 };
 
 $livro = central_livro($p, $mes, $regras, $itens, $transf, $pagFatura, $extras, ['itens' => $rcDados['itens'] + $transf, 'regras' => $rcDados['regras']]);
@@ -378,7 +378,7 @@ $aba = (string) ($_GET['aba'] ?? (str_starts_with($op, 'cat_') ? 'categorias' : 
 if (!isset($ABAS[$aba])) $aba = $pend ? 'classificar' : 'resumo';
 $MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 $mesNome = $MESES[(int) substr($mes, 5) - 1] . ' de ' . substr($mes, 0, 4);
-$corDe = fn(string $d) => $d === ESTORNO ? '#7fa9a6' : ($d === NAO_E_CUSTO ? '#8a8f96' : ($cores[str_starts_with($d, 'casa:') ? 'casa' : $d] ?? '#8a8f96'));
+$corDe = fn(string $d) => $d === ESTORNO ? '#7fa9a6' : ($d === LUCROS ? '#b08d57' : ($d === NAO_E_CUSTO ? '#8a8f96' : ($cores[str_starts_with($d, 'casa:') ? 'casa' : $d] ?? '#8a8f96')));
 $recRotulo = fn(string $d) => $d === 'ignorar' ? 'Transferência / não é receita' : (RECEITA_DESTINOS[$d] ?? $d);
 $recOpcoes = function (string $sel) use ($h, $recRotulo) {
     $o = '<option value="">Escolher…</option>';
@@ -388,7 +388,7 @@ $recOpcoes = function (string $sel) use ($h, $recRotulo) {
 // as escolhas do seletor de categoria (o mesmo nas linhas e no lote)
 $OPC = ['saida' => [['Negócios', array_map(fn($k) => [$k, CENTROS[$k], $cores[$k], CENTROS[$k]], array_values(array_diff(array_keys(CENTROS), ['casa'])))],
     ['Casa', array_map(fn($k, $n) => ["casa:$k", "Casa · $n", $cores['casa'], $n], array_keys(central_casa()), central_casa())],
-    ['Não é custo', [[ESTORNO, 'Estorno a hóspede', '#7fa9a6', 'Devolução de reserva cancelada ou de caução'], [NAO_E_CUSTO, 'Transferência / não é custo', '#8a8f96', 'Transferência, pagamento da fatura, investimento']]]],
+    ['Não é custo', [[ESTORNO, 'Estorno a hóspede', '#7fa9a6', 'Devolução de reserva cancelada ou de caução'], [LUCROS, 'Distribuição de lucros', '#b08d57', 'Retirada do sócio: sai do caixa, não é custo'], [NAO_E_CUSTO, 'Transferência / não é custo', '#8a8f96', 'Transferência, pagamento da fatura, investimento']]]],
     'entrada' => [['Receita de', array_map(fn($k) => [$k, $recRotulo($k), $cores[$k], $recRotulo($k)], ['galeria', 'veterinaria', 'pousada'])],
     ['Não é receita', [['ignorar', $recRotulo('ignorar'), '#8a8f96', 'Transferência entre as suas contas']]]]];
 $marca = ['ia' => 'IA', 'regra' => 'regra', 'auto' => 'auto', 'painel' => 'painel', 'duvida' => 'a conferir', 'voce' => ''];
@@ -477,9 +477,9 @@ if ($aba === 'lancamentos') {
     foreach ($contas as $nome => $c) echo '<a class="chip' . (($f['conta'] ?? '') === $nome ? ' on' : '') . '" href="' . $url(['conta' => ($f['conta'] ?? '') === $nome ? null : $nome]) . '">' . $h($nome)
         . '<small>' . ($c['saiu'] ? '−' . $brl($c['saiu']) : '') . ($c['saiu'] && $c['entrou'] ? ' · ' : '') . ($c['entrou'] ? '+' . $brl($c['entrou']) : '') . '</small></a>';
     echo '</div><div class="chips"><span class="rot">Negócio</span>';
-    foreach ([...array_keys(CENTROS), ESTORNO, 'transf'] as $k) {
+    foreach ([...array_keys(CENTROS), ESTORNO, LUCROS, 'transf'] as $k) {
         $on = ($f['neg'] ?? '') === $k;
-        echo '<a class="chip' . ($on ? ' on' : '') . '" href="' . $url(['neg' => $on ? null : $k]) . '"><i style="background:' . ($k === ESTORNO ? '#7fa9a6' : ($cores[$k] ?? '#8a8f96')) . '"></i>' . ($k === 'transf' ? 'Transferências' : ($k === ESTORNO ? 'Estornos a hóspedes' : $h(CENTROS[$k]))) . '</a>';
+        echo '<a class="chip' . ($on ? ' on' : '') . '" href="' . $url(['neg' => $on ? null : $k]) . '"><i style="background:' . ($k === ESTORNO ? '#7fa9a6' : ($k === LUCROS ? '#b08d57' : ($cores[$k] ?? '#8a8f96'))) . '"></i>' . ($k === 'transf' ? 'Transferências' : ($k === ESTORNO ? 'Estornos a hóspedes' : ($k === LUCROS ? 'Distribuição de lucros' : $h(CENTROS[$k])))) . '</a>';
     }
     echo '</div><form method="get" class="filtro">';
     foreach (['tudo' => 'Tudo', 'saidas' => 'Saídas', 'entradas' => 'Entradas'] as $k => $n) echo '<a class="aba' . ($f['ver'] === $k ? ' on' : '') . '" href="' . $url(['ver' => $k]) . '">' . $n . '</a>';
@@ -535,6 +535,7 @@ if ($aba === 'resumo') {
         if ($k === 'casa' && $t['casa']) echo '<div class="partes">' . implode('', array_map(fn($p, $v) => '<span>' . $h(central_casa()[$p] ?? $p) . ' ' . $brl($v) . '</span>', array_keys($t['casa']), $t['casa'])) . '</div>';
     }
     if ($t['estorno'][0]) echo '<a class="cn" href="?mes=' . $mes . '&amp;aba=lancamentos&amp;neg=' . ESTORNO . '"><span><i class="dot" style="background:#7fa9a6"></i>Estornos a hóspedes</span><span class="dica">' . $t['estorno'][0] . ' no mês · fora do custo</span><b>' . $brl($t['estorno'][1]) . '</b><small></small></a>';
+    if ($t['lucros'][0]) echo '<a class="cn" href="?mes=' . $mes . '&amp;aba=lancamentos&amp;neg=' . LUCROS . '"><span><i class="dot" style="background:#b08d57"></i>Distribuição de lucros</span><span class="dica">' . $t['lucros'][0] . ' no mês · fora do custo</span><b>' . $brl($t['lucros'][1]) . '</b><small></small></a>';
     echo '<p class="dica" style="margin:8px 0 0">Pousada vem do painel dela; Tecnologia soma o que lá está como "Fora da pousada" e o que saiu do Inter. Toque num negócio para ver os lançamentos dele.</p></section>';
 $res = fn(?float $v) => $v === null ? '<span class="dica">—</span>' : '<b class="' . ($v < 0 ? 'neg' : 'pos') . '">' . $brl($v) . '</b>';
 echo '<section class="card" id="quem"><div class="cab"><span>Quem se paga</span><small>receita − custo do mês</small></div><table class="qp"><tr><th></th><th>Receita</th><th>Custo</th><th>Resultado</th></tr>';
