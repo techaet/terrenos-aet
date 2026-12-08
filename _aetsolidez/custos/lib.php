@@ -25,7 +25,7 @@ function central_destino_ok(string $d): bool {
 
 /** Junta o que a pousada mandou (central_api.php) com as decisões do dono. Decisão de um lançamento ($itens[id]) vale mais que a regra do
  *  fornecedor ($regras[nome normalizado]). Pousada = a conta do painel dela; uma saída do banco que ela já conta, ou que o dono diz ser
- *  dela, não soma de novo (o painel da pousada é quem conta). "Fora da pousada" do painel dela entra em Tecnologia.
+ *  dela, não soma de novo (o painel da pousada é quem conta). Do cartão ou do dinheiro marcado Pousada soma nela (o painel não vê). "Fora da pousada" do painel dela entra em Tecnologia.
  *  -> ['centros' => [c => ['total', 'linhas' => [[nome, valor, detalhe]]]], 'casa' => [parte => total], 'sem_dono' => [saídas],
  *      'na_pousada' => [qtd, valor], 'ignorado' => [qtd, valor], 'total']. $extras = as linhas das faturas do cartão e os gastos em
  *  dinheiro do mês (mesmo formato das saídas do banco). Sem efeitos. */
@@ -39,20 +39,23 @@ function central_montar(array $p, array $regras, array $itens, array $extras = [
     foreach ((array) ($p['fora'] ?? []) as $i) $soma('tecnologia', (string) $i['nome'], (float) $i['valor'], trim('painel da pousada · ' . ($i['detalhe'] ?? ''), ' ·'));
     $casa = array_fill_keys(array_keys(CASA), 0.0);
     $sem = [];
-    $naPousada = $ign = [0, 0.0];
+    $naPousada = $ign = $pousadaExtra = [0, 0.0];
     $contados = array_flip(array_map('strval', (array) ($p['contados'] ?? [])));
     foreach ([...(array) ($p['banco']['saidas'] ?? []), ...$extras] as $s) {
         $v = (float) $s['valor'];
         $d = isset($contados[(string) $s['id']]) ? 'pousada' : ($itens[(string) $s['id']] ?? $regras[central_norm(central_nome($s))] ?? '');
         if ($d === '' || !central_destino_ok($d)) { $sem[] = $s; continue; }
-        if ($d === 'pousada') { $naPousada = [$naPousada[0] + 1, round($naPousada[1] + $v, 2)]; continue; }
+        if ($d === 'pousada' && empty($s['extra'])) { $naPousada = [$naPousada[0] + 1, round($naPousada[1] + $v, 2)]; continue; }  // do Inter: o painel dela já conta
         if ($d === NAO_E_CUSTO) { $ign = [$ign[0] + 1, round($ign[1] + $v, 2)]; continue; }
+        if ($d === 'pousada') $pousadaExtra = [$pousadaExtra[0] + 1, round($pousadaExtra[1] + $v, 2)];
         $parte = str_starts_with($d, 'casa:') ? substr($d, 5) : '';
         if ($parte !== '') $casa[$parte] = round($casa[$parte] + $v, 2);
-        $soma($parte !== '' ? 'casa' : $d, central_nome($s), $v, implode(' · ', array_filter([$s['data'] ?? '', !empty($s['extra']) ? $s['historico'] : '', $parte !== '' ? CASA[$parte] : ''])));
+        $falta = preg_match('~^(\d+)/(\d+)$~', (string) ($s['parcela'] ?? ''), $pm) && $pm[2] > $pm[1] ? 'faltam ' . ($pm[2] - $pm[1]) : '';
+        $soma($parte !== '' ? 'casa' : $d, central_nome($s), $v, implode(' · ', array_filter([$s['data'] ?? '', !empty($s['extra']) ? $s['historico'] : '', $parte !== '' ? CASA[$parte] : '',
+            $falta, ($s['ia'] ?? '') === $d ? 'IA' : '', isset($s['confira']) ? 'a conferir' : ''])));
     }
     foreach ($c as &$x) usort($x['linhas'], fn($a, $b) => $b['valor'] <=> $a['valor']);
-    return ['centros' => $c, 'casa' => array_filter($casa), 'sem_dono' => $sem, 'na_pousada' => $naPousada, 'ignorado' => $ign,
+    return ['centros' => $c, 'casa' => array_filter($casa), 'sem_dono' => $sem, 'na_pousada' => $naPousada, 'pousada_extra' => $pousadaExtra, 'ignorado' => $ign,
         'total' => round(array_sum(array_column($c, 'total')), 2)];
 }
 
@@ -95,18 +98,103 @@ function central_fatura_linhas(array $ia): array {
         if ($desc === '' || $v == 0) continue;
         $par = trim((string) ($l['parcela'] ?? ''));
         $out[] = ['data' => preg_match('~\d{2}/\d{2}~', (string) ($l['data'] ?? ''), $m) ? $m[0] : '', 'descricao' => mb_substr($desc, 0, 120), 'valor' => $v,
-            'parcela' => preg_match('~^\d{1,2}\s*/\s*\d{1,2}$~', $par) ? str_replace(' ', '', $par) : ''];
+            'parcela' => preg_match('~^\d{1,2}\s*/\s*\d{1,2}$~', $par) ? str_replace(' ', '', $par) : '',
+            'final' => preg_match('/(\d{4})\D*$/', (string) ($l['final'] ?? ''), $f) ? $f[1] : ''];
     }
     return $out;
 }
 
 /** As linhas de uma fatura viram lançamentos do mês da fatura, no formato das saídas do banco. $padrao = centro sugerido para o que
- *  não tem regra (já vem marcado na caixa "sem dono"). Sem efeitos. */
-function central_fatura_lancamentos(string $fid, string $cartao, string $mes, array $linhas, string $padrao): array {
+ *  não tem regra (já vem marcado na caixa "sem dono"). $donos = [final do cartão => pessoa] (cartão adicional dentro da fatura);
+ *  a linha sem final, ou de final desconhecido, é do titular ($pessoa). Sem efeitos. */
+function central_fatura_lancamentos(string $fid, string $cartao, string $mes, array $linhas, string $padrao, string $pessoa = '', array $donos = []): array {
     $out = [];
     foreach (array_values($linhas) as $i => $l) {
         $out["$fid-$i"] = ['id' => "$fid-$i", 'mes' => $mes, 'data' => $l['data'], 'historico' => "Cartão $cartao", 'extra' => true, 'fatura' => $fid,
-            'descricao' => $l['descricao'] . ($l['parcela'] !== '' ? " ({$l['parcela']})" : ''), 'valor' => $l['valor'], 'padrao' => central_destino_ok($padrao) ? $padrao : ''];
+            'descricao' => $l['descricao'] . ($l['parcela'] !== '' && !str_contains($l['descricao'], $l['parcela']) ? " ({$l['parcela']})" : ''), 'valor' => $l['valor'],
+            'padrao' => central_destino_ok($padrao) ? $padrao : '', 'parcela' => $l['parcela'], 'pessoa' => $donos[$l['final'] ?? ''] ?? $pessoa];
+    }
+    return $out;
+}
+
+// ---------- Quem é o dono da fatura e classificação dos itens (07/12/2026) ----------
+
+/** Quem pode ser titular de cartão: chave da parte da Casa => primeiros nomes. */
+const PESSOAS = ['leo' => ['leonardo', 'leo'], 'fernanda' => ['fernanda']];
+
+/** Nome escrito na fatura ("LEONARDO S FIORAVANSO") -> chave da pessoa, ou '' se não for de casa. Sem efeitos. */
+function central_pessoa(string $nome): string {
+    $primeiro = explode(' ', central_norm($nome))[0] ?? '';
+    foreach (PESSOAS as $k => $nomes) if (in_array($primeiro, $nomes, true)) return $k;
+    return '';
+}
+
+/** "Nubank Leo •1234". Sem efeitos. */
+function central_cartao_nome(string $banco, string $pessoa, string $final): string {
+    $b = trim(mb_convert_case(mb_strtolower(trim($banco)), MB_CASE_TITLE));
+    return trim(($b !== '' ? $b : 'Cartão') . ($pessoa !== '' ? ' ' . CASA[$pessoa] : '') . ($final !== '' ? " •$final" : ''));
+}
+
+/** O que cada pedaço da fatura disse sobre ela (banco, titular, final, cartões) -> uma ficha só (vale o primeiro que achou).
+ *  -> ['banco', 'titular', 'final', 'pessoa', 'donos' => [final => pessoa]]. Sem efeitos. */
+function central_fatura_ficha(array $pedacos): array {
+    $f = ['banco' => '', 'titular' => '', 'final' => '', 'donos' => []];
+    foreach ($pedacos as $j) {
+        foreach (['banco', 'titular'] as $k) if ($f[$k] === '' && is_string($j[$k] ?? null)) $f[$k] = mb_substr(trim($j[$k]), 0, 40);
+        if ($f['final'] === '' && preg_match('/(\d{4})\D*$/', (string) ($j['final'] ?? ''), $m)) $f['final'] = $m[1];
+        foreach ((array) ($j['cartoes'] ?? []) as $c) if (is_array($c) && preg_match('/(\d{4})\D*$/', (string) ($c['final'] ?? ''), $m) && ($p = central_pessoa((string) ($c['nome'] ?? ''))) !== '')
+            $f['donos'][$m[1]] = $p;
+    }
+    $f['pessoa'] = central_pessoa($f['titular']);
+    return $f;
+}
+
+/** O que mandar à IA para classificar: as linhas sem regra aprendida. -> [[i, descricao, valor, pessoa]]. Sem efeitos. */
+function central_classificar_pedido(array $lancs, array $regras): array {
+    $out = [];
+    foreach (array_values($lancs) as $i => $l) if (!isset($regras[central_norm(central_nome($l))])) $out[] = ['i' => $i, 'descricao' => $l['descricao'], 'valor' => $l['valor'], 'dono' => CASA[$l['pessoa'] ?? ''] ?? ''];
+    return $out;
+}
+
+/** Aplica a resposta da IA ($ia = [i => [destino, certeza]]) aos lançamentos de uma fatura. Certeza alta = já classificado (marca "ia");
+ *  dúvida = vai para o genérico do dono do cartão (casa:leo, casa:fernanda) e para a caixa Confira com a sugestão (marca "confira");
+ *  sem dono conhecido, fica sem destino (cai no "sem dono", com a sugestão marcada). Pousada nunca é certeza (o painel dela só conta o que
+ *  foi lançado lá). IOF vai junto com a compra de antes dele. Linha com regra aprendida não muda. -> [lancs, itens novos]. Sem efeitos. */
+function central_classificar_aplicar(array $lancs, array $ia, array $regras): array {
+    $itens = [];
+    $ids = array_keys($lancs);
+    $antes = null;
+    foreach ($ids as $i => $id) {
+        $l = &$lancs[$id];
+        $nome = central_norm(central_nome($l));
+        if (isset($regras[$nome])) { $antes = [$regras[$nome], 'alta']; continue; }
+        [$dest, $certeza] = str_starts_with($nome, 'iof') && $antes ? $antes : ($ia[$i] ?? ['', 'baixa']);
+        if (!central_destino_ok((string) $dest) || $dest === 'casa') $dest = '';
+        if ($dest === 'pousada' || ($dest === NAO_E_CUSTO && $l['valor'] < 0)) $certeza = 'baixa';  // estorno abate da compra, não some
+        $antes = [$dest, $certeza];
+        if ($dest !== '' && $certeza === 'alta') { $itens[$id] = $dest; $l['ia'] = $dest; continue; }
+        $l['confira'] = $dest;
+        $l['padrao'] = $dest;
+        if (($l['pessoa'] ?? '') !== '') $itens[$id] = 'casa:' . $l['pessoa'];
+    }
+    unset($l);
+    return [$lancs, $itens];
+}
+
+/** O pagamento de uma fatura que sai do Inter não é custo (as linhas da fatura já contam): saída com o valor do total (até R$ 1) e data a
+ *  até 7 dias do vencimento. -> [id da saída => NAO_E_CUSTO]. Sem efeitos. */
+function central_pagamentos_fatura(array $saidas, array $faturas): array {
+    $out = [];
+    foreach ($faturas as $f) {
+        $total = $f['total'] ?? $f['soma'] ?? null;
+        if ($total === null || ($f['vencimento'] ?? '') === '') continue;
+        $venc = strtotime($f['vencimento']);
+        foreach ($saidas as $s) {
+            $d = DateTime::createFromFormat('d/m/Y', (string) ($s['data'] ?? ''));
+            if (!$d || isset($out[$s['id']]) || abs((float) $s['valor'] - (float) $total) > 1 || abs($d->getTimestamp() - $venc) > 7 * 86400) continue;
+            $out[(string) $s['id']] = NAO_E_CUSTO;
+            break;
+        }
     }
     return $out;
 }
@@ -315,21 +403,40 @@ function central_ia_json(string $sistema, string $texto): array {
 }
 
 const FATURA_IA = 'Você lê o texto (pode ser só um pedaço) de uma fatura de cartão de crédito brasileira. Devolva só JSON: '
-    . '{"vencimento":"AAAA-MM-DD ou vazio","total":número ou null,"linhas":[{"data":"DD/MM","descricao":"texto","valor":número,"parcela":"N/M ou vazio"}]}. '
+    . '{"banco":"nome do banco ou emissor (ex.: Nubank, Itaú, Inter) ou vazio","titular":"nome do titular como está escrito ou vazio","final":"4 últimos dígitos do cartão do titular ou vazio",'
+    . '"cartoes":[{"final":"4 dígitos","nome":"nome impresso nesse cartão"}],"vencimento":"AAAA-MM-DD ou vazio","total":número ou null,'
+    . '"linhas":[{"data":"DD/MM","descricao":"texto","valor":número,"parcela":"N/M ou vazio","final":"4 dígitos do cartão desta compra, se a fatura separa por cartão, ou vazio"}]}. '
+    . 'Em "cartoes", cada cartão (titular, adicional, virtual) que aparece com nome e final. '
     . 'Em "linhas", cada compra, assinatura, tarifa, anuidade, juros, multa e IOF lançados NESTA fatura, com o valor em reais (compra em dólar: o valor já convertido em reais). '
     . 'Estorno ou crédito: valor negativo. NÃO inclua: o pagamento da fatura anterior, saldo anterior, total, limites, resumo, nem as parcelas das próximas faturas. '
-    . 'Copie a descrição como está escrita. Não invente linhas; se o pedaço não tem lançamentos, "linhas": []. "total" = o valor total desta fatura, se aparecer.';
+    . 'Copie a descrição como está escrita. Não invente nada; o que não aparece neste pedaço fica vazio, e se não há lançamentos, "linhas": []. "total" = o valor total desta fatura, se aparecer.';
 
-/** Lê a fatura inteira, um pedaço por vez. -> ['vencimento', 'total', 'linhas'] ou ['erro']. */
+const CLASSIFICA_IA = 'Você classifica gastos de cartão de crédito de uma família que tem negócios. Para cada item, escolha UM destino: '
+    . 'tecnologia = software, nuvem, domínios, hospedagem de sites, IA (OpenAI, ChatGPT, Anthropic, Claude, Groq, Perplexity, Higgsfield, Apify), Google Workspace, Apple iCloud, GitHub, Hostinger, Canva, CapCut, apps de trabalho; '
+    . 'pousada = Pousada Campeche Lofts (Florianópolis): limpeza, enxoval, cama e banho, amenities, lavanderia, manutenção e material de construção da pousada, Airbnb, Booking; '
+    . 'veterinaria = clínica veterinária da Dra. Fernanda: medicamentos e materiais veterinários, CRMV, cursos e congressos de veterinária; '
+    . 'altavista = empreendimento Alta Vista em Marau (RS); galeria = Galeria Primo Fioravanso (salas comerciais alugadas); '
+    . 'casa:moradia (aluguel, condomínio e IPTU da casa, móveis, utilidades do lar), casa:contas (luz, água, gás, internet, celular, streaming da família como Netflix e Spotify), '
+    . 'casa:mercado (supermercado, feira, padaria, açougue, hortifruti), casa:saude (farmácia, médico, dentista, exames, plano de saúde, academia), '
+    . 'casa:transporte (combustível, Uber, 99, estacionamento, pedágio, oficina, seguro do carro), casa:servicos (diarista, jardineiro, consertos da casa), '
+    . 'casa:lazer (restaurante, bar, delivery de comida, viagem, hotel, passagem, cinema, show, passeio), casa:filhas (escola, cursos, roupas e coisas das filhas), '
+    . 'casa:leo e casa:fernanda (roupas, presentes e gastos pessoais de cada um); ignorar = pagamento de fatura, transferência. '
+    . 'Estorno (valor negativo) vai para o MESMO destino da compra estornada, nunca ignorar. '
+    . 'Use o "dono" do cartão para gastos pessoais. certeza "alta" só quando o estabelecimento claramente pertence ao destino; '
+    . 'loja genérica ou marketplace (Mercado Livre, Amazon, Shopee, Magalu), nome de pessoa, sigla sem sentido ou qualquer dúvida = "baixa", com o melhor palpite. '
+    . 'Devolva só JSON: {"itens":[{"i":número do item,"destino":"um dos destinos acima","certeza":"alta" ou "baixa"}]}.';
+
+/** Lê a fatura inteira, um pedaço por vez. -> ['vencimento', 'total', 'linhas', 'ficha' => central_fatura_ficha] ou ['erro']. */
 function central_ler_fatura(string $arquivo, string $senha = ''): array {
     [$texto, $erro] = central_pdf_texto($arquivo, $senha);
     if ($erro !== '') return ['erro' => $erro];
     $venc = '';
     $total = null;
-    $linhas = [];
+    $linhas = $pedacos = [];
     try {
         foreach (central_partes($texto) as $parte) {
             $j = central_ia_json(FATURA_IA, $parte);
+            $pedacos[] = $j;
             if ($venc === '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($j['vencimento'] ?? ''))) $venc = $j['vencimento'];
             if ($total === null && is_numeric($j['total'] ?? null) && $j['total'] > 0) $total = round((float) $j['total'], 2);
             $linhas = [...$linhas, ...central_fatura_linhas($j)];
@@ -337,7 +444,17 @@ function central_ler_fatura(string $arquivo, string $senha = ''): array {
     } catch (RuntimeException $e) {
         return ['erro' => $e->getMessage()];
     }
-    return $linhas ? ['vencimento' => $venc, 'total' => $total, 'linhas' => $linhas] : ['erro' => 'A IA não achou nenhum lançamento nesta fatura.'];
+    return $linhas ? ['vencimento' => $venc, 'total' => $total, 'linhas' => $linhas, 'ficha' => central_fatura_ficha($pedacos)] : ['erro' => 'A IA não achou nenhum lançamento nesta fatura.'];
+}
+
+/** Pede à IA o destino das linhas sem regra, até 80 por vez. Falhou = tudo em dúvida (vai para Confira). -> [i => [destino, certeza]]. */
+function central_classificar_ia(array $lancs, array $regras): array {
+    $out = [];
+    foreach (array_chunk(central_classificar_pedido($lancs, $regras), 80) as $lote) {
+        try { $j = central_ia_json(CLASSIFICA_IA, json_encode(['itens' => $lote], JSON_UNESCAPED_UNICODE)); } catch (RuntimeException) { continue; }
+        foreach ((array) ($j['itens'] ?? []) as $x) if (is_array($x) && isset($x['i'])) $out[(int) $x['i']] = [(string) ($x['destino'] ?? ''), ($x['certeza'] ?? '') === 'alta' ? 'alta' : 'baixa'];
+    }
+    return $out;
 }
 
 /** Manda uma mensagem pelo bot da central (token e chat em config.json). */
