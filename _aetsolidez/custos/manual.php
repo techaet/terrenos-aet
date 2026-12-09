@@ -25,11 +25,10 @@ Barra fixa no alto: o mês (as setas trocam; tocar no nome do mês abre o calend
 
 ## Tela Início
 As pílulas do alto escolhem o que a tela mostra: Tudo, Negócios (todos menos a Casa), Casa, ou um negócio só (Pousada, Tecnologia, Veterinária, Alta Vista, Galeria, Terrenos, AET Solidez = a holding). Com um negócio só, a tela mostra quanto saiu e entrou nele, os maiores gastos do mês e o custo nos últimos meses.
-- Número grande "Sobraram" ou "Faltaram": tudo o que entrou menos tudo o que saiu no mês. No mês em andamento aparece "Saíram até agora".
+- No alto, uma linha com o mês (e, à direita, "✓ Tudo classificado" ou quantos lançamentos esperam classificação, com o link) e três blocos: Entrou, Saiu e Resultado do mês (entrou menos saiu; verde se sobrou, vermelho se faltou), cada um com o valor do mês anterior embaixo. A Casa e o negócio sem receita só têm o bloco Saiu.
 - "Entrou": receita dos negócios (Pousada pelo painel dela, com as noites vendidas do mês; Veterinária pelo TechVet; Galeria pelos aluguéis), mais renda da casa e aporte de sócio. "Saiu": a soma dos custos de todos os centros.
 - Filtro Tudo, Negócios, Casa: muda só o recorte da conta.
 - Aviso amarelo "Este mês ainda pode mudar": falta dado. O cartão só fecha um mês quando uma fatura cobre até o último dia dele ou quando já apareceu compra de depois do mês. A conta pessoal só é lida pelo extrato enviado.
-- "Precisa de você": quantos lançamentos esperam classificação.
 - "Para onde foi": o custo de cada centro, do maior para o menor, com a diferença para o mês anterior. Tocar abre as linhas.
 - "Fora da conta": dinheiro que saiu e não é custo. Distribuição de lucros (retirada do sócio), estorno a hóspede e transferências.
 - "Quem põe e quem tira": receita menos custo de cada negócio. Para a direita sobrou, para a esquerda consumiu. A sobra dos negócios paga a Tecnologia (custo comum, não dividido) e depois a Casa; a renda da casa ajuda a pagar a Casa. "No fim do mês" é o que resta.

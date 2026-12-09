@@ -51,7 +51,7 @@ function topo(string $titulo): void {
         . '.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}.chips .rot{font-size:12px;color:var(--muted);min-width:64px}'
         . '.chip{display:inline-block;padding:5px 10px;border:1px solid var(--line);border-radius:10px;text-decoration:none;font-size:14px;background:var(--campo)}.chip small{display:block;color:var(--muted);font-size:12px}.chip small i{font-style:normal;color:var(--ambar)}'
         . '.chip>i{display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--cor);margin-right:6px}.chip.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:var(--bg)}'
-        . '.filtro{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 10px}.filtro.vis>i{width:1px;height:22px;background:var(--line);margin:0 4px}.det .l2.lg{grid-template-columns:minmax(0,1.6fr) minmax(40px,1fr) 100px}.det .l2.lg>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(max-width:760px){.filtro.vis{flex-wrap:nowrap;overflow-x:auto;margin-right:-16px;padding-right:16px;scrollbar-width:none}.filtro.vis>*{flex:none}}.aba{padding:6px 12px;border-radius:20px;border:1px solid var(--line);text-decoration:none;font-size:14px;background:var(--campo)}.aba.on{background:var(--ink);color:var(--sobre);border-color:var(--ink)}.filtro input{margin-left:auto;min-width:180px}'
+        . '.filtro{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 10px}.filtro.vis>i{width:1px;height:22px;background:var(--line);margin:0 4px}.mesl{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:var(--muted);margin:2px 2px 10px}.mesl b{color:var(--ink);font-weight:600;text-transform:capitalize}.mesl .okc{color:var(--verde);font-size:13px;white-space:nowrap}.mesl a{color:var(--ambar);font-weight:600;white-space:nowrap;text-decoration:none}.t3 .tile b{font-size:26px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}@media(max-width:760px){.t3{grid-template-columns:1fr 1fr}.t3>:nth-child(3),.t3>:only-child{grid-column:1/-1}.t3 .tile b{font-size:22px}.mesl{flex-direction:column;gap:2px}}.det .l2.lg{grid-template-columns:minmax(0,1.6fr) minmax(40px,1fr) 100px}.det .l2.lg>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(max-width:760px){.filtro.vis{flex-wrap:nowrap;overflow-x:auto;margin-right:-16px;padding-right:16px;scrollbar-width:none}.filtro.vis>*{flex:none}}.aba{padding:6px 12px;border-radius:20px;border:1px solid var(--line);text-decoration:none;font-size:14px;background:var(--campo)}.aba.on{background:var(--ink);color:var(--sobre);border-color:var(--ink)}.filtro input{margin-left:auto;min-width:180px}'
         . '.lin{display:grid;grid-template-columns:46px minmax(0,1fr) auto 250px 68px 76px;gap:8px;align-items:center;padding:6px 4px;border-top:1px solid var(--line);font-size:14px;scroll-margin-top:80px}'
         . '.lin .d{color:var(--muted);font-size:13px}.lin .n{overflow-wrap:anywhere}.lin .n small{display:block;color:var(--muted);font-size:12px}.lin .v{white-space:nowrap;text-align:right}.lin.ent .v{color:var(--verde)}.lin select{width:100%;padding:6px 8px}'
         . '.lin .s{font-size:12px;color:var(--muted);white-space:nowrap}.lin .m{font-size:12px;color:var(--muted);text-align:right}.lin .m.alto{color:var(--ambar);font-weight:600}.lin.conf{background:var(--areia)}.lin:target{outline:2px solid var(--ink);border-radius:6px}'
@@ -671,20 +671,19 @@ if ($aba === 'inicio') {
     $faltaTxt = fn(array $f) => implode(' e ', array_map(fn($c) => str_starts_with($c, 'Conta ') ? 'o extrato da c' . $h(substr($c, 1)) : 'a fatura de ' . $h($c), $f));
     echo '<div class="filtro vis">';  // uma pílula por negócio (Leonardo, 09/12/2026); no celular a fila rola para o lado
     foreach (['tudo' => 'Tudo', 'negocios' => 'Negócios', 'casa' => 'Casa'] + CENTROS as $k => $n) echo '<a class="aba' . ($vista === $k ? ' on' : '') . '" href="?mes=' . $mes . '&amp;aba=inicio' . ($k === 'tudo' ? '' : '&amp;v=' . $k) . '"' . ($vista === $k ? ' aria-current="true"' : '') . '>' . $n . '</a>' . ($k === 'casa' ? '<i></i>' : '');
-    echo '</div><script>document.querySelector(".filtro.vis .on")?.scrollIntoView({block:"nearest",inline:"center"})</script><section class="ini"><p class="rot">' . $MESES[(int) substr($mes, 5) - 1] . ($andamento ? ', até o dia ' . (int) date('j') : ' fechou') . ($vista === 'negocios' ? ' · só os negócios' : ($um ? ' · só ' . $h(CENTROS[$vista]) : '')) . '</p>';
-    if ($vista === 'casa') echo '<p class="big">A casa gastou ' . $r0($ini['saiu']) . '</p>'
-        . ($ant ? '<p>' . (!empty($ant['falta']) ? 'Não dá para comparar com ' . $antNome . ': falta ' . $faltaTxt($ant['falta']) . ' daquele mês.' : 'Em ' . $antNome . ' foram ' . $r0((float) ($ant['custos']['casa'] ?? 0)) . '.') . '</p>' : '');
-    elseif ($um) echo '<p class="big">Saíram ' . $r0($ini['saiu']) . ($andamento ? ' até agora' : '') . '</p><p>'
-        . ($ini['entrou'] ? ($vista === 'aet' ? 'Aporte de sócio de ' : ($andamento && $vista === 'pousada' ? 'Já entraram ou estão vendidos (as noites contam o mês inteiro) ' : 'Entraram ')) . $r0($ini['entrou']) . ($andamento ? '' : ': ' . ($ini['resultado'] < 0 ? 'faltaram ' : 'sobraram ') . $r0($ini['resultado'])) . '. ' : '')
-        . ($ant ? 'Em ' . $antNome . ' saíram ' . $r0((float) ($ant['custos'][$vista] ?? 0)) . '.' : '') . '</p>';
-    elseif ($andamento) echo '<p class="big">Saíram ' . $r0($ini['saiu']) . ' até agora</p><p>Já entraram ou estão vendidos ' . $r0($ini['entrou']) . ' no mês: as noites da pousada contam o mês inteiro.</p>';
-    else {
-        $porque = $ini['subiu'] ? ' O que mais subiu em relação a ' . $antNome . ': ' . implode(' e ', array_map(fn($k, $d) => $h(CENTROS[$k]) . ' (+' . $r0($d) . ')', array_keys($ini['subiu']), $ini['subiu'])) . '.'
-            . (!empty($ant['falta']) ? ' Cuidado: ' . $antNome . ' está sem ' . $faltaTxt($ant['falta']) . ', então parte dessa alta é só dado que faltava.' : '') : '';
-        echo '<p class="big ' . ($ini['resultado'] < 0 ? 'neg' : 'pos') . '">' . ($ini['resultado'] < 0 ? '▼ Faltaram ' : '▲ Sobraram ') . $r0($ini['resultado']) . '</p>'
-            . '<p>Entraram ' . $r0($ini['entrou']) . (($ap = (float) ($resumoMes['receitas']['aet'] ?? 0)) && $vista !== 'casa' ? ' (' . $r0($ap) . ' de aporte de sócio)' : '') . ' e saíram ' . $r0($ini['saiu']) . '.' . $porque . ($qp['faltou'] ? ' Um negócio está sem dado de receita e ficou fora da conta.' : '') . '</p>';
+    // o alto: a linha do mês e três blocos, Entrou · Saiu · Resultado (Leonardo, 09/12/2026: sem a frase grande; o resultado do mês é o 3º bloco)
+    echo '</div><script>document.querySelector(".filtro.vis .on")?.scrollIntoView({block:"nearest",inline:"center"})</script><div class="mesl"><span><b>' . $MESES[(int) substr($mes, 5) - 1] . '</b>' . ($andamento ? ', até o dia ' . (int) date('j') : ' fechou')
+        . ($vista === 'negocios' ? ' · só os negócios' : ($vista !== 'tudo' ? ' · só ' . $h(CENTROS[$vista]) : ''))
+        . ($andamento && in_array($vista, ['tudo', 'negocios', 'pousada'], true) ? ' · a pousada já conta as noites do mês inteiro' : '') . '</span>'
+        . ($pend ? '<a href="?mes=' . $mes . '&amp;aba=classificar">' . count($pend) . ' para classificar →</a>' : '<span class="okc">✓ Tudo classificado</span>') . '</div>';
+    $notas = [];  // o que a frase de antes explicava e os blocos não dizem
+    if ($vista === 'casa') { if ($ant && !empty($ant['falta'])) $notas[] = 'Não dá para comparar com ' . $antNome . ': falta ' . $faltaTxt($ant['falta']) . ' daquele mês.'; }
+    elseif (!$um && !$andamento) {
+        if ($ap = (float) ($resumoMes['receitas']['aet'] ?? 0)) $notas[] = 'Do que entrou, ' . $r0($ap) . ' é aporte de sócio.';
+        if ($ini['subiu']) $notas[] = 'O que mais subiu em relação a ' . $antNome . ': ' . implode(' e ', array_map(fn($k, $d) => $h(CENTROS[$k]) . ' (+' . $r0($d) . ')', array_keys($ini['subiu']), $ini['subiu'])) . '.'
+            . (!empty($ant['falta']) ? ' Cuidado: ' . $antNome . ' está sem ' . $faltaTxt($ant['falta']) . ', então parte dessa alta é só dado que faltava.' : '');
+        if ($qp['faltou']) $notas[] = 'Um negócio está sem dado de receita e ficou fora da conta.';
     }
-    echo '</section>';
     if ($resumoMes['falta'] && !$andamento) {  // diz o que falta de verdade: o dia até onde foi lido e a fatura que ainda vem (a de novembro enviada não traz 29 e 30/11)
         $lancF = central_ler('lancamentos'); $enviar = false; $dm = fn(string $d, string $mais = '') => date('d/m', strtotime($d . $mais));
         $partes = array_map(function (string $c) use ($faturas, $lancF, $h, $dm, $faltaTxt, &$enviar) {
@@ -699,10 +698,12 @@ if ($aba === 'inicio') {
         echo '<div class="aviso">Este mês ainda pode mudar. ' . implode(' ', $partes) . ($enviar ? ' <a href="?mes=' . $mes . '&amp;aba=lancamentos">Enviar agora</a>' : '') . '</div>';
     }
     if ($vetErro !== '') echo '<div class="erro">' . $h($vetErro) . '</div>';
-    $tile = fn(string $rot, string $v, string $pe) => '<div class="card tile"><span class="rot">' . $rot . '</span><b>' . $v . '</b><small>' . $pe . '</small></div>';
-    echo '<div class="tiles">' . ($vista === 'casa' || $um && !$ini['entrou'] ? '' : $tile('Entrou', $r0($ini['entrou']), $antIni ? 'em ' . $antNome . ': ' . $r0($antIni['entrou']) : ''))
+    $tile = fn(string $rot, string $v, string $pe, string $cl = '') => '<div class="card tile"><span class="rot">' . $rot . '</span><b' . ($cl ? ' class="' . $cl . '"' : '') . '>' . $v . '</b><small>' . $pe . '</small></div>';
+    $temEntrou = $vista !== 'casa' && !($um && !$ini['entrou']);  // a Casa e o negócio sem receita só têm o que saiu
+    echo '<div class="tiles t3">' . ($temEntrou ? $tile($vista === 'aet' ? 'Aporte de sócio' : 'Entrou', $r0($ini['entrou']), $antIni ? 'em ' . $antNome . ': ' . $r0($antIni['entrou']) : '') : '')
         . $tile('Saiu', $r0($ini['saiu']), $antIni ? 'em ' . $antNome . ': ' . $r0($antIni['saiu']) : '')
-        . ($pend ? '<a class="card tile acao" href="?mes=' . $mes . '&amp;aba=classificar"><span class="rot">Precisa de você</span><b>' . count($pend) . ' para classificar</b><small>Toque para resolver</small></a>' : $tile('Precisa de você', 'Nada', 'Tudo classificado')) . '</div>';
+        . ($temEntrou ? $tile('Resultado do mês', $sinal((float) $ini['resultado']), $antIni ? 'em ' . $antNome . ': ' . $sinal((float) $antIni['resultado']) : '', $ini['resultado'] < 0 ? 'neg' : 'pos') : '') . '</div>'
+        . ($notas ? '<p class="dica" style="margin:-4px 2px 14px">' . implode(' ', $notas) . '</p>' : '');
 
     // para onde foi: do maior para o menor; tocar abre o detalhe
     $custos = $ini['custos'];
