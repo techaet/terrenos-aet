@@ -749,7 +749,7 @@ const NEGOCIOS = ['pousada', 'veterinaria', 'galeria', 'altavista', 'terrenos', 
 const SEM_RECEITA = ['altavista', 'terrenos', 'aet'];
 /** Destinos de uma entrada do Inter. "pousada" = já está no faturamento do painel dela, não soma de novo. */
 // casa = renda da família (Pix recebido na conta pessoal); aet = aporte de sócio na operação da AET (Leonardo, 09/12/2026)
-const RECEITA_DESTINOS = ['galeria' => 'Galeria', 'veterinaria' => 'Veterinária', 'pousada' => 'Pousada (já no painel)', 'casa' => 'Renda da casa', 'aet' => 'Aporte de sócio (AET Solidez)', 'ignorar' => 'Não é receita'];
+const RECEITA_DESTINOS = ['galeria' => 'Galeria', 'veterinaria' => 'Veterinária', 'pousada' => 'Pousada (já no painel)', 'casa' => 'Renda da casa', 'aet' => 'Aporte de sócio (AET Solidez)', LUCROS => 'Retirada de lucro', 'ignorar' => 'Não é receita'];
 
 /** Receita de cada negócio no mês: pousada = o faturamento do painel dela; veterinária = os pagamentos do TechVet ($vet; null = não
  *  respondeu); galeria (e outra, se o dono escolher) = as entradas do Inter que ele ensinou ($r = ['regras' => [nome => destino],
@@ -762,7 +762,7 @@ function central_receitas(array $p, array $r, ?float $vet): array {
         $d = $r['itens'][(string) $e['id']] ?? central_regra($r['regras'], central_nome($e));
         if ($d === '' && ($e['origem'] ?? '') !== 'extrato' && central_entrada_auto($p, $e) === 'galeria') $d = 'galeria';
         if (!isset(RECEITA_DESTINOS[$d])) { $sem[] = $e; continue; }
-        if ($d === 'pousada' || $d === 'ignorar') continue;
+        if ($d === 'pousada' || $d === 'ignorar' || $d === LUCROS) continue;  // retirada: o lucro já contou no negócio que pagou
         $rec[$d] = round((float) ($rec[$d] ?? 0) + (float) $e['valor'], 2);
         $linhas[$d][] = $e;
     }

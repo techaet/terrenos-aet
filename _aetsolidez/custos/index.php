@@ -536,7 +536,8 @@ $OPC = ['saida' => [['Negócios', array_map(fn($k) => [$k, CENTROS[$k], $cores[$
         [IMPOSTO, 'Imposto (Pousada + Galeria)', '#8a4f7d', 'Darf e Receita Federal: dividido pela receita de cada uma nos 3 meses antes']]],
     ['Não é custo', [[ESTORNO, 'Estorno a hóspede', '#7fa9a6', 'Devolução de reserva cancelada ou de caução'], [LUCROS, 'Distribuição de lucros', '#b08d57', 'Retirada do sócio: sai do caixa, não é custo'], [NAO_E_CUSTO, 'Transferência / não é custo', '#8a8f96', 'Transferência, pagamento da fatura, investimento']]]],
     'entrada' => [['Receita de', array_map(fn($k) => [$k, $recRotulo($k), $cores[$k], $recRotulo($k)], ['galeria', 'veterinaria', 'pousada'])],
-    ['Não é receita', [['ignorar', $recRotulo('ignorar'), '#8a8f96', 'Transferência entre as suas contas']]]]];
+    ['Entrou sem ser receita de um negócio', [['casa', $recRotulo('casa'), $cores['casa'], 'Dinheiro de fora que entrou na conta pessoal'], ['aet', $recRotulo('aet'), $cores['aet'] ?? '#8a8f96', 'Dinheiro que o sócio pôs na operação']]],
+    ['Não é receita', [[LUCROS, $recRotulo(LUCROS), '#b08d57', 'O sócio tirou lucro de uma empresa: não soma de novo'], ['ignorar', $recRotulo('ignorar'), '#8a8f96', 'Transferência entre as suas contas']]]]];
 $marca = ['ia' => 'IA', 'regra' => 'regra', 'auto' => 'auto', 'painel' => 'painel', 'duvida' => 'a conferir', 'voce' => ''];
 $linha = function (array $l) use ($h, $brl, $corDe, $recRotulo, $marca, $aba) {
     $ent = $l['tipo'] === 'entrada';
