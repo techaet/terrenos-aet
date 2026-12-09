@@ -568,7 +568,9 @@ function central_partes(string $texto, int $max = 9000): array {
  *  compra). Aumento = era assinatura e, em $mes, o mesmo nome no mesmo dia cobrou mais (5% e R$ 1 ou mais). Repetida = uma assinatura cobrada
  *  duas vezes com o mesmo valor no mesmo mês da compra (a data da linha, não o mês da fatura: a fatura de 27/10 a 26/11 traz a de 27/10 e a de
  *  27/11, e isso é normal; Leonardo, 08/12/2026). Compra comum repetida (duas cervejas de R$ 34) não é erro e não avisa; Pix também não.
- *  -> ['assinaturas' => [[chave, nome, valor, anual, centro]], 'mensal', 'aumentos' => [[chave, nome, de, para]], 'repetidas' => [[chave, nome, valor, vezes]]]. Sem efeitos. */
+ *  Loja onde se compra várias vezes no mês não é assinatura: as cobranças que se repetem de um mês para o outro têm de ser pelo menos tantas
+ *  quanto as que não se repetem. 'nova' = sem cobrança no mês mais antigo dos três (só essa vira aviso de "assinatura nova").
+ *  -> ['assinaturas' => [[chave, nome, valor, anual, centro, nova]], 'mensal', 'aumentos' => [[chave, nome, de, para]], 'repetidas' => [[chave, nome, valor, vezes]]]. Sem efeitos. */
 function central_radar(array $porMes, string $mes, array $regras, array $itens, array $nao = []): array {
     $meses = [central_mes_soma($mes, -2), central_mes_soma($mes, -1), $mes];
     $por = [];
@@ -598,10 +600,23 @@ function central_radar(array $porMes, string $mes, array $regras, array $itens, 
             if (abs($da - $db) <= 3) foreach ($vas as $va) foreach ($vbs as $vb) if ($vb >= $va * $lo && $vb <= $va * $hi) return [$va, $vb, $db];
         return null;
     };
+    // Loja não é assinatura (Leonardo, 09/12/2026: mercado, restaurante e Mercado Livre viravam "assinatura" porque duas compras caíam
+    // perto no dia e no valor): entre dois meses, cada cobrança de $a casa com uma de $b (uma vez só) e as que casam têm de ser pelo menos
+    // tantas quanto as que sobram sem par nos dois meses. Apple com dois planos passa; mercado com dez compras e um par por acaso, não.
+    $assina = function (array $x, string $a, string $b): bool {
+        $B = [];
+        foreach ($x['c'][$b] ?? [] as $d => $vs) foreach ($vs as $v) $B[] = [$d, $v];
+        $p = $sem = 0;
+        foreach ($x['c'][$a] ?? [] as $da => $vas) foreach ($vas as $va) {
+            foreach ($B as $i => [$db, $vb]) if (abs($da - $db) <= 3 && $vb >= $va * 0.97 && $vb <= $va * 1.03) { $p++; unset($B[$i]); continue 2; }
+            $sem++;
+        }
+        return $p >= 1 && $sem + count($B) <= $p;
+    };
     $ass = $aum = [];
     foreach ($por as $k => $x) {
-        $agora = $par($x, $meses[1], $mes, 0.97, 1.03);
-        $antes = $par($x, $meses[0], $meses[1], 0.97, 1.03);
+        $agora = $assina($x, $meses[1], $mes) ? $par($x, $meses[1], $mes, 0.97, 1.03) : null;
+        $antes = $assina($x, $meses[0], $meses[1]) ? $par($x, $meses[0], $meses[1], 0.97, 1.03) : null;
         if (!$agora && !$antes) continue;
         $valor = $agora ? $agora[1] : $antes[1];
         if ($antes && ($up = $par($x, $meses[1], $mes, 1.05, 99)) && $up[1] - $antes[1] >= 1) {
@@ -611,7 +626,8 @@ function central_radar(array $porMes, string $mes, array $regras, array $itens, 
         // estado neste mês (tela Contas fixas): pago = veio com o mesmo valor; diferente = veio com outro; falta = ainda não veio ('dia' = quando costuma vir, 31 = fim do mês)
         $veio = $agora ?? $par($x, $meses[1], $mes, 0.0, 99.0);
         $ass[] = ['chave' => $k, 'nome' => $x['nome'], 'valor' => $valor, 'anual' => round($valor * 12, 2), 'centro' => $x['centro'] !== '' ? central_rotulo($x['centro']) : 'sem dono', 'destino' => $x['centro'],
-            'estado' => $agora ? 'pago' : ($veio ? 'diferente' : 'falta'), 'dia' => ($veio ?? $antes)[2], 'veio' => $veio[1] ?? null];
+            'estado' => $agora ? 'pago' : ($veio ? 'diferente' : 'falta'), 'dia' => ($veio ?? $antes)[2], 'veio' => $veio[1] ?? null,
+            'nova' => empty($x['c'][$meses[0]])];  // começou dentro da janela: nenhuma cobrança no mês mais antigo
     }
     usort($ass, fn($a, $b) => $b['valor'] <=> $a['valor']);
     return ['assinaturas' => $ass, 'mensal' => round(array_sum(array_column($ass, 'valor')), 2), 'aumentos' => $aum,
@@ -619,13 +635,14 @@ function central_radar(array $porMes, string $mes, array $regras, array $itens, 
 }
 
 /** Os avisos do radar que ainda não foram dados. A 1ª vez só guarda o que já existe (senão todas as assinaturas chegariam como "novas").
+ *  "Assinatura nova" só a que começou agora ('nova'): a antiga que o radar vê pela 1ª vez (extrato enviado depois) é guardada calada.
  *  -> [mensagens, estado novo]. Sem efeitos. */
 function central_radar_avisos(array $r, array $estado, string $mes, callable $brl): array {
     $msgs = [];
     $base = empty($estado['base']);
     $estado += ['vistas' => [], 'avisados' => []];
     foreach ($r['assinaturas'] as $a) {
-        if (!isset($estado['vistas'][$a['chave']]) && !$base) $msgs[] = "🆕 Assinatura nova: {$a['nome']} · " . $brl($a['valor']) . ' por mês (' . $brl($a['anual']) . " por ano) · {$a['centro']}";
+        if (!isset($estado['vistas'][$a['chave']]) && !$base && ($a['nova'] ?? true)) $msgs[] = "🆕 Assinatura nova: {$a['nome']} · " . $brl($a['valor']) . ' por mês (' . $brl($a['anual']) . " por ano) · {$a['centro']}";
         $estado['vistas'][$a['chave']] = $mes;
     }
     foreach ($r['aumentos'] as $a) {
