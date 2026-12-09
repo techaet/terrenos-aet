@@ -10,7 +10,7 @@ session_name('central_aet');
 session_set_cookie_params(['lifetime' => 30 * 86400, 'path' => '/custos/', 'secure' => true, 'httponly' => true, 'samesite' => 'Lax']);
 ini_set('session.gc_maxlifetime', (string) (30 * 86400));
 // Porta da pousada (09/12/2026): GET ?api=pousada&mes=AAAA-MM com X-Central-Key = a chave com que a central lê o painel dela (config
-// pousada_chave). Devolve o que a central tira e o que soma no custo da Pousada, para a aba Custos do painel dela. Sem sessão, só leitura.
+// pousada_chave). Devolve o custo da Pousada do mês (total, imposto pago, linhas), para a aba Custos e o Resultado do painel dela. Sem sessão, só leitura.
 $api = ($_GET['api'] ?? '') === 'pousada';
 if (!$api) session_start();
 $_SESSION['csrf'] ??= bin2hex(random_bytes(16));
@@ -424,7 +424,6 @@ if ($op === 'meta_desligar') { central_gravar('config', array_diff_key($cfg, ['m
 if ($op === 'tg_desligar') { central_gravar('config', array_diff_key($cfg, ['tg_token' => 1, 'tg_bot' => 1, 'tg_chat' => 1])); $voltar("mes=$mes&aba=ajustes&ok=tg_off"); }
 
 [$p, $aviso] = central_buscar($mes, isset($_GET['atualizar']));
-$pousadaPainel = (array) ($p['pousada'] ?? []);  // como o painel dela mandou, antes de a central mexer
 if (isset($_GET['atualizar'])) central_radar_avisar($mes);
 $extras = central_extras($mes);
 $faturas = central_ler('faturas');
@@ -437,80 +436,48 @@ $lancMes = array_column($extras, null, 'id');
 $transf = array_filter(central_transferencias([...(array) ($p['banco']['saidas'] ?? []), ...$doExtrato], $p['banco']['entradas']),
     fn($id) => isset($lancMes[$id]) ? !isset($itens[$id]) || isset($lancMes[$id]['ia']) || isset($lancMes[$id]['confira']) : !isset($itens[$id]) && !isset($rcDados['itens'][$id]), ARRAY_FILTER_USE_KEY);
 // cobrança da Meta no cartão, ou Pix do Inter ao "Facebook Serviços Online" (crédito da conta pré-paga) = o negócio dono da conta de anúncio
-// (a da Pousada já está no painel dela). A Meta é quem diz de quem é a conta, então vale mais que uma escolha (Leonardo, 08/12/2026)
+// A Meta é quem diz de quem é a conta, então vale mais que uma escolha (Leonardo, 08/12/2026)
 [$metaEv, $metaErro] = central_meta_eventos($mes);
 $metaCasadas = central_meta_casar([...$extras, ...(array) ($p['banco']['saidas'] ?? [])], $metaEv, $mes);
 foreach ($metaCasadas as $id => $centro) { if ($centro === 'pousada') $p['contados'][] = $id; else $transf[$id] ??= $centro; }
-// o resto da Meta pode ser o WhatsApp da pousada, em dólar: o recibo dele já está no painel (do mês da compra, o anterior ou este)
+// o resto da Meta pode ser o WhatsApp da pousada, em dólar: o recibo dele (aba Custos variáveis dela, deste mês e do anterior) diz que a cobrança é dela
 $semConta = array_filter($extras, fn($l) => !isset($metaCasadas[(string) $l['id']]) && central_meta_anuncio(central_nome($l)));
 if ($semConta) {
     $recibos = [];
-    foreach ([central_mes_soma($mes, -1), $mes] as $m) {
-        $dm = $m === $mes ? $p : ((central_ler("cache/$m")['dados'] ?? null) ?: central_buscar($m)[0]);
-        foreach ((array) ($dm['pousada'] ?? []) as $i)
-            if (str_contains(central_norm((string) $i['nome']), 'whatsapp') && preg_match('~(\d{2}/\d{2})~', (string) ($i['detalhe'] ?? ''), $x))
-                $recibos[] = ['dia' => central_data_ordem($x[1], $m), 'valor' => (float) $i['valor']];
-    }
+    foreach ((array) ($p['recibos'] ?? []) as $r)
+        if (str_contains(central_norm(($r['nome'] ?? '') . ' ' . ($r['fixo'] ?? '')), 'whatsapp')) $recibos[] = ['dia' => (string) $r['dia'], 'valor' => (float) $r['valor']];
     foreach (central_whats_casar($semConta, $recibos, $mes) as $id) $p['contados'][] = $id;
 }
-// cobrança do cartão que o painel da pousada já conta "fora da pousada" (Claude, Apple pagos): não soma de novo
-$pagosFora = [];
-foreach ([central_mes_soma($mes, -2), central_mes_soma($mes, -1), $mes] as $m)
-    foreach ((array) ((($m === $mes ? $p : (central_ler("cache/$m")['dados'] ?? []))['fora']) ?? []) as $i)
-        if (preg_match('~pago (\d{2}/\d{2})~', (string) ($i['detalhe'] ?? ''), $x)) $pagosFora[] = ['dia' => central_data_ordem($x[1], $m), 'valor' => (float) $i['valor'], 'nome' => (string) $i['nome']];
-$p['contados_fora'] = central_fora_casar($extras, $pagosFora, $mes);
-// o que o painel da pousada já conta e veio de novo pelo cartão ou pela conta pessoal não soma duas vezes (conferência de 09/12/2026):
-// conta paga que ele já tem (OpenAI, Zen pelo nome; gás pelo valor igual, quando a linha já é da Pousada) e cobrança da Meta da Pousada
-// (o painel conta os anúncios e o WhatsApp pela própria Meta). Os Pix do Inter que ele conta gastam primeiro o pagamento deles.
-$pagosPousada = [];
-foreach ([central_mes_soma($mes, -2), central_mes_soma($mes, -1), $mes] as $m)
-    foreach ((array) ((($m === $mes ? $p : (central_ler("cache/$m")['dados'] ?? []))['pousada']) ?? []) as $i)
-        if (preg_match('~(?:pago|vence) (\d{2}/\d{2})~', (string) ($i['detalhe'] ?? ''), $x)) $pagosPousada[] = ['dia' => central_data_ordem($x[1], $m), 'valor' => (float) $i['valor'], 'nome' => (string) $i['nome']];
-$jaConta = array_flip(array_map('strval', [...(array) ($p['contados'] ?? []), ...$p['contados_fora']]));
-$doInter = array_values(array_filter((array) ($p['banco']['saidas'] ?? []), fn($s) => isset($jaConta[(string) $s['id']])));
-$daPousada = array_filter($extras, fn($l) => !isset($jaConta[(string) $l['id']]) && (($transf + $itens + $pagFatura)[(string) $l['id']] ?? central_regra($regras, central_nome($l))) === 'pousada');
-$semNome = array_fill_keys(array_map('strval', [...array_column($doInter, 'id'), ...array_column($daPousada, 'id')]), true);
-$candidatas = array_values(array_filter($extras, fn($l) => !isset($jaConta[(string) $l['id']])));
-$p['contados'] = [...(array) ($p['contados'] ?? []), ...array_diff(central_fora_casar([...$doInter, ...$candidatas], $pagosPousada, $mes, $semNome), array_column($doInter, 'id')),
-    ...array_column(array_filter($daPousada, fn($l) => central_meta_anuncio(central_nome($l))), 'id')];
 // o IOF vai para o mesmo negócio da compra que o gerou, e a linha diz de qual compra ele é
 $contadosId = array_flip(array_map('strval', (array) ($p['contados'] ?? [])));
 $porId = array_column($extras, null, 'id');
 foreach (central_iof_casar($extras, $mes) as $iof => $compra) {
     $c = $porId[$compra];
-    $dest = isset($contadosId[$compra]) ? 'pousada' : (in_array($compra, $p['contados_fora'], true) ? 'tecnologia' : ($transf[$compra] ?? (isset($itens[$compra]) ? (isset($c['confira']) ? '' : $itens[$compra]) : ($pagFatura[$compra] ?? central_regra($regras, central_nome($c))))));
+    $dest = isset($contadosId[$compra]) ? 'pousada' : ($transf[$compra] ?? (isset($itens[$compra]) ? (isset($c['confira']) ? '' : $itens[$compra]) : ($pagFatura[$compra] ?? central_regra($regras, central_nome($c)))));
     if ($dest !== '') $transf[$iof] = $dest;  // compra em dúvida: o IOF espera por ela
     foreach ($extras as $k => $l) if ((string) $l['id'] === $iof) $extras[$k]['iof_de'] = 'IOF de ' . central_nome($c) . ' (' . substr((string) $c['data'], 0, 5) . ', ' . $brl((float) $c['valor']) . ')';
 }
-// imposto: o Darf pago de verdade, dividido pela receita, fica no lugar dos 15% que o painel da pousada estima (Leonardo, 08/12/2026)
+// imposto: o Darf pago de verdade, dividido pela receita (Leonardo, 08/12/2026)
 $p['imposto_partes'] = central_imposto_partes($mes);
-$p['pousada'] = array_values(array_filter((array) ($p['pousada'] ?? []), fn($i) => ($i['nome'] ?? '') !== 'Imposto'));
-$foraPrevisto = (array) ($p['fora'] ?? []);
-$p['fora'] = central_fora_sem_cartao($foraPrevisto, central_ler('lancamentos'), $mes);
-// o mesmo para o previsto da própria pousada (OpenAI): a cobrança de verdade do cartão, já posta em Pousada ou Tecnologia, fica no lugar
-$pousadaPrevisto = (array) $p['pousada'];
-$p['pousada'] = central_fora_sem_cartao($pousadaPrevisto, array_filter(central_ler('lancamentos'), fn($l) => in_array($itens[(string) $l['id']] ?? central_regra($regras, central_nome($l)), ['pousada', 'tecnologia'], true)), $mes);
 $t = central_montar($p, $regras, $transf + $itens + $pagFatura, $extras);
-if ($api) {  // tirados = o que a central tira do painel dela (imposto estimado, previsto que o cartão trouxe); extras = o que ela soma (cartão, conta pessoal, Darf, contador)
-    $fica = array_map('serialize', $p['pousada']);
-    $ex = central_montar(['pousada' => []] + $p, $regras, $transf + $itens + $pagFatura, $extras)['centros']['pousada']['linhas'];
+$falta = central_faltam_faturas($faturas, $mes, central_ler('lancamentos'));
+if ($api) {  // o custo da Pousada, linha a linha, para a aba Custos e o Resultado do painel dela: lá nada se soma, só se mostra
+    $ln = array_map(fn($l) => $l + ['imposto' => str_contains((string) $l['detalhe'], central_rotulo(IMPOSTO))], $t['centros']['pousada']['linhas']);
     header('Content-Type: application/json; charset=utf-8');
     exit(json_encode(['ok' => true, 'mes' => $mes, 'aviso' => $aviso, 'total' => $t['centros']['pousada']['total'],
-        'tirados' => array_values(array_filter($pousadaPainel, fn($i) => !in_array(serialize($i), $fica, true))),
-        'imposto' => round(array_sum(array_column(array_filter($ex, fn($l) => str_contains((string) $l['detalhe'], central_rotulo(IMPOSTO))), 'valor')), 2),  // a parte dela do Darf pago, já dentro dos extras
-        'extras' => $ex], JSON_UNESCAPED_UNICODE));
+        'imposto' => round(array_sum(array_column(array_filter($ln, fn($l) => $l['imposto']), 'valor')), 2),  // a parte dela do Darf pago, já dentro do total
+        'falta' => $mes === date('Y-m') ? [] : $falta, 'linhas' => $ln], JSON_UNESCAPED_UNICODE));
 }
 [$vet, $vetErro] = central_receita_vet($mes);
 $rc = central_receitas($p, ['itens' => $rcDados['itens'] + $transf] + $rcDados, $vet);
 $qp = central_quem_se_paga($t, $rc['receitas']);
 $radarNao = central_ler('radar_nao');
 $radar = central_radar(central_radar_dados($mes), $mes, $regras, $itens, $radarNao);
-$radar['assinaturas'] = central_radar_painel($radar['assinaturas'], ['fora' => $foraPrevisto, 'pousada' => $pousadaPrevisto] + $p, $radarNao);
 $radar['mensal'] = round(array_sum(array_column($radar['assinaturas'], 'valor')), 2);
 // o resumo do mês fica guardado para a tela Início comparar com os outros meses
 // shortcut: só os meses já abertos têm resumo; se a comparação precisar de mês nunca aberto, calcular no cron.php
 $resumos = central_ler('resumos');
-$resumoMes = central_resumo($t, $qp, $rc['receitas']) + ['falta' => central_faltam_faturas($faturas, $mes)];
+$resumoMes = central_resumo($t, $qp, $rc['receitas']) + ['falta' => $falta];
 if (($resumos[$mes] ?? null) != $resumoMes) { $resumos[$mes] = $resumoMes; central_gravar('resumos', $resumos); }
 $csrf = '<input type="hidden" name="csrf" value="' . $_SESSION['csrf'] . '"><input type="hidden" name="mes" value="' . $mes . '">';
 $cores = ['pousada' => '#2f7f7a', 'tecnologia' => '#5b5fc7', 'casa' => '#c0713a', 'veterinaria' => '#3c8d4f', 'altavista' => '#b5953b', 'galeria' => '#8a4f7d', 'terrenos' => '#6b7d3a', 'aet' => '#3f5f8a'];
@@ -551,7 +518,7 @@ $linha = function (array $l) use ($h, $brl, $corDe, $recRotulo, $marca, $aba) {
     $ent = $l['tipo'] === 'entrada';
     $d = $l['destino'];
     $rot = $d === '' ? '' : ($ent ? $recRotulo($d) : central_rotulo($d));
-    $cat = $l['por'] === 'painel' ? '<span class="cat dica">' . ($d === 'tecnologia' ? 'Tecnologia (o painel da pousada conta)' : 'Pousada (o painel dela conta)') . '</span>'
+    $cat = $l['por'] === 'painel' ? '<span class="cat dica">' . 'Pousada (o painel dela reconhece)' . '</span>'
         : '<button type="button" class="pill cat' . ($d === '' ? ' vaz' : '') . '" aria-label="Categoria de ' . $h($l['descricao']) . ': ' . $h($rot ?: 'escolher') . '">'
             . ($d === '' ? 'Escolher categoria' : '<i class="dot" style="background:' . $corDe($d) . '"></i>' . $h($rot)) . '</button>';
     return '<div class="lin' . ($ent ? ' ent' : '') . ($l['conferir'] ? ' conf' : '') . '" id="l-' . $h($l['id']) . '" data-id="' . $h($l['id']) . '" data-tipo="' . $l['tipo'] . '" data-k="' . $h(central_norm($l['descricao']))
@@ -653,12 +620,6 @@ if ($aba === 'lancamentos') {
     foreach (['tudo' => 'Tudo', 'saidas' => 'Saídas', 'entradas' => 'Entradas'] as $k => $n) echo '<a class="aba' . ($f['ver'] === $k ? ' on' : '') . '" href="' . $url(['ver' => $k]) . '">' . $n . '</a>';
     foreach (array_diff_key($f, ['q' => 1]) as $k => $v) echo '<input type="hidden" name="' . $k . '" value="' . $h($v) . '">';
     echo '<input type="search" name="q" value="' . $h($f['q'] ?? '') . '" placeholder="Procurar" aria-label="Procurar nos lançamentos"></form>';
-    $painel = ($f['neg'] ?? '') === 'pousada' ? (array) ($p['pousada'] ?? []) : (($f['neg'] ?? '') === 'tecnologia' ? (array) ($p['fora'] ?? []) : []);
-    if ($painel) {
-        echo '<details class="painel"><summary>Do painel da pousada · ' . count($painel) . ' (' . $brl(array_sum(array_column($painel, 'valor'))) . ')</summary>';
-        foreach ($painel as $i) echo '<div class="l"><span>' . $h($i['nome']) . '<small>' . $h($i['detalhe'] ?? '') . '</small></span><b>' . $brl((float) $i['valor']) . '</b></div>';
-        echo '<p class="dica">Estes vêm da aba Custos do painel da pousada: mude lá.</p></details>';
-    }
     echo '<p class="dica" style="margin:4px 0">' . count($ver) . ' de ' . count($livro) . ' lançamentos</p>';
     // por dia, 30 por vez
     $somaDia = [];
@@ -936,7 +897,7 @@ echo '</details>';
 echo '<details class="card" id="meta"' . (in_array($ok, ['meta', 'meta_contas', 'meta_off'], true) || str_contains($msg, 'Meta') || str_contains($msg, 'chave') || $metaErro !== '' ? ' open' : '') . '><summary><b>Anúncios da Meta</b> · '
     . (!empty($cfg['meta_token']) ? count((array) ($cfg['meta_contas'] ?? [])) . ' conta(s) ligada(s)' : 'desligados') . '</summary>';
 if (empty($cfg['meta_token'])) echo '<form method="post" class="form">' . $csrf . '<input type="hidden" name="op" value="meta_token">'
-    . '<p class="dica">Cada cobrança "FACEBK *…" do cartão é de uma conta de anúncio. Com uma chave de leitura da Meta, a central acha a conta pelo valor e pela data e põe no negócio dono dela. A da Pousada fica "já no painel", porque o painel dela já conta os anúncios.</p>'
+    . '<p class="dica">Cada cobrança "FACEBK *…" do cartão é de uma conta de anúncio. Com uma chave de leitura da Meta, a central acha a conta pelo valor e pela data e põe no negócio dono dela. </p>'
     . '<ol class="dica"><li>Em cada empresa (Vet, Alta Vista, Galeria, Campeche), no Gerenciador de Negócios: Contas de anúncio → a conta → <b>Atribuir parceiro</b> → ID da empresa da AET Solidez → permissão de ver desempenho.</li>'
     . '<li>Na AET Solidez: Usuários do sistema → adicionar → <b>Atribuir ativos</b>: as contas de anúncio, ver desempenho.</li><li><b>Gerar token</b>: permissão <b>ads_read</b>, validade "Nunca". Cole aqui.</li></ol>'
     . '<label>Chave (token) da Meta<input name="token" type="password" required autocomplete="off"></label><button>Gravar</button></form>';

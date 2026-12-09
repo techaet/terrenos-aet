@@ -54,55 +54,49 @@ function central_destino_ok(string $d): bool {
     return str_starts_with($d, 'casa:') && isset(central_casa()[substr($d, 5)]);
 }
 
-/** Junta o que a pousada mandou (central_api.php) com as decisões do dono. Decisão de um lançamento ($itens[id]) vale mais que a regra do
- *  fornecedor ($regras[nome normalizado]). Pousada = a conta do painel dela; uma saída do banco que ela já conta, ou que o dono diz ser
- *  dela, não soma de novo (o painel da pousada é quem conta). Do cartão ou do dinheiro marcado Pousada soma nela (o painel não vê). "Fora da pousada" do painel dela entra em Tecnologia.
+/** Soma as linhas de dinheiro do mês por centro (Leonardo, 09/12/2026: a central é a única que soma; custo é dinheiro que saiu).
+ *  $p = o que a pousada mandou (central_api.php): as saídas do Inter e o que ela sabe para classificar ('contados' = ids que são dela,
+ *  'conhecidos' = nomes). $extras = cartões (no mês da compra), extratos e dinheiro, no formato das saídas do banco. Decisão de um
+ *  lançamento ($itens[id]) vale mais que a regra do fornecedor ($regras[nome normalizado]); 'contados' vale mais que as duas.
  *  -> ['centros' => [c => ['total', 'linhas' => [[nome, valor, detalhe]]]], 'casa' => [parte => total], 'sem_dono' => [saídas],
- *      'na_pousada' => [qtd, valor], 'ignorado' => [qtd, valor], 'total']. $extras = as linhas das faturas do cartão e os gastos em
- *  dinheiro do mês (mesmo formato das saídas do banco). Sem efeitos. */
+ *      'ignorado' => [qtd, valor], 'estorno', 'lucros', 'total']. Sem efeitos. */
 function central_montar(array $p, array $regras, array $itens, array $extras = []): array {
     $c = array_map(fn() => ['total' => 0.0, 'linhas' => []], CENTROS);
     $soma = function (string $centro, string $nome, float $valor, string $detalhe) use (&$c) {
         $c[$centro]['linhas'][] = ['nome' => $nome, 'valor' => round($valor, 2), 'detalhe' => $detalhe];
         $c[$centro]['total'] = round($c[$centro]['total'] + $valor, 2);
     };
-    foreach ((array) ($p['pousada'] ?? []) as $i) $soma('pousada', (string) $i['nome'], (float) $i['valor'], (string) ($i['detalhe'] ?? ''));
-    foreach ((array) ($p['fora'] ?? []) as $i) $soma('tecnologia', (string) $i['nome'], (float) $i['valor'], trim('painel da pousada · ' . ($i['detalhe'] ?? ''), ' ·'));
     $casa = array_fill_keys(array_keys(central_casa()), 0.0);
     $sem = [];
-    $naPousada = $ign = $est = $luc = $pousadaExtra = [0, 0.0];
+    $ign = $est = $luc = [0, 0.0];
     $contados = array_flip(array_map('strval', (array) ($p['contados'] ?? [])));
-    $contadosFora = array_flip(array_map('strval', (array) ($p['contados_fora'] ?? [])));
     foreach ([...(array) ($p['banco']['saidas'] ?? []), ...$extras] as $s) {
         $v = (float) $s['valor'];
-        if (isset($contadosFora[(string) $s['id']])) { $naPousada = [$naPousada[0] + 1, round($naPousada[1] + $v, 2)]; continue; }  // Tecnologia: o painel dela já conta
         $d = isset($contados[(string) $s['id']]) ? 'pousada' : ($itens[(string) $s['id']] ?? central_regra($regras, central_nome($s)));
         if ($d === '' && empty($s['extra'])) $d = central_conhecido((array) ($p['conhecidos'] ?? []), central_nome($s));
         if ($d === '' || !central_destino_ok($d)) { $sem[] = $s; continue; }
-        if (str_contains($d, '+') || $d === IMPOSTO) {  // dividido (em partes iguais, ou o imposto pela receita); a parte da pousada não está no painel dela
+        $nota = implode(' · ', array_filter([(string) ($s['nota'] ?? ''), (string) ($s['iof_de'] ?? '')]));
+        if (str_contains($d, '+') || $d === IMPOSTO) {  // dividido (em partes iguais, ou o imposto pela receita)
             $fr = $d === IMPOSTO ? ((array) ($p['imposto_partes'] ?? []) ?: ['pousada' => 0.5, 'galeria' => 0.5]) : array_fill_keys(explode('+', $d), 1 / count(explode('+', $d)));
             $q = array_keys($fr); $feito = 0.0;
             foreach ($q as $i => $x) {
                 $parte = $i === count($q) - 1 ? round($v - $feito, 2) : round($v * $fr[$x], 2);
                 $feito += $parte;
-                if ($x === 'pousada') $pousadaExtra = [$pousadaExtra[0] + 1, round($pousadaExtra[1] + $parte, 2)];
                 $soma($x, central_nome($s), $parte, implode(' · ', array_filter([$s['data'] ?? '', central_rotulo($d), $d === IMPOSTO ? round($fr[$x] * 100) . '% de R$ ' . number_format($v, 2, ',', '.') : ''])));
             }
             continue;
         }
-        if ($d === 'pousada' && (empty($s['extra']) || isset($contados[(string) $s['id']]))) { $naPousada = [$naPousada[0] + 1, round($naPousada[1] + $v, 2)]; continue; }  // do Inter: o painel dela já conta
         if ($d === NAO_E_CUSTO) { $ign = [$ign[0] + 1, round($ign[1] + $v, 2)]; continue; }
         if ($d === ESTORNO) { $est = [$est[0] + 1, round($est[1] + $v, 2)]; continue; }
         if ($d === LUCROS) { $luc = [$luc[0] + 1, round($luc[1] + $v, 2)]; continue; }
-        if ($d === 'pousada') $pousadaExtra = [$pousadaExtra[0] + 1, round($pousadaExtra[1] + $v, 2)];
         $parte = str_starts_with($d, 'casa:') ? substr($d, 5) : '';
         if ($parte !== '') $casa[$parte] = round(($casa[$parte] ?? 0) + $v, 2);
         $falta = preg_match('~^(\d+)/(\d+)$~', (string) ($s['parcela'] ?? ''), $pm) && $pm[2] > $pm[1] ? 'faltam ' . ($pm[2] - $pm[1]) : '';
-        $soma($parte !== '' ? 'casa' : $d, central_nome($s), $v, implode(' · ', array_filter([$s['data'] ?? '', !empty($s['extra']) ? $s['historico'] : '', $parte !== '' ? (central_casa()[$parte] ?? $parte) : '',
-            $falta, ($s['ia'] ?? '') === $d ? 'IA' : '', isset($s['confira']) ? 'a conferir' : ''])));
+        $soma($parte !== '' ? 'casa' : $d, central_nome($s), $v, implode(' · ', array_filter([$s['data'] ?? '', !empty($s['extra']) ? $s['historico'] : 'Inter', $parte !== '' ? (central_casa()[$parte] ?? $parte) : '',
+            $falta, $nota, ($s['ia'] ?? '') === $d ? 'IA' : '', isset($s['confira']) ? 'a conferir' : ''])));
     }
     foreach ($c as &$x) usort($x['linhas'], fn($a, $b) => $b['valor'] <=> $a['valor']);
-    return ['centros' => $c, 'casa' => array_filter($casa), 'sem_dono' => $sem, 'na_pousada' => $naPousada, 'pousada_extra' => $pousadaExtra, 'ignorado' => $ign, 'estorno' => $est, 'lucros' => $luc,
+    return ['centros' => $c, 'casa' => array_filter($casa), 'sem_dono' => $sem, 'ignorado' => $ign, 'estorno' => $est, 'lucros' => $luc,
         'total' => round(array_sum(array_column($c, 'total')), 2)];
 }
 
@@ -152,19 +146,17 @@ function central_data_ordem(string $data, string $mes): string {
 
 /** Todos os movimentos do mês numa lista só (o "livro"): saídas do Inter, das faturas, dos extratos e do dinheiro, e entradas do Inter e dos
  *  extratos, cada um com a conta, o destino e quem decidiu. Decide na mesma ordem de central_montar e central_receitas (os totais batem):
- *  saída = pousada contada no painel > transferência achada ($transf) > sua escolha ou a da IA ($itens) > pagamento de fatura ($pagFatura) >
+ *  saída = a pousada disse que é dela ('contados') > transferência achada ($transf) > sua escolha ou a da IA ($itens) > pagamento de fatura ($pagFatura) >
  *  regra. Entrada = sua escolha ($rc['itens'], com $transf) > regra; entrada do Inter sem destino = Pix de hóspede, já no painel da pousada.
  *  -> [['id','tipo' => saida|entrada,'data','ordem','conta','descricao','detalhe','valor' (saída negativa),'destino','por' => painel|auto|voce|ia|duvida|regra|'','conferir']]
  *  do mais novo para o mais velho. Sem efeitos. */
 function central_livro(array $p, string $mes, array $regras, array $itens, array $transf, array $pagFatura, array $extras, array $rc): array {
     $out = [];
     $contados = array_flip(array_map('strval', (array) ($p['contados'] ?? [])));
-    $contadosFora = array_flip(array_map('strval', (array) ($p['contados_fora'] ?? [])));
     foreach ([...(array) ($p['banco']['saidas'] ?? []), ...$extras] as $s) {
         $id = (string) $s['id'];
         [$d, $por] = match (true) {
             isset($contados[$id]) => ['pousada', 'painel'],
-            isset($contadosFora[$id]) => ['tecnologia', 'painel'],
             isset($transf[$id]) => [$transf[$id], 'auto'],
             isset($itens[$id]) => [(string) $itens[$id], isset($s['confira']) ? 'duvida' : (($s['ia'] ?? '') === $itens[$id] ? 'ia' : 'voce')],
             isset($pagFatura[$id]) => [$pagFatura[$id], 'auto'],
@@ -174,7 +166,7 @@ function central_livro(array $p, string $mes, array $regras, array $itens, array
         $falta = preg_match('~^(\d+)/(\d+)$~', (string) ($s['parcela'] ?? ''), $pm) && $pm[2] > $pm[1] ? 'parcela ' . $pm[1] . '/' . $pm[2] : '';
         $out[] = ['id' => $id, 'tipo' => 'saida', 'data' => (string) ($s['data'] ?? ''), 'ordem' => central_data_ordem((string) ($s['data'] ?? ''), $mes),
             'conta' => !empty($s['extra']) ? (string) $s['historico'] : 'Inter PJ', 'descricao' => central_nome($s),
-            'detalhe' => implode(' · ', array_filter([empty($s['extra']) ? (string) ($s['historico'] ?? '') : '', $falta, (string) ($s['iof_de'] ?? '')])),
+            'detalhe' => implode(' · ', array_filter([empty($s['extra']) ? (string) ($s['historico'] ?? '') : '', $falta, (string) ($s['nota'] ?? ''), (string) ($s['iof_de'] ?? '')])),
             'valor' => -round((float) $s['valor'], 2), 'destino' => $d, 'por' => $por, 'conferir' => $d === '' || $por === 'duvida'];
     }
     foreach ((array) ($p['banco']['entradas'] ?? []) as $e) {
@@ -626,30 +618,6 @@ function central_radar(array $porMes, string $mes, array $regras, array $itens, 
         'repetidas' => array_values(array_filter($rep, fn($r) => $r['vezes'] > 1 && in_array($r['chave'], array_column($ass, 'chave'), true)))];
 }
 
-/** Junta às assinaturas achadas no cartão e no banco as contas fixas que a pousada manda ($p['pousada'] tipo fixo, e $p['fora']), somadas por
- *  nome; a que já apareceu pelo cartão (mesma primeira palavra e valor até 2% diferente) não repete. -> a lista, da maior para a menor. Sem efeitos. */
-function central_radar_painel(array $ass, array $p, array $nao): array {
-    $soma = [];
-    $vezes = array_count_values(array_map(fn($i) => central_norm((string) $i['nome']), [...(array) ($p['pousada'] ?? []), ...(array) ($p['fora'] ?? [])]));
-    foreach ([[(array) ($p['pousada'] ?? []), 'pousada'], [(array) ($p['fora'] ?? []), 'tecnologia']] as [$lista, $centro])
-        foreach ($lista as $i) {
-            if ($centro === 'pousada' && ($i['tipo'] ?? '') !== 'fixo') continue;
-            $k = central_norm((string) $i['nome']);
-            if ($k === '' || isset($nao[$k])) continue;
-            // anual (IPTU, seguro, domínio, VPS de 12 meses) não é assinatura do mês; pago mais de uma vez no mês = cobra pelo uso (WhatsApp, API)
-            if (str_contains((string) ($i['detalhe'] ?? ''), 'anual') || ($vezes[$k] ?? 0) > 1) continue;
-            $soma[$k] = ['chave' => $k, 'nome' => (string) $i['nome'], 'valor' => round(($soma[$k]['valor'] ?? 0) + (float) $i['valor'], 2), 'centro' => central_rotulo($centro), 'painel' => true,
-                'estado' => str_contains((string) ($i['detalhe'] ?? ''), 'previsto') ? 'falta' : 'pago'];
-        }
-    foreach ($soma as $k => $a) {
-        $w = explode(' ', $k)[0];
-        foreach ($ass as $b) if (explode(' ', $b['chave'])[0] === $w && abs($b['valor'] - $a['valor']) <= $a['valor'] * 0.02) continue 2;
-        $ass[] = $a + ['anual' => round($a['valor'] * 12, 2)];
-    }
-    usort($ass, fn($a, $b) => $b['valor'] <=> $a['valor']);
-    return $ass;
-}
-
 /** Os avisos do radar que ainda não foram dados. A 1ª vez só guarda o que já existe (senão todas as assinaturas chegariam como "novas").
  *  -> [mensagens, estado novo]. Sem efeitos. */
 function central_radar_avisos(array $r, array $estado, string $mes, callable $brl): array {
@@ -752,13 +720,12 @@ function central_inicio(array $a, array $ant, string $vista): array {
     return ['entrou' => $entrou, 'saiu' => $saiu, 'resultado' => round($entrou - $saiu, 2), 'custos' => $custos, 'subiu' => array_slice($subiu, 0, 2, true)];
 }
 
-/** Cartões que têm fatura em outro mês e nenhuma em $mes: o mês está incompleto. $faturas = faturas.json. Sem efeitos. */
-function central_faltam_faturas(array $faturas, string $mes): array {
+/** Cartões cujas compras de $mes ainda podem não ter chegado: o cartão tem fatura enviada ($faturas = faturas.json) e nenhuma compra dele
+ *  ($lanc = lancamentos.json) depois de $mes. O cartão conta no dia da compra, e os últimos dias do mês só vêm na fatura seguinte. Sem efeitos. */
+function central_faltam_faturas(array $faturas, string $mes, array $lanc): array {
     $tem = [];
-    foreach ($faturas as $f) if (($f['tipo'] ?? '') !== 'extrato') {
-        $c = (string) ($f['cartao'] ?? '');
-        $tem[$c] = ($tem[$c] ?? false) || in_array($mes, (array) ($f['meses'] ?? [$f['mes'] ?? '']), true);
-    }
+    foreach ($faturas as $f) if (($f['tipo'] ?? '') !== 'extrato') $tem[(string) ($f['cartao'] ?? '')] = false;
+    foreach ($lanc as $l) if (isset($tem[$c = (string) preg_replace('~^Cartão ~u', '', (string) ($l['historico'] ?? ''))]) && central_mes_custo($l) > $mes) $tem[$c] = true;
     return array_keys(array_filter($tem, fn($x) => !$x));
 }
 
@@ -796,53 +763,6 @@ function central_entradas(string $mes): array {
     return array_values(array_filter(central_ler('entradas'), fn($l) => ($l['mes'] ?? '') === $mes));
 }
 
-/** As cobranças do cartão que o painel da pousada já conta como pagas "fora da pousada" ($pagos = [['dia' => 'AAAAMMDD', 'valor', 'nome']]):
- *  a primeira palavra do item no nome da cobrança, até 3 dias de distância e o cartão entre 2% abaixo e 12% acima (dólar com spread; o IOF vem
- *  em linha própria). Cada pagamento vale uma vez. $semNome = [id => true]: linha que casa só pelo valor igual (até 2 centavos), sem o nome
- *  (o painel chama de "Gas" o Pix a uma pessoa). -> [ids]. Sem efeitos. */
-function central_fora_casar(array $linhas, array $pagos, string $mes, array $semNome = []): array {
-    $dia = fn(string $ymd) => intdiv(mktime(12, 0, 0, (int) substr($ymd, 4, 2), (int) substr($ymd, 6, 2), (int) substr($ymd, 0, 4)), 86400);
-    $out = []; $usado = [];
-    foreach ($linhas as $l) {
-        $n = central_norm(central_nome($l));
-        $quando = central_data_ordem((string) ($l['data'] ?? ''), (string) ($l['mes'] ?? $mes));
-        if ($quando === '00000000' || str_starts_with($n, 'iof')) continue;
-        $melhor = null; $nota = 99.0;
-        foreach ($pagos as $i => $r) {
-            $w = explode(' ', central_norm((string) $r['nome']))[0];
-            $x = (float) $r['valor'] > 0 ? (float) $l['valor'] / (float) $r['valor'] : 0;
-            $d = abs($dia((string) $r['dia']) - $dia($quando));
-            $nome = $w !== '' && str_contains(" $n ", " $w ") && $x >= 0.98 && $x <= 1.12;
-            $igual = isset($semNome[(string) $l['id']]) && abs((float) $l['valor'] - (float) $r['valor']) <= 0.02;
-            if (isset($usado[$i]) || $d > 3 || !$nome && !$igual) continue;
-            if (abs($x - 1) + $d / 100 < $nota) [$nota, $melhor] = [abs($x - 1) + $d / 100, $i];
-        }
-        if ($melhor === null) continue;
-        $usado[$melhor] = true;
-        $out[] = (string) $l['id'];
-    }
-    return $out;
-}
-
-/** Os custos "fora da pousada" previstos pelo painel dela, sem os que o cartão já trouxe (Leonardo, 08/12/2026: a cobrança de verdade substitui
- *  a prevista). Bate quando a primeira palavra do item ("Claude", "Hostinger", "Apple") é uma palavra do nome da cobrança ("ANTHROPIC* CLAUDE
- *  SUB"). Mensal: compra do mesmo mês; anual (÷ 12): compra nos últimos 12 meses (a data da compra, não o mês da fatura). $lanc = todos os
- *  lançamentos. Sem efeitos. */
-function central_fora_sem_cartao(array $fora, array $lanc, string $mes): array {
-    return array_values(array_filter($fora, function ($i) use ($lanc, $mes) {
-        $det = central_norm((string) ($i['detalhe'] ?? ''));
-        if (!str_contains($det, 'previsto')) return true;
-        $w = explode(' ', central_norm((string) $i['nome']))[0];
-        $de = str_contains($det, 'anual') ? central_mes_soma($mes, -11) : $mes;
-        foreach ($lanc as $l) {
-            $n = central_norm(central_nome($l));
-            $quando = substr(central_data_ordem((string) ($l['data'] ?? ''), (string) ($l['mes'] ?? $mes)), 0, 4) . '-' . substr(central_data_ordem((string) ($l['data'] ?? ''), (string) ($l['mes'] ?? $mes)), 4, 2);
-            if ($quando >= $de && $quando <= $mes && !str_starts_with($n, 'iof') && str_contains(" $n ", " $w ")) return false;
-        }
-        return true;
-    }));
-}
-
 /** Lançamentos das faturas, dos extratos e do dinheiro de um mês, no formato das saídas do banco. */
 /** Quanto do imposto da holding é de cada negócio: a receita da Pousada (painel) e da Galeria (entradas do Inter) nos 3 meses antes de $mes,
  *  porque o Darf pago num mês é do mês ou do trimestre anterior. Sem receita nenhuma = metade cada. -> ['pousada' => fração, 'galeria' => fração]. */
@@ -866,7 +786,19 @@ function central_imposto_fracoes(array $t): array {
 }
 
 function central_extras(string $mes): array {
-    return array_values(array_filter(central_ler('lancamentos'), fn($l) => ($l['mes'] ?? '') === $mes));
+    return array_values(array_filter(central_ler('lancamentos'), fn($l) => central_mes_custo($l) === $mes));
+}
+
+/** O mês em que um lançamento conta como custo (Leonardo, 09/12/2026). Cartão (historico "Cartão …"; 'mes' = o mês do vencimento da fatura):
+ *  o mês da compra; parcela 2/N em diante: o mês antes do vencimento, que é quando ela é cobrada (a data da linha é a da compra original).
+ *  Extrato e dinheiro já guardam o mês do movimento. Sem efeitos.
+ *  shortcut: supõe fatura que vence no mês seguinte ao fechamento; cartão que fecha e vence no mesmo mês adianta a parcela um mês. */
+function central_mes_custo(array $l): string {
+    $mes = (string) ($l['mes'] ?? '');
+    if (!str_starts_with((string) ($l['historico'] ?? ''), 'Cartão ')) return $mes;
+    if (preg_match('~^(\d+)/\d+$~', (string) ($l['parcela'] ?? ''), $p) && (int) $p[1] > 1) return central_mes_soma($mes, -1);
+    $d = central_data_ordem((string) ($l['data'] ?? ''), $mes);
+    return $d === '00000000' ? $mes : substr($d, 0, 4) . '-' . substr($d, 4, 2);
 }
 
 /** Receita da veterinária no mês: os pagamentos recebidos no TechVet (data do pagamento), lidos pelo usuário só de leitura
