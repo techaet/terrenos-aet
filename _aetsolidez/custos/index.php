@@ -985,7 +985,7 @@ else {
 echo '</details>';
 echo '<details class="card" id="openai"' . ($oaErro !== '' ? ' open' : '') . '><summary><b>OpenAI por marca</b> · ' . (empty($cfg['openai_admin']) ? 'desligado'
     : ($p['openai_partes'] ? $h(implode(' · ', array_map(fn($c, $f) => CENTROS[$c] . ' ' . round($f * 100) . '%', array_keys($oaRv = array_reverse($p['openai_partes'], true)), $oaRv))) : 'sem gasto neste mês')) . '</summary>'
-    . '<p class="dica">A cobrança "OPENAI" do cartão é uma recarga de crédito da conta inteira. A central pergunta à OpenAI quanto cada projeto (um por marca) gastou no mês e divide cada recarga nessa proporção. Projeto sem marca conta em Tecnologia. Mês em que nenhuma marca gastou fica inteiro em Tecnologia.</p>'
+    . '<p class="dica">A cobrança "OPENAI" do cartão é uma recarga de crédito da conta inteira. A central pergunta à OpenAI quanto cada projeto (um por marca) gastou no mês e divide cada recarga nessa proporção. Os projetos antigos, de antes das chaves por marca, contam no negócio anotado na configuração; projeto que a central não conhece conta em Tecnologia.</p>'
     . ($oaErro !== '' ? '<p class="erro">' . $h(rtrim($oaErro, '.')) . '. A divisão usa a última resposta guardada.</p>' : '') . '</details>';
 }
 echo '<p class="dica"><a href="?sair=1">Sair</a></p></main></body></html>';
