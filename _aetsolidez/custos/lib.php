@@ -716,6 +716,45 @@ function central_quem_se_paga(array $m, array $receitas): array {
     return ['negocios' => $lin, 'soma' => $soma, 'tecnologia' => $tec, 'sobra' => $sobra, 'casa' => $casa, 'final' => round($sobra - $casa, 2), 'faltou' => $faltou];
 }
 
+// ---------- Início: a resposta primeiro (redesenho de 08/12/2026) ----------
+const CASA_GRUPOS = ['pessoas' => 'Pessoas', 'dia' => 'Dia a dia', 'fixas' => 'Fixas'];
+
+/** Grupo de uma divisão da Casa na tela Início: o que o dono escolheu em Categorias (categorias.json, 'grupos') ou o palpite pelo nome. Sem efeitos. */
+function central_casa_grupo(string $chave, array $escolhidos = []): string {
+    if (isset(CASA_GRUPOS[$escolhidos[$chave] ?? ''])) return $escolhidos[$chave];
+    if (isset(PESSOAS[$chave]) || $chave === 'filhas') return 'pessoas';
+    return preg_match('~moradia|contas|internet|telefon|segur|tarifa|aluguel|condom~', $chave) ? 'fixas' : 'dia';
+}
+
+/** O que a tela Início guarda de cada mês para comparar depois (resumos.json). $t = central_montar, $qp = central_quem_se_paga,
+ *  $receitas = central_receitas()['receitas']. Só o que não é zero. Sem efeitos. */
+function central_resumo(array $t, array $qp, array $receitas): array {
+    return ['custos' => array_filter(array_map(fn($c) => (float) $c['total'], $t['centros'])),
+        'receitas' => array_filter(array_map('floatval', array_intersect_key($receitas, array_flip(NEGOCIOS)))), 'final' => (float) $qp['final']];
+}
+
+/** Os números do alto da tela Início. $a = central_resumo do mês; $ant = o do mês anterior (ou []); $vista = tudo | negocios | casa.
+ *  -> ['entrou', 'saiu', 'resultado', 'custos' => os da vista, 'subiu' => [centro => alta em R$], as 2 maiores]. Sem efeitos. */
+function central_inicio(array $a, array $ant, string $vista): array {
+    $custos = array_filter($a['custos'], fn($k) => $vista === 'tudo' || ($vista === 'casa') === ($k === 'casa'), ARRAY_FILTER_USE_KEY);
+    $entrou = round(array_sum($a['receitas']), 2);
+    $saiu = round(array_sum($custos), 2);
+    $subiu = [];
+    if ($ant) foreach ($custos as $k => $v) if (($d = round($v - (float) ($ant['custos'][$k] ?? 0), 2)) > 0) $subiu[$k] = $d;
+    arsort($subiu);
+    return ['entrou' => $entrou, 'saiu' => $saiu, 'resultado' => round($entrou - $saiu, 2), 'custos' => $custos, 'subiu' => array_slice($subiu, 0, 2, true)];
+}
+
+/** Cartões que têm fatura em outro mês e nenhuma em $mes: o mês está incompleto. $faturas = faturas.json. Sem efeitos. */
+function central_faltam_faturas(array $faturas, string $mes): array {
+    $tem = [];
+    foreach ($faturas as $f) if (($f['tipo'] ?? '') !== 'extrato') {
+        $c = (string) ($f['cartao'] ?? '');
+        $tem[$c] = ($tem[$c] ?? false) || in_array($mes, (array) ($f['meses'] ?? [$f['mes'] ?? '']), true);
+    }
+    return array_keys(array_filter($tem, fn($x) => !$x));
+}
+
 const DADOS = __DIR__ . '/_dados';
 
 function central_ler(string $nome): array {

@@ -57,6 +57,18 @@ function topo(string $titulo): void {
         . '.lin{grid-template-columns:28px 46px minmax(0,1fr) auto 240px 64px}.lin .ck{width:20px;height:20px;margin:0;accent-color:var(--ink)}.lin .cat{justify-self:start;max-width:100%}'
         . '.pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;min-height:36px;border:1px solid var(--line);border-radius:20px;background:#fff;color:var(--ink);font-size:14px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pill:hover{border-color:var(--ink)}.pill.vaz{border-style:dashed;color:#8a5a00;border-color:var(--areia-b)}.pill.forte{background:var(--ink);color:#fff;border-color:var(--ink)}.lin .cat.dica{font-size:13px}'
         . '.dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}.pick{border:1px solid var(--line);border-radius:12px;padding:12px;margin:4px 0 10px;background:#fff;color:var(--ink);box-shadow:0 8px 24px rgba(0,0,0,.1)}.pick input{width:100%}.pick .g{font-size:12px;color:var(--muted);margin:12px 0 6px;text-transform:uppercase;letter-spacing:.04em}.pick .opts{display:flex;flex-wrap:wrap;gap:6px}.pick .fechar{margin-top:12px;color:var(--muted)}'
+                . '.ini{padding:4px 2px 10px}.ini .rot{color:var(--muted);font-size:14px;margin:0}.ini .rot::first-letter{text-transform:uppercase}.ini .big{font-size:42px;font-weight:800;letter-spacing:-1px;line-height:1.1;margin:2px 0 8px}.ini p{max-width:64ch;margin:0 0 6px}'
+        . '.aviso{background:#fff4d6;color:#8a5a00;border-radius:10px;padding:8px 12px;font-size:14px;margin:0 0 14px}'
+        . '.tiles{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-bottom:14px}.tile{margin:0;display:flex;flex-direction:column;text-decoration:none}.tile .rot{font-size:13px;color:var(--muted)}.tile b{font-size:22px}.tile small{font-size:13px;color:var(--muted);min-height:18px}.tile.acao{background:var(--ink);color:#fff;border-color:var(--ink)}.tile.acao .rot,.tile.acao small{color:#cdd3de}'
+        . '.pf{border-top:1px solid var(--line)}.pf summary{display:grid;grid-template-columns:130px 1fr 124px;gap:10px;align-items:center;padding:10px 4px;margin:0;color:var(--ink);font-size:16px;list-style:none}.pf summary::-webkit-details-marker{display:none}.pf summary:hover{background:#faf8f3}.pf .v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}.pf .v small{display:block;white-space:nowrap;font-weight:400;color:var(--muted);font-size:12px}'
+        . '.tr{height:12px;background:#efece5;border-radius:4px;overflow:hidden}.tr i{display:block;height:100%;background:#2b3a55;border-radius:0 4px 4px 0}'
+        . '.det{background:#faf8f3;border-radius:10px;padding:10px 14px;margin:0 0 10px}.det h4{margin:10px 0 4px;font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}.det .l2{display:grid;grid-template-columns:150px 1fr 100px;gap:8px;align-items:center;padding:3px 0;font-size:14px}.det .l2 .v{text-align:right;font-variant-numeric:tabular-nums}.det .tr i{background:#5b6b8c}.det .kv{display:flex;justify-content:space-between;font-size:14px;padding:2px 0}'
+        . '.cols{display:flex;gap:10px;align-items:flex-end;height:96px;margin:6px 0 2px}.cols div{flex:1;text-align:center;font-size:12px;color:var(--muted);display:flex;flex-direction:column;justify-content:flex-end;height:100%}.cols i{display:block;background:#2b3a55;border-radius:4px 4px 0 0;min-height:2px}.cols .parc i{background:#c9cfdb}.cols b{font-size:12px;color:var(--ink);font-weight:600}'
+        . '.dv{display:grid;grid-template-columns:120px 1fr 116px;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}.dv .eixo{position:relative;height:14px;background:linear-gradient(#d9d4c8,#d9d4c8) center/1px 100% no-repeat}.dv .eixo i{position:absolute;top:0;height:14px}.dv .eixo .p{left:50%;background:#2b7a46;border-radius:0 4px 4px 0}.dv .eixo .n{right:50%;background:#a33;border-radius:4px 0 0 4px}.dv b{text-align:right;font-variant-numeric:tabular-nums}'
+        . '.tot{display:flex;justify-content:space-between;border-top:2px solid var(--ink);padding-top:8px;margin-top:4px;font-weight:800;font-size:18px}'
+        . '.pn{display:flex;gap:10px}.pn a{flex:1;text-align:center;font-size:12px;color:var(--muted);text-decoration:none}.pn span{display:flex;flex-direction:column}.pn .up{justify-content:flex-end;border-bottom:1px solid #a9a394}.pn .dn{min-height:8px;margin-bottom:4px}.pn i{display:block}.pn .up i{background:#2b7a46;border-radius:4px 4px 0 0}.pn .dn i{background:#a33;border-radius:0 0 4px 4px}.pn .parc i{opacity:.4}.pn b{font-size:12px}'
+        . '.topo .eng{margin-left:auto}.topo .eng.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}.mesnav{display:flex;align-items:center;gap:4px}.mesnav a{display:inline-flex;width:34px;height:34px;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:50%;background:#fff;text-decoration:none}'
+        . '@media(max-width:600px){.ini .big{font-size:32px}.pf summary{grid-template-columns:84px 1fr 112px}.det .l2{grid-template-columns:110px 1fr 92px}.dv{grid-template-columns:92px 1fr 104px}}'
         . '.ask{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#e8f4ec;border:1px solid #b9dcc4;border-radius:10px;padding:8px 12px;margin:6px 0;font-size:14px}.ask span{flex:1;min-width:220px}'
         . '#lote{position:sticky;bottom:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--ink);color:#fff;padding:10px 14px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.2);z-index:5}#lote>span{flex:1}#lote .pick{flex-basis:100%;max-height:55vh;overflow:auto;margin:0 0 4px}'
         . '.cn{display:grid;grid-template-columns:minmax(0,170px) 1fr auto 44px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);text-decoration:none}.cn span:first-child{display:flex;gap:8px;align-items:center}.cn .barra{margin:0}.cn small{color:var(--muted);text-align:right}.cn:hover b{text-decoration:underline}'
@@ -190,14 +202,19 @@ if (str_starts_with($op, 'cat_')) {
     $chave = (string) ($_POST['chave'] ?? '');
     $nome = trim(mb_substr((string) ($_POST['nome'] ?? ''), 0, 40));
     $existe = fn(string $n, string $fora = '') => (bool) array_filter($casa, fn($v, $k) => $k !== $fora && central_norm($v) === central_norm($n), ARRAY_FILTER_USE_BOTH);
+    if ($op === 'cat_grupo' && isset($casa[$chave]) && isset(CASA_GRUPOS[$g = (string) ($_POST['grupo'] ?? '')])) {  // em que grupo a divisão aparece no Início
+        $cat = central_ler('categorias');
+        $cat['casa'] = $casa; $cat['grupos'][$chave] = $g;
+        central_gravar('categorias', $cat); $voltar("mes=$mes&aba=categorias&ok=cat_grupo");
+    }
     if ($op === 'cat_nova') {
         if ($nome === '') $msg = 'Escreva o nome da divisão.';
         elseif ($existe($nome)) $msg = 'Já existe uma divisão com esse nome.';
-        else { $casa[central_casa_chave($nome, $casa)] = $nome; central_gravar('categorias', ['casa' => $casa]); $voltar("mes=$mes&aba=categorias&ok=cat_nova"); }
+        else { $casa[central_casa_chave($nome, $casa)] = $nome; central_gravar('categorias', ['casa' => $casa] + central_ler('categorias')); $voltar("mes=$mes&aba=categorias&ok=cat_nova"); }
     } elseif ($op === 'cat_nome' && isset($casa[$chave])) {
         if ($nome === '') $msg = 'O nome não pode ficar vazio.';
         elseif ($existe($nome, $chave)) $msg = 'Já existe uma divisão com esse nome.';
-        else { $casa[$chave] = $nome; central_gravar('categorias', ['casa' => $casa]); $voltar("mes=$mes&aba=categorias&ok=cat_nome"); }
+        else { $casa[$chave] = $nome; central_gravar('categorias', ['casa' => $casa] + central_ler('categorias')); $voltar("mes=$mes&aba=categorias&ok=cat_nome"); }
     } elseif ($op === 'cat_apagar' && isset($casa[$chave])) {
         $para = (string) ($_POST['para'] ?? '');
         if (isset(PESSOAS[$chave])) $msg = 'Esta divisão é de quem tem cartão: dá para mudar o nome, mas não apagar.';
@@ -206,7 +223,7 @@ if (str_starts_with($op, 'cat_')) {
             [$regras, $itens, $lanc] = central_casa_mover($regras, $itens, central_ler('lancamentos'), $chave, $para);
             unset($casa[$chave]);
             central_gravar('regras', $regras); central_gravar('itens', $itens); central_gravar('lancamentos', $lanc);
-            central_gravar('categorias', ['casa' => $casa]);
+            central_gravar('categorias', ['casa' => $casa] + central_ler('categorias'));
             $voltar("mes=$mes&aba=categorias&ok=cat_apagada");
         }
     }
@@ -215,7 +232,7 @@ if ($op === 'nao_assinatura') {  // "não é assinatura": some do radar e dos av
     $nao = central_ler('radar_nao');
     $nao[central_norm((string) ($_POST['chave'] ?? ''))] = true;
     central_gravar('radar_nao', $nao);
-    $voltar("mes=$mes&aba=ajustes#assinaturas");
+    $voltar("mes=$mes&aba=fixas");
 }
 if ($op === 'regra_nova') {  // "contém": vale para todo nome que tenha estas palavras
     $txt = central_norm((string) ($_POST['texto'] ?? ''));
@@ -435,6 +452,11 @@ $radarNao = central_ler('radar_nao');
 $radar = central_radar(central_radar_dados($mes), $mes, $regras, $itens, $radarNao);
 $radar['assinaturas'] = central_radar_painel($radar['assinaturas'], ['fora' => $foraPrevisto] + $p, $radarNao);
 $radar['mensal'] = round(array_sum(array_column($radar['assinaturas'], 'valor')), 2);
+// o resumo do mês fica guardado para a tela Início comparar com os outros meses
+// shortcut: só os meses já abertos têm resumo; se a comparação precisar de mês nunca aberto, calcular no cron.php
+$resumos = central_ler('resumos');
+$resumoMes = central_resumo($t, $qp, $rc['receitas']) + ['falta' => central_faltam_faturas($faturas, $mes)];
+if (($resumos[$mes] ?? null) != $resumoMes) { $resumos[$mes] = $resumoMes; central_gravar('resumos', $resumos); }
 $csrf = '<input type="hidden" name="csrf" value="' . $_SESSION['csrf'] . '"><input type="hidden" name="mes" value="' . $mes . '">';
 $cores = ['pousada' => '#2f7f7a', 'tecnologia' => '#5b5fc7', 'casa' => '#c0713a', 'veterinaria' => '#3c8d4f', 'altavista' => '#b5953b', 'galeria' => '#8a4f7d', 'terrenos' => '#6b7d3a', 'aet' => '#3f5f8a'];
 $opcoes = function (string $sel = '', string $vazio = 'Escolher…') use ($h) {
@@ -448,9 +470,10 @@ $opcoes = function (string $sel = '', string $vazio = 'Escolher…') use ($h) {
 
 $livro = central_livro($p, $mes, $regras, $itens, $transf, $pagFatura, $extras, ['itens' => $rcDados['itens'] + $transf, 'regras' => $rcDados['regras']]);
 $pend = array_values(array_filter($livro, fn($l) => $l['conferir']));
-$ABAS = ['classificar' => 'Classificar', 'lancamentos' => 'Lançamentos', 'resumo' => 'Resumo', 'categorias' => 'Categorias', 'regras' => 'Regras', 'ajustes' => 'Ajustes'];
+$ABAS = ['inicio' => 'Início', 'lancamentos' => 'Lançamentos', 'fixas' => 'Contas fixas', 'classificar' => 'Classificar', 'ajustes' => 'Ajustes', 'categorias' => 'Categorias', 'regras' => 'Regras'];
+$vista = in_array($_GET['v'] ?? '', ['negocios', 'casa'], true) ? (string) $_GET['v'] : 'tudo';
 $aba = (string) ($_GET['aba'] ?? (str_starts_with($op, 'cat_') ? 'categorias' : (str_starts_with($op, 'regra') ? 'regras' : (str_starts_with($op, 'tg_') || str_starts_with($op, 'meta_') ? 'ajustes' : '')))) ;
-if (!isset($ABAS[$aba])) $aba = $pend ? 'classificar' : 'resumo';
+if (!isset($ABAS[$aba])) $aba = 'inicio';  // a resposta primeiro; o antigo ?aba=resumo cai aqui
 $MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 $mesNome = $MESES[(int) substr($mes, 5) - 1] . ' de ' . substr($mes, 0, 4);
 $corDe = fn(string $d) => $d === ESTORNO ? '#7fa9a6' : ($d === LUCROS ? '#b08d57' : ($d === NAO_E_CUSTO ? '#8a8f96' : ($cores[str_starts_with($d, 'casa:') ? 'casa' : $d] ?? '#8a8f96')));
@@ -484,12 +507,17 @@ $linha = function (array $l) use ($h, $brl, $corDe, $recRotulo, $marca) {
 };
 
 topo('Central de custos');
-echo '<form method="get" class="topo"><h1>Central de custos</h1><input type="hidden" name="aba" value="' . $aba . '"><input type="month" name="mes" value="' . $mes . '" max="' . date('Y-m') . '" onchange="this.form.submit()" aria-label="Mês">'
-    . '<button class="sec" name="atualizar" value="1">Atualizar</button><span class="total" title="Custo do mês, todos os negócios">' . $brl($t['total']) . '</span></form>';
+$irMes = fn(int $n, string $s, string $rot) => '<a href="?mes=' . central_mes_soma($mes, $n) . '&amp;aba=' . $aba . ($vista === 'tudo' ? '' : '&amp;v=' . $vista) . '" aria-label="' . $rot . '">' . $s . '</a>';
+echo '<form method="get" class="topo"><h1>Central de custos</h1><input type="hidden" name="aba" value="' . $aba . '">' . ($vista === 'tudo' ? '' : '<input type="hidden" name="v" value="' . $vista . '">')
+    . '<span class="mesnav">' . $irMes(-1, '‹', 'Mês anterior') . '<input type="month" name="mes" value="' . $mes . '" max="' . date('Y-m') . '" onchange="this.form.submit()" aria-label="Mês">' . ($mes < date('Y-m') ? $irMes(1, '›', 'Mês seguinte') : '') . '</span>'
+    . '<button class="sec" name="atualizar" value="1">Atualizar</button><a class="bt sec eng' . (in_array($aba, ['ajustes', 'categorias', 'regras'], true) ? ' on' : '') . '" href="?mes=' . $mes . '&amp;aba=ajustes">⚙ Ajustes</a></form>';
+// 3 abas; "Classificar" só aparece enquanto há o que classificar; o resto (arquivos, avisos, categorias, regras) fica na engrenagem
+$ENG = ['ajustes' => 'Arquivos e avisos', 'categorias' => 'Categorias', 'regras' => 'Regras'];
 echo '<nav class="abas" aria-label="Seções">';
-foreach ($ABAS as $k => $n) echo '<a href="?mes=' . $mes . '&amp;aba=' . $k . '"' . ($k === $aba ? ' class="on" aria-current="page"' : '') . '>' . $n
+foreach (['inicio', 'lancamentos', 'fixas', ...($pend || $aba === 'classificar' ? ['classificar'] : [])] as $k) echo '<a href="?mes=' . $mes . '&amp;aba=' . $k . '"' . ($k === $aba ? ' class="on" aria-current="page"' : '') . '>' . $ABAS[$k]
     . ($k === 'classificar' && $pend ? ' <span class="n" id="nAba">' . count($pend) . '</span>' : '') . '</a>';
 echo '</nav>';
+if (isset($ENG[$aba])) { echo '<div class="filtro">'; foreach ($ENG as $k => $n) echo '<a class="aba' . ($k === $aba ? ' on' : '') . '" href="?mes=' . $mes . '&amp;aba=' . $k . '">' . $n . '</a>'; echo '</div>'; }
 $ok = (string) ($_GET['ok'] ?? '');
 if ($ok === 'fatura') {
     $fl = (array) ($_SESSION['faturas'] ?? []);
@@ -511,7 +539,7 @@ if ($ok === 'fatura') {
     }
     foreach ((array) ($fl['erros'] ?? []) as $e) echo '<div class="erro">' . $h($e) . '</div>';
 } elseif ($ok !== '') echo '<div class="ok">' . $h(['regra' => 'Regra esquecida.', 'desfeita' => 'Arquivo desfeito.', 'dinheiro' => 'Gasto em dinheiro lançado.', 'apagado' => 'Gasto apagado.', 'regra_nova' => 'Regra criada.' . (($n = (int) ($_GET['n'] ?? 0)) ? " $n lançamento(s) que a IA tinha classificado passaram a seguir a regra." : ''), 'regra_mudou' => 'Regra mudada.',
-    'tg' => 'Telegram gravado.', 'teste' => 'Mensagem de teste enviada.', 'tg_off' => 'Telegram desligado.', 'meta' => 'Chave da Meta gravada. Confira o negócio de cada conta.', 'meta_contas' => 'Contas de anúncio gravadas.', 'meta_off' => 'Anúncios da Meta desligados.', 'cat_nova' => 'Divisão criada.', 'cat_nome' => 'Nome mudado.', 'cat_apagada' => 'Divisão apagada; os lançamentos e as regras dela foram para a escolhida.'][$ok] ?? 'Guardado. As próximas contas do mesmo fornecedor já vão para o lugar certo.') . '</div>';
+    'tg' => 'Telegram gravado.', 'teste' => 'Mensagem de teste enviada.', 'tg_off' => 'Telegram desligado.', 'meta' => 'Chave da Meta gravada. Confira o negócio de cada conta.', 'meta_contas' => 'Contas de anúncio gravadas.', 'meta_off' => 'Anúncios da Meta desligados.', 'cat_grupo' => 'Grupo mudado.', 'cat_nova' => 'Divisão criada.', 'cat_nome' => 'Nome mudado.', 'cat_apagada' => 'Divisão apagada; os lançamentos e as regras dela foram para a escolhida.'][$ok] ?? 'Guardado. As próximas contas do mesmo fornecedor já vão para o lugar certo.') . '</div>';
 if ($msg) echo '<div class="erro">' . $h($msg) . '</div>';
 if ($aviso) echo '<div class="erro">' . $h($aviso) . '</div>';
 if (($p['banco']['erro'] ?? '') !== '') echo '<div class="erro">Banco Inter: ' . $h($p['banco']['erro']) . '</div>';
@@ -604,39 +632,118 @@ if ($aba === 'classificar' || $aba === 'lancamentos') {
         . 'abre($("lote"),[...tipos][0],async o=>{try{await post({op:"lote",tipo:[...tipos][0],destino:o[0],ids:m.map(l=>l.dataset.id)})}catch{falhou();return}m.forEach(l=>aplica(l,o,"voce"))})};'
         . '})()</script>';
 }
-if ($aba === 'resumo') {
-    echo '<section class="card"><div class="cab"><span>Custo por negócio</span><small>' . $mesNome . '</small></div>';
-    foreach (CENTROS as $k => $nome) {
-        $c = $t['centros'][$k];
-        $pct = $t['total'] > 0 ? round($c['total'] / $t['total'] * 100) : 0;
-        echo '<a class="cn" href="?mes=' . $mes . '&amp;aba=lancamentos&amp;neg=' . $k . '"><span><i class="dot" style="background:' . $cores[$k] . '"></i>' . $h($nome) . '</span><span class="barra"><i style="width:' . $pct . '%;background:' . $cores[$k] . '"></i></span><b>' . $brl($c['total']) . '</b><small>' . $pct . '%</small></a>';
-        if ($k === 'casa' && $t['casa']) echo '<div class="partes">' . implode('', array_map(fn($p, $v) => '<span>' . $h(central_casa()[$p] ?? $p) . ' ' . $brl($v) . '</span>', array_keys($t['casa']), $t['casa'])) . '</div>';
+if ($aba === 'inicio') {
+    $r0 = fn(float $v) => 'R$ ' . number_format(abs(round($v)), 0, ',', '.');
+    $sinal = fn(float $v) => ($v < 0 ? '−' : '+') . $r0($v);
+    $mes3 = fn(string $m) => substr($MESES[(int) substr($m, 5) - 1], 0, 3);
+    $antMes = central_mes_soma($mes, -1);
+    $ant = (array) ($resumos[$antMes] ?? []);
+    $antNome = $MESES[(int) substr($antMes, 5) - 1];
+    $ini = central_inicio($resumoMes, $ant, $vista);
+    $antIni = $ant ? central_inicio($ant, [], $vista) : null;
+    $andamento = $mes === date('Y-m');
+    $faltaTxt = fn(array $f) => 'a fatura de ' . implode(' e de ', array_map($h, $f));
+    echo '<div class="filtro">';
+    foreach (['tudo' => 'Tudo', 'negocios' => 'Negócios', 'casa' => 'Casa'] as $k => $n) echo '<a class="aba' . ($vista === $k ? ' on' : '') . '" href="?mes=' . $mes . '&amp;aba=inicio' . ($k === 'tudo' ? '' : '&amp;v=' . $k) . '"' . ($vista === $k ? ' aria-current="true"' : '') . '>' . $n . '</a>';
+    echo '</div><section class="ini"><p class="rot">' . $MESES[(int) substr($mes, 5) - 1] . ($andamento ? ', até o dia ' . (int) date('j') : ' fechou') . ($vista === 'negocios' ? ' · só os negócios' : '') . '</p>';
+    if ($vista === 'casa') echo '<p class="big">A casa gastou ' . $r0($ini['saiu']) . '</p>'
+        . ($ant ? '<p>' . (!empty($ant['falta']) ? 'Não dá para comparar com ' . $antNome . ': falta ' . $faltaTxt($ant['falta']) . ' daquele mês.' : 'Em ' . $antNome . ' foram ' . $r0((float) ($ant['custos']['casa'] ?? 0)) . '.') . '</p>' : '');
+    elseif ($andamento) echo '<p class="big">Saíram ' . $r0($ini['saiu']) . ' até agora</p><p>Já entraram ou estão vendidos ' . $r0($ini['entrou']) . ' no mês: as noites da pousada contam o mês inteiro.</p>';
+    else {
+        $porque = $ini['subiu'] ? ' O que mais subiu em relação a ' . $antNome . ': ' . implode(' e ', array_map(fn($k, $d) => $h(CENTROS[$k]) . ' (+' . $r0($d) . ')', array_keys($ini['subiu']), $ini['subiu'])) . '.'
+            . (!empty($ant['falta']) ? ' Cuidado: ' . $antNome . ' está sem ' . $faltaTxt($ant['falta']) . ', então parte dessa alta é só dado que faltava.' : '') : '';
+        echo '<p class="big ' . ($ini['resultado'] < 0 ? 'neg' : 'pos') . '">' . ($ini['resultado'] < 0 ? '▼ Faltaram ' : '▲ Sobraram ') . $r0($ini['resultado']) . '</p>'
+            . '<p>Entraram ' . $r0($ini['entrou']) . ' e saíram ' . $r0($ini['saiu']) . '.' . $porque . ($qp['faltou'] ? ' Um negócio está sem dado de receita e ficou fora da conta.' : '') . '</p>';
     }
-    if ($t['estorno'][0]) echo '<a class="cn" href="?mes=' . $mes . '&amp;aba=lancamentos&amp;neg=' . ESTORNO . '"><span><i class="dot" style="background:#7fa9a6"></i>Estornos a hóspedes</span><span class="dica">' . $t['estorno'][0] . ' no mês · fora do custo</span><b>' . $brl($t['estorno'][1]) . '</b><small></small></a>';
-    if ($t['lucros'][0]) echo '<a class="cn" href="?mes=' . $mes . '&amp;aba=lancamentos&amp;neg=' . LUCROS . '"><span><i class="dot" style="background:#b08d57"></i>Distribuição de lucros</span><span class="dica">' . $t['lucros'][0] . ' no mês · fora do custo</span><b>' . $brl($t['lucros'][1]) . '</b><small></small></a>';
-    echo '<p class="dica" style="margin:8px 0 0">Pousada vem do painel dela; Tecnologia soma o que lá está como "Fora da pousada" e o que saiu do Inter. Toque num negócio para ver os lançamentos dele.</p></section>';
-$res = fn(?float $v) => $v === null ? '<span class="dica">—</span>' : '<b class="' . ($v < 0 ? 'neg' : 'pos') . '">' . $brl($v) . '</b>';
-echo '<section class="card" id="quem"><div class="cab"><span>Quem se paga</span><small>receita − custo do mês</small></div><table class="qp"><tr><th></th><th>Receita</th><th>Custo</th><th>Resultado</th></tr>';
-foreach ($qp['negocios'] as $n => $x) echo '<tr><td><i style="background:' . $cores[$n] . '"></i>' . $h(CENTROS[$n]) . '</td><td>'
-    . ($x['sem_receita'] ? '<span class="dica">só custos</span>' : ($x['receita'] === null ? '<span class="dica">sem dado</span>' : $brl($x['receita']))) . '</td><td>' . $brl($x['custo']) . '</td><td>' . $res($x['resultado']) . '</td></tr>';
-echo '<tr class="sep"><td colspan="3">Soma dos negócios</td><td>' . $res($qp['soma']) . '</td></tr>'
-    . '<tr><td colspan="3">− Tecnologia (custo comum de todos)</td><td>' . $brl($qp['tecnologia']) . '</td></tr>'
-    . '<tr class="sep"><td colspan="3">Sobra para a casa</td><td>' . $res($qp['sobra']) . '</td></tr>'
-    . '<tr class="casa"><td colspan="3">− Casa</td><td class="v">' . $brl($qp['casa']) . '</td></tr>'
-    . '<tr class="sep fim"><td colspan="3"><b>No fim do mês</b></td><td class="v">' . $res($qp['final']) . '</td></tr></table>'
-    . '<p class="dica" style="margin:8px 0 0">Pousada: o faturamento do painel dela (as noites do mês). Veterinária: os pagamentos recebidos no TechVet. Galeria: as entradas que você marca em Lançamentos.'
-    . ($qp['faltou'] ? ' Negócio "sem dado" fica fora da soma.' : '') . '</p>';
-if ($vetErro !== '') echo '<div class="erro" style="margin:8px 0 0">' . $h($vetErro) . '</div>';
-echo '</section>';
+    echo '</section>';
+    if ($resumoMes['falta'] && !$andamento) echo '<div class="aviso">Este mês está incompleto: falta ' . $faltaTxt($resumoMes['falta']) . '. <a href="?mes=' . $mes . '&amp;aba=lancamentos">Enviar agora</a></div>';
+    if ($vetErro !== '') echo '<div class="erro">' . $h($vetErro) . '</div>';
+    $tile = fn(string $rot, string $v, string $pe) => '<div class="card tile"><span class="rot">' . $rot . '</span><b>' . $v . '</b><small>' . $pe . '</small></div>';
+    echo '<div class="tiles">' . ($vista === 'casa' ? '' : $tile('Entrou', $r0($ini['entrou']), $antIni ? 'em ' . $antNome . ': ' . $r0($antIni['entrou']) : ''))
+        . $tile('Saiu', $r0($ini['saiu']), $antIni ? 'em ' . $antNome . ': ' . $r0($antIni['saiu']) : '')
+        . ($pend ? '<a class="card tile acao" href="?mes=' . $mes . '&amp;aba=classificar"><span class="rot">Precisa de você</span><b>' . count($pend) . ' para classificar</b><small>Toque para resolver</small></a>' : $tile('Precisa de você', 'Nada', 'Tudo classificado')) . '</div>';
+
+    // para onde foi: do maior para o menor; tocar abre o detalhe
+    $custos = $ini['custos'];
+    arsort($custos);
+    $mx = $custos ? max($custos) : 1;
+    $serie = [];
+    foreach ([-3, -2, -1, 0] as $n) if (isset($resumos[$m = central_mes_soma($mes, $n)])) $serie[$m] = $resumos[$m];
+    $grupos = (array) (central_ler('categorias')['grupos'] ?? []);
+    echo '<section class="card"><div class="cab"><span>Para onde foi</span><small>toque para abrir</small></div>';
+    foreach ($custos as $k => $v) {
+        $dif = round($v - (float) ($ant['custos'][$k] ?? 0));
+        $d = $ant && !$andamento ? ($dif ? $sinal($dif) . ' que ' . $mes3($antMes) : 'igual a ' . $mes3($antMes)) : round($v / max($ini['saiu'], 0.01) * 100) . '% do mês';
+        echo '<details class="pf"' . ($vista === 'casa' ? ' open' : '') . '><summary><span>' . $h(CENTROS[$k]) . '</span><span class="tr"><i style="width:' . round(max(0, $v) / max($mx, 0.01) * 100, 1) . '%"></i></span><span class="v">' . $r0($v) . '<small>' . $d . '</small></span></summary><div class="det">';
+        if ($k === 'casa') {
+            $porG = [];
+            foreach ($t['casa'] as $div => $x) $porG[central_casa_grupo((string) $div, $grupos)][$div] = $x;
+            $mxc = max(array_map('abs', $t['casa']) ?: [1]) ?: 1;
+            foreach (CASA_GRUPOS as $g => $gn) if (!empty($porG[$g])) {
+                arsort($porG[$g]);
+                echo '<h4>' . $gn . ' · ' . $r0(array_sum($porG[$g])) . '</h4>';
+                foreach ($porG[$g] as $div => $x) echo '<div class="l2"><span>' . $h(central_casa()[$div] ?? $div) . ($x < 0 ? ' (estorno)' : '') . '</span><span class="tr"><i style="width:' . round(max(0, $x) / $mxc * 100, 1) . '%"></i></span><span class="v">' . ($x < 0 ? '−' : '') . $brl(abs($x)) . '</span></div>';
+            }
+        } else {
+            $x = $qp['negocios'][$k] ?? null;
+            if ($x && !$x['sem_receita'] && $x['receita'] !== null) echo '<div class="kv"><span>Receita</span><b>' . $brl($x['receita']) . '</b></div><div class="kv"><span>Custo</span><b>' . $brl($x['custo']) . '</b></div>'
+                . '<div class="kv"><span>Resultado</span><b class="' . ($x['resultado'] < 0 ? 'neg' : 'pos') . '">' . $sinal((float) $x['resultado']) . '</b></div>';
+            if (count($serie) > 1) {
+                $mxs = max(array_map(fn($s) => (float) ($s['custos'][$k] ?? 0), $serie)) ?: 1;
+                echo '<h4>Custo nos últimos meses</h4><div class="cols">';
+                foreach ($serie as $m => $s) { $c = (float) ($s['custos'][$k] ?? 0); echo '<div' . ($m === date('Y-m') ? ' class="parc"' : '') . ' title="' . $brl($c) . '"><b>' . $r0($c) . '</b><i style="height:' . round($c / $mxs * 56) . 'px"></i>' . $mes3($m) . '</div>'; }
+                echo '</div>';
+            }
+        }
+        echo '<p class="dica" style="margin:8px 0 0"><a href="?mes=' . $mes . '&amp;aba=lancamentos&amp;neg=' . $k . '">Ver os lançamentos de ' . $h(CENTROS[$k]) . '</a></p></div></details>';
+    }
+    $fora = array_filter(['Distribuição de lucros' => [$t['lucros'], LUCROS], 'Estornos a hóspedes' => [$t['estorno'], ESTORNO]], fn($x) => $x[0][0]);
+    if ($fora && $vista !== 'casa') echo '<p class="dica" style="margin:10px 0 0">Fora da conta: ' . implode(' · ', array_map(fn($n, $x) => '<a href="?mes=' . $mes . '&amp;aba=lancamentos&amp;neg=' . $x[1] . '">' . $n . ' ' . $brl($x[0][1]) . '</a>', array_keys($fora), $fora)) . '</p>';
+    echo '</section>';
+
+    // quem põe e quem tira: receita − custo de cada um, para os dois lados do zero
+    if ($vista !== 'casa') {
+        $pt = [];
+        foreach ($qp['negocios'] as $n => $x) if ($x['resultado']) $pt[$n] = (float) $x['resultado'];
+        if ($qp['tecnologia']) $pt['tecnologia'] = -$qp['tecnologia'];
+        if ($vista === 'tudo' && $qp['casa']) $pt['casa'] = -$qp['casa'];
+        arsort($pt);
+        $mxp = max(array_map('abs', $pt) ?: [1]);
+        $fim = $vista === 'tudo' ? $qp['final'] : $qp['sobra'];
+        echo '<section class="card" id="quem"><div class="cab"><span>Quem põe e quem tira</span><small>receita − custo</small></div><p class="dica" style="margin:4px 0 8px">Para a direita, sobrou. Para a esquerda, consumiu.</p>';
+        foreach ($pt as $n => $v) echo '<div class="dv"><span>' . $h(CENTROS[$n]) . '</span><span class="eixo"><i class="' . ($v > 0 ? 'p' : 'n') . '" style="width:' . round(abs($v) / $mxp * 50, 1) . '%"></i></span><b class="' . ($v > 0 ? 'pos' : 'neg') . '">' . $sinal($v) . '</b></div>';
+        echo '<div class="tot"><span>' . ($vista === 'tudo' ? ($andamento ? 'Até agora' : 'No fim do mês') : 'Sobra para a casa') . '</span><span class="' . ($fim < 0 ? 'neg' : 'pos') . '">' . $sinal((float) $fim) . '</span></div>'
+            . ($andamento ? '<p class="dica" style="margin:8px 0 0">Mês em andamento: a receita da pousada já conta as noites do mês inteiro e os gastos vão só até hoje.</p>' : '') . '</section>';
+    }
+
+    // mês a mês: sobrou para cima, faltou para baixo
+    $hist = [];
+    foreach ([-5, -4, -3, -2, -1, 0] as $n) if (isset($resumos[$m = central_mes_soma($mes, $n)])) $hist[$m] = $resumos[$m];
+    if ($vista === 'tudo' && count($hist) > 1) {
+        $mxh = max(array_map(fn($s) => abs((float) $s['final']), $hist)) ?: 1;
+        $alto = array_filter($hist, fn($s) => $s['final'] > 0) ? 76 : 8;
+        echo '<section class="card"><div class="cab"><span>Mês a mês</span><small>sobrou ou faltou</small></div><div class="pn">';
+        foreach ($hist as $m => $s) {
+            $v = (float) $s['final'];
+            $px = round(abs($v) / $mxh * 56);
+            $rot = '<b class="' . ($v < 0 ? 'neg' : 'pos') . '">' . $sinal($v) . '</b>';
+            echo '<a href="?mes=' . $m . '&amp;aba=inicio"' . ($m === date('Y-m') ? ' class="parc"' : '') . '><span class="up" style="height:' . $alto . 'px">' . ($v >= 0 ? $rot . '<i style="height:' . $px . 'px"></i>' : '') . '</span><span class="dn">' . ($v < 0 ? '<i style="height:' . $px . 'px"></i>' . $rot : '') . '</span>'
+                . $mes3($m) . ($m === date('Y-m') ? ' (em andamento)' : (!empty($s['falta']) ? ' (incompleto)' : '')) . '</a>';
+        }
+        echo '</div></section>';
+    }
 }
 if ($aba === 'categorias') {
     echo '<section class="card"><div class="cab"><span>Negócios</span></div><p class="dica">Os negócios são fixos: o "Quem se paga" depende deles.</p><div class="partes">';
     foreach (CENTROS as $k => $n) echo '<span><i class="dot" style="background:' . $cores[$k] . '"></i> ' . $h($n) . '</span>';
     echo '</div></section><section class="card" id="casa"><div class="cab"><span>Divisões da Casa</span><small>' . count(central_casa()) . '</small></div>'
-        . '<p class="dica">Mude o nome direto no campo (grava ao sair dele). Para apagar, escolha para onde vão os lançamentos dela.</p>';
+        . '<p class="dica">Mude o nome direto no campo (grava ao sair dele). O grupo (Pessoas, Dia a dia, Fixas) diz onde ela aparece no Início. Para apagar, escolha para onde vão os lançamentos dela.</p>';
+    $catGrupos = (array) (central_ler('categorias')['grupos'] ?? []);
     foreach (central_casa() as $k => $n) {
         echo '<div class="divi"><form method="post" class="nome">' . $csrf . '<input type="hidden" name="op" value="cat_nome"><input type="hidden" name="chave" value="' . $h($k) . '">'
             . '<input name="nome" value="' . $h($n) . '" maxlength="40" required aria-label="Nome da divisão ' . $h($n) . '" onchange="this.form.submit()"></form>';
+        echo '<form method="post">' . $csrf . '<input type="hidden" name="op" value="cat_grupo"><input type="hidden" name="chave" value="' . $h($k) . '"><select name="grupo" onchange="this.form.submit()" aria-label="Grupo de ' . $h($n) . ' no Início">'
+            . implode('', array_map(fn($g, $gn) => '<option value="' . $g . '"' . (central_casa_grupo((string) $k, $catGrupos) === $g ? ' selected' : '') . '>' . $gn . '</option>', array_keys(CASA_GRUPOS), CASA_GRUPOS)) . '</select></form>';
         if (isset(PESSOAS[$k])) echo '<span class="dica" title="Os cartões dela ou dele caem aqui">dono de cartão</span>';
         else echo '<form method="post" class="apaga">' . $csrf . '<input type="hidden" name="op" value="cat_apagar"><input type="hidden" name="chave" value="' . $h($k) . '">'
             . '<select name="para" required aria-label="Para onde vão os lançamentos de ' . $h($n) . '">' . str_replace('<option value="casa:' . $h($k) . '">', '<option value="casa:' . $h($k) . '" disabled>', $opcoes('', 'Mover para…')) . '</select>'
@@ -681,8 +788,9 @@ if ($doMes || $dinheiro) {
         . '<button class="sec" onclick="return confirm(\'Apagar este gasto?\')">Apagar</button></form>';
     echo '</details>';
 }
-$alerta = $radar['aumentos'] || $radar['repetidas'];
-echo '<details open class="card radar" id="assinaturas"' . ($alerta ? ' open' : '') . '><summary><b>Assinaturas</b> · ' . $brl($radar['mensal']) . ' por mês · ' . $brl($radar['mensal'] * 12) . ' por ano</summary>';
+}
+if ($aba === 'fixas') {
+echo '<section class="ini"><p class="rot">Contas fixas e assinaturas</p><p class="big">' . $brl($radar['mensal']) . ' por mês</p><p>' . $brl($radar['mensal'] * 12) . ' por ano, em ' . count($radar['assinaturas']) . ' contas.</p></section><section class="card radar" id="assinaturas">';
 foreach ($radar['repetidas'] as $a) echo '<div class="l alerta"><span>⚠ ' . $h($a['nome']) . '<small>cobrou ' . $a['vezes'] . ' vezes o mesmo valor neste mês: confira se não é em dobro</small></span><b>' . $brl($a['valor']) . '</b></div>';
 $subiu = array_column($radar['aumentos'], null, 'chave');
 $grupos = [];  // cada negócio com o seu grupo, na ordem dos negócios; "sem dono" no fim
@@ -700,7 +808,9 @@ foreach ($lista as $a) {
 }
 if (!$radar['assinaturas']) echo '<p class="dica">Nenhuma ainda.</p>';
 echo '<p class="dica">Assinatura = o mesmo nome em dois meses seguidos, perto do mesmo dia e com quase o mesmo valor, mais as contas fixas da lista de custos da pousada. Compra parcelada não conta. O que não for, toque em "Não é assinatura". "Em dobro" só avisa quando uma assinatura cobra duas vezes o mesmo valor no mesmo mês da compra.</p>';
-echo '</details>';
+echo '</section>';
+}
+if ($aba === 'ajustes') {
 echo '<details open class="card" id="telegram"' . (in_array($ok, ['tg', 'teste', 'tg_off'], true) || str_contains($msg, 'Telegram') || str_contains($msg, 'mensagem') ? ' open' : '') . '><summary><b>Avisos no Telegram</b> · '
     . (!empty($cfg['tg_chat']) ? 'ligados (@' . $h($cfg['tg_bot']) . ')' : 'desligados') . '</summary>';
 if (empty($cfg['tg_token'])) echo '<form method="post" class="form">' . $csrf . '<input type="hidden" name="op" value="tg_token"><ol class="dica"><li>No Telegram, abra o <b>@BotFather</b> e mande <b>/newbot</b>.</li>'
