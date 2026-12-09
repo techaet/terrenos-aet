@@ -795,8 +795,9 @@ function central_entradas(string $mes): array {
 
 /** As cobranças do cartão que o painel da pousada já conta como pagas "fora da pousada" ($pagos = [['dia' => 'AAAAMMDD', 'valor', 'nome']]):
  *  a primeira palavra do item no nome da cobrança, até 3 dias de distância e o cartão entre 2% abaixo e 12% acima (dólar com spread; o IOF vem
- *  em linha própria). Cada pagamento vale uma vez. -> [ids]. Sem efeitos. */
-function central_fora_casar(array $linhas, array $pagos, string $mes): array {
+ *  em linha própria). Cada pagamento vale uma vez. $semNome = [id => true]: linha que casa só pelo valor igual (até 2 centavos), sem o nome
+ *  (o painel chama de "Gas" o Pix a uma pessoa). -> [ids]. Sem efeitos. */
+function central_fora_casar(array $linhas, array $pagos, string $mes, array $semNome = []): array {
     $dia = fn(string $ymd) => intdiv(mktime(12, 0, 0, (int) substr($ymd, 4, 2), (int) substr($ymd, 6, 2), (int) substr($ymd, 0, 4)), 86400);
     $out = []; $usado = [];
     foreach ($linhas as $l) {
@@ -808,7 +809,9 @@ function central_fora_casar(array $linhas, array $pagos, string $mes): array {
             $w = explode(' ', central_norm((string) $r['nome']))[0];
             $x = (float) $r['valor'] > 0 ? (float) $l['valor'] / (float) $r['valor'] : 0;
             $d = abs($dia((string) $r['dia']) - $dia($quando));
-            if (isset($usado[$i]) || $w === '' || !str_contains(" $n ", " $w ") || $x < 0.98 || $x > 1.12 || $d > 3) continue;
+            $nome = $w !== '' && str_contains(" $n ", " $w ") && $x >= 0.98 && $x <= 1.12;
+            $igual = isset($semNome[(string) $l['id']]) && abs((float) $l['valor'] - (float) $r['valor']) <= 0.02;
+            if (isset($usado[$i]) || $d > 3 || !$nome && !$igual) continue;
             if (abs($x - 1) + $d / 100 < $nota) [$nota, $melhor] = [abs($x - 1) + $d / 100, $i];
         }
         if ($melhor === null) continue;

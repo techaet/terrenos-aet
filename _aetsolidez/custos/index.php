@@ -435,6 +435,20 @@ foreach ([central_mes_soma($mes, -2), central_mes_soma($mes, -1), $mes] as $m)
     foreach ((array) ((($m === $mes ? $p : (central_ler("cache/$m")['dados'] ?? []))['fora']) ?? []) as $i)
         if (preg_match('~pago (\d{2}/\d{2})~', (string) ($i['detalhe'] ?? ''), $x)) $pagosFora[] = ['dia' => central_data_ordem($x[1], $m), 'valor' => (float) $i['valor'], 'nome' => (string) $i['nome']];
 $p['contados_fora'] = central_fora_casar($extras, $pagosFora, $mes);
+// o que o painel da pousada já conta e veio de novo pelo cartão ou pela conta pessoal não soma duas vezes (conferência de 09/12/2026):
+// conta paga que ele já tem (OpenAI, Zen pelo nome; gás pelo valor igual, quando a linha já é da Pousada) e cobrança da Meta da Pousada
+// (o painel conta os anúncios e o WhatsApp pela própria Meta). Os Pix do Inter que ele conta gastam primeiro o pagamento deles.
+$pagosPousada = [];
+foreach ([central_mes_soma($mes, -2), central_mes_soma($mes, -1), $mes] as $m)
+    foreach ((array) ((($m === $mes ? $p : (central_ler("cache/$m")['dados'] ?? []))['pousada']) ?? []) as $i)
+        if (preg_match('~(?:pago|vence) (\d{2}/\d{2})~', (string) ($i['detalhe'] ?? ''), $x)) $pagosPousada[] = ['dia' => central_data_ordem($x[1], $m), 'valor' => (float) $i['valor'], 'nome' => (string) $i['nome']];
+$jaConta = array_flip(array_map('strval', [...(array) ($p['contados'] ?? []), ...$p['contados_fora']]));
+$doInter = array_values(array_filter((array) ($p['banco']['saidas'] ?? []), fn($s) => isset($jaConta[(string) $s['id']])));
+$daPousada = array_filter($extras, fn($l) => !isset($jaConta[(string) $l['id']]) && (($transf + $itens + $pagFatura)[(string) $l['id']] ?? central_regra($regras, central_nome($l))) === 'pousada');
+$semNome = array_fill_keys(array_map('strval', [...array_column($doInter, 'id'), ...array_column($daPousada, 'id')]), true);
+$candidatas = array_values(array_filter($extras, fn($l) => !isset($jaConta[(string) $l['id']])));
+$p['contados'] = [...(array) ($p['contados'] ?? []), ...array_diff(central_fora_casar([...$doInter, ...$candidatas], $pagosPousada, $mes, $semNome), array_column($doInter, 'id')),
+    ...array_column(array_filter($daPousada, fn($l) => central_meta_anuncio(central_nome($l))), 'id')];
 // o IOF vai para o mesmo negócio da compra que o gerou, e a linha diz de qual compra ele é
 $contadosId = array_flip(array_map('strval', (array) ($p['contados'] ?? [])));
 $porId = array_column($extras, null, 'id');
