@@ -13,6 +13,10 @@ const LUCROS = 'lucros';  // distribuição de lucros ao sócio: sai do caixa, n
 const IMPOSTO = 'imposto';
 /** Recarga da OpenAI: dividida pelo uso de cada negócio no mês ($p['openai_partes']). Quem põe é a central, não é escolha da tela. */
 const OPENAI = 'openai';
+/** Recarga do Higgsfield: dividida pelo uso de cada negócio no mês ($p['higgs_partes'], do registro de cada geração). */
+const HIGGS = 'higgsfield';
+/** Destino dividido pelo uso => a chave de $p com as frações. */
+const POR_USO = [OPENAI => 'openai_partes', HIGGS => 'higgs_partes'];
 
 /** As divisões da Casa: as do dono (categorias.json, tela Categorias) ou as de fábrica (CASA). Leo e Fernanda não saem: são os donos dos
  *  cartões (PESSOAS). */
@@ -51,7 +55,7 @@ function central_nome(array $s): string { return trim((string) ($s['descricao'] 
 
 /** Destino válido: um centro, "casa:<parte>" ou NAO_E_CUSTO. */
 function central_destino_ok(string $d): bool {
-    if ($d === NAO_E_CUSTO || $d === ESTORNO || $d === LUCROS || $d === IMPOSTO || $d === OPENAI || isset(CENTROS[$d])) return true;
+    if ($d === NAO_E_CUSTO || $d === ESTORNO || $d === LUCROS || $d === IMPOSTO || isset(POR_USO[$d]) || isset(CENTROS[$d])) return true;
     if (str_contains($d, '+')) return !array_diff($q = explode('+', $d), array_diff(array_keys(CENTROS), ['casa'])) && count(array_unique($q)) === count($q);  // dividido em partes iguais (holding: galeria+pousada)
     return str_starts_with($d, 'casa:') && isset(central_casa()[substr($d, 5)]);
 }
@@ -78,15 +82,15 @@ function central_montar(array $p, array $regras, array $itens, array $extras = [
         if ($d === '' && empty($s['extra'])) $d = central_conhecido((array) ($p['conhecidos'] ?? []), central_nome($s));
         if ($d === '' || !central_destino_ok($d)) { $sem[] = $s; continue; }
         $nota = implode(' · ', array_filter([(string) ($s['nota'] ?? ''), (string) ($s['iof_de'] ?? '')]));
-        if (str_contains($d, '+') || $d === IMPOSTO || $d === OPENAI) {  // dividido (em partes iguais, o imposto pela receita, a OpenAI pelo uso)
+        if (str_contains($d, '+') || $d === IMPOSTO || isset(POR_USO[$d])) {  // dividido (em partes iguais, o imposto pela receita, OpenAI e Higgsfield pelo uso)
             $fr = $d === IMPOSTO ? ((array) ($p['imposto_partes'] ?? []) ?: ['pousada' => 0.5, 'galeria' => 0.5])
-                : ($d === OPENAI ? ((array) ($p['openai_partes'] ?? []) ?: ['tecnologia' => 1.0]) : array_fill_keys(explode('+', $d), 1 / count(explode('+', $d))));
+                : (isset(POR_USO[$d]) ? ((array) ($p[POR_USO[$d]] ?? []) ?: ['tecnologia' => 1.0]) : array_fill_keys(explode('+', $d), 1 / count(explode('+', $d))));
             $q = array_keys($fr); $feito = 0.0;
             foreach ($q as $i => $x) {
                 $parte = $i === count($q) - 1 ? round($v - $feito, 2) : round($v * $fr[$x], 2);
                 $feito += $parte;
                 if ($parte == 0.0) continue;  // fatia pequena demais para um centavo
-                $soma($x, central_nome($s), $parte, implode(' · ', array_filter([$s['data'] ?? '', central_rotulo($d), $d === IMPOSTO || $d === OPENAI ? round($fr[$x] * 100) . '% de R$ ' . number_format($v, 2, ',', '.') : '', $nota])));
+                $soma($x, central_nome($s), $parte, implode(' · ', array_filter([$s['data'] ?? '', central_rotulo($d), $d === IMPOSTO || isset(POR_USO[$d]) ? round($fr[$x] * 100) . '% de R$ ' . number_format($v, 2, ',', '.') : '', $nota])));
             }
             continue;
         }
@@ -217,6 +221,7 @@ function central_rotulo(string $d): string {
     if ($d === LUCROS) return 'Distribuição de lucros';
     if ($d === IMPOSTO) return 'Imposto (Pousada + Galeria, pela receita)';
     if ($d === OPENAI) return 'OpenAI (pelo uso de cada marca)';
+    if ($d === HIGGS) return 'Higgsfield (pelo uso de cada marca)';
     if (str_contains($d, '+')) return implode(' + ', array_map(fn($q) => CENTROS[$q] ?? $q, explode('+', $d))) . ' (dividido)';
     return str_starts_with($d, 'casa:') ? 'Casa · ' . (central_casa()[substr($d, 5)] ?? '?') : (CENTROS[$d] ?? $d);
 }
@@ -303,18 +308,37 @@ function central_iof_casar(array $linhas, string $mes): array {
 function central_openai_linha(string $nome): bool { return central_norm($nome) === 'openai'; }
 
 /** [projeto da OpenAI => US$ gastos] -> [centro => fração do gasto], a menor primeiro (em central_montar a última fica com o arredondamento).
- *  $projetos = [nome do projeto => centro]; projeto fora da lista = tecnologia (sem marca). Sem gasto = []. Sem efeitos. */
-function central_openai_fracoes(array $custos, array $projetos): array {
+ *  $projetos = [nome do projeto => centro]; projeto fora da lista = tecnologia (sem marca). $mover = [[projeto, centro, US$]]: parte do gasto
+ *  de um projeto que é de outro negócio (a série de novelas do Alta Vista saiu pela chave antiga até 09/12/2026). Sem gasto = []. Sem efeitos. */
+function central_openai_fracoes(array $custos, array $projetos, array $mover = []): array {
     $t = [];
-    foreach ($custos as $nome => $v) {
-        $c = (string) ($projetos[$nome] ?? '');
-        $c = isset(CENTROS[$c]) ? $c : 'tecnologia';
-        $t[$c] = ($t[$c] ?? 0.0) + max(0.0, (float) $v);
+    $centro = fn(string $c) => isset(CENTROS[$c]) ? $c : 'tecnologia';
+    foreach ($mover as [$nome, $para, $usd]) {
+        $usd = min(max(0.0, (float) $usd), max(0.0, (float) ($custos[$nome] ?? 0)));
+        $custos[$nome] = (float) ($custos[$nome] ?? 0) - $usd;
+        $t[$centro((string) $para)] = ($t[$centro((string) $para)] ?? 0.0) + $usd;
     }
+    foreach ($custos as $nome => $v) $t[$centro((string) ($projetos[$nome] ?? ''))] = ($t[$centro((string) ($projetos[$nome] ?? ''))] ?? 0.0) + max(0.0, (float) $v);
+    return central_uso_fracoes($t);
+}
+
+/** [centro => valor usado] -> [centro => fração], a menor primeiro; centro que não existe e fatia abaixo de 0,05% saem. Sem uso = []. Sem efeitos. */
+function central_uso_fracoes(array $t): array {
+    $t = array_filter(array_intersect_key($t, CENTROS), fn($v) => $v > 0);
     if (($soma = array_sum($t)) <= 0) return [];
     $t = array_filter(array_map(fn($v) => $v / $soma, $t), fn($f) => $f >= 0.0005);
     asort($t);
     return $t;
+}
+
+/** A cobrança do cartão que é recarga do Higgsfield ("HIGGSFIELD INC"). */
+function central_higgs_linha(string $nome): bool { return str_starts_with(central_norm($nome), 'higgsfield'); }
+
+/** De quem é o gasto do Higgsfield em $mes (Leonardo, 09/12/2026: "nem todo Higgsfield é do Alta Vista, tem que separar quando usar"):
+ *  _dados/uso_higgsfield.json = {meses: {AAAA-MM: {centro: US$}}}, que o Mac manda todo dia (scripts/higgsfield_uso.py: custo real de cada
+ *  modelo pela API do Higgsfield, repartido pelo registro de cada geração, que guarda a marca). Mês sem registro = [] (a linha fica como estava). */
+function central_higgs_partes(string $mes): array {
+    return central_uso_fracoes(array_map('floatval', (array) (central_ler('uso_higgsfield')['meses'][$mes] ?? [])));
 }
 
 /** De quem é o gasto da OpenAI em $mes (Leonardo, 07 e 09/12/2026: é custo de cada marca, um projeto por marca): o custo de cada projeto,
@@ -347,7 +371,7 @@ function central_openai_partes(string $mes): array {
         }
         if (($pg = (string) ($r['next_page'] ?? '')) === '') break;
     }
-    $partes = $erro === '' ? central_openai_fracoes($custos, (array) ($cfg['openai_projetos'] ?? [])) : (array) ($cache['partes'] ?? []);
+    $partes = $erro === '' ? central_openai_fracoes($custos, (array) ($cfg['openai_projetos'] ?? []), (array) ($cfg['openai_mover'][$mes] ?? [])) : (array) ($cache['partes'] ?? []);
     central_gravar("cache/openai-$mes", ['em' => time(), 'partes' => $partes, 'custos' => $erro === '' ? $custos : (array) ($cache['custos'] ?? []), 'erro' => $erro]);
     return [$partes, $erro];
 }

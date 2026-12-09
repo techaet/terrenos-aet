@@ -469,6 +469,9 @@ if ($semConta) {
 [$p['openai_partes'], $oaErro] = central_openai_partes($mes);
 if (array_diff_key($p['openai_partes'], ['tecnologia' => 1]))
     foreach ([...$extras, ...(array) ($p['banco']['saidas'] ?? [])] as $l) if (central_openai_linha(central_nome($l))) $transf[(string) $l['id']] = OPENAI;
+// recarga do Higgsfield: dividida pelo uso de cada negócio no mês, que o Mac manda todo dia (registro de cada geração, com a marca)
+if ($p['higgs_partes'] = central_higgs_partes($mes))
+    foreach ([...$extras, ...(array) ($p['banco']['saidas'] ?? [])] as $l) if (central_higgs_linha(central_nome($l))) $transf[(string) $l['id']] = HIGGS;
 // o IOF vai para o mesmo negócio da compra que o gerou, e a linha diz de qual compra ele é
 $contadosId = array_flip(array_map('strval', (array) ($p['contados'] ?? [])));
 $porId = array_column($extras, null, 'id');
@@ -519,7 +522,7 @@ $aba = (string) ($_GET['aba'] ?? (str_starts_with($op, 'cat_') ? 'categorias' : 
 if (!isset($ABAS[$aba])) $aba = 'inicio';  // a resposta primeiro; o antigo ?aba=resumo cai aqui
 $MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 $mesNome = $MESES[(int) substr($mes, 5) - 1] . ' de ' . substr($mes, 0, 4);
-$corDe = fn(string $d) => $d === ESTORNO ? '#7fa9a6' : ($d === LUCROS ? '#b08d57' : ($d === NAO_E_CUSTO ? '#8a8f96' : ($cores[str_starts_with($d, 'casa:') ? 'casa' : $d] ?? ($d === OPENAI || $d === IMPOSTO ? '#8a4f7d' : '#8a8f96'))));
+$corDe = fn(string $d) => $d === ESTORNO ? '#7fa9a6' : ($d === LUCROS ? '#b08d57' : ($d === NAO_E_CUSTO ? '#8a8f96' : ($cores[str_starts_with($d, 'casa:') ? 'casa' : $d] ?? (isset(POR_USO[$d]) || $d === IMPOSTO ? '#8a4f7d' : '#8a8f96'))));
 $recRotulo = fn(string $d) => $d === 'ignorar' ? 'Transferência / não é receita' : (RECEITA_DESTINOS[$d] ?? $d);
 $recOpcoes = function (string $sel) use ($h, $recRotulo) {
     $o = '<option value="">Escolher…</option>';
@@ -620,7 +623,7 @@ if ($aba === 'lancamentos') {
     $f = $filtroDe($_GET) + ['aba' => 'lancamentos'];
     $f['ver'] ??= 'saidas';  // as saídas primeiro: é o que se procura numa central de custos
     $url = fn(array $muda) => '?' . $h(http_build_query(array_filter($muda + $f, fn($v) => $v !== null && $v !== '')));
-    $doNeg = fn(string $d, string $neg) => $neg === 'transf' ? $d === NAO_E_CUSTO : ($neg === ESTORNO ? $d === ESTORNO : ($neg === 'casa' ? str_starts_with($d, 'casa:') : in_array($neg, $d === OPENAI ? array_keys($p['openai_partes']) : explode('+', $d === IMPOSTO ? 'galeria+pousada' : $d), true)));
+    $doNeg = fn(string $d, string $neg) => $neg === 'transf' ? $d === NAO_E_CUSTO : ($neg === ESTORNO ? $d === ESTORNO : ($neg === 'casa' ? str_starts_with($d, 'casa:') : in_array($neg, isset(POR_USO[$d]) ? array_keys($p[POR_USO[$d]]) : explode('+', $d === IMPOSTO ? 'galeria+pousada' : $d), true)));
     $ver = array_filter($livro, function ($l) use ($f, $doNeg) {
         if ($f['ver'] === 'saidas' && $l['valor'] > 0 || $f['ver'] === 'entradas' && $l['valor'] < 0) return false;
         if (isset($f['conta']) && $l['conta'] !== $f['conta']) return false;
@@ -987,5 +990,9 @@ echo '<details class="card" id="openai"' . ($oaErro !== '' ? ' open' : '') . '><
     : ($p['openai_partes'] ? $h(implode(' · ', array_map(fn($c, $f) => CENTROS[$c] . ' ' . round($f * 100) . '%', array_keys($oaRv = array_reverse($p['openai_partes'], true)), $oaRv))) : 'sem gasto neste mês')) . '</summary>'
     . '<p class="dica">A cobrança "OPENAI" do cartão é uma recarga de crédito da conta inteira. A central pergunta à OpenAI quanto cada projeto (um por marca) gastou no mês e divide cada recarga nessa proporção. Os projetos antigos, de antes das chaves por marca, contam no negócio anotado na configuração; projeto que a central não conhece conta em Tecnologia.</p>'
     . ($oaErro !== '' ? '<p class="erro">' . $h(rtrim($oaErro, '.')) . '. A divisão usa a última resposta guardada.</p>' : '') . '</details>';
+$hgEm = (string) (central_ler('uso_higgsfield')['em'] ?? '');
+echo '<details class="card" id="higgsfield"><summary><b>Higgsfield por marca</b> · ' . ($p['higgs_partes'] ? $h(implode(' · ', array_map(fn($c, $f) => CENTROS[$c] . ' ' . round($f * 100) . '%', array_keys($hgRv = array_reverse($p['higgs_partes'], true)), $hgRv))) : 'sem uso registrado neste mês') . '</summary>'
+    . '<p class="dica">A cobrança "HIGGSFIELD" do cartão é uma recarga de crédito. Cada vídeo gerado fica registrado com a marca da pasta onde foi salvo; a central pega o custo real de cada modelo no mês e divide cada recarga pelo que cada marca usou. Vídeo sem marca conta em Tecnologia. Mês sem registro fica como você classificou.'
+    . ($hgEm !== '' ? ' Último envio do Mac: ' . $h(date('d/m/Y', (int) strtotime($hgEm))) . '.' : ' O Mac ainda não mandou o registro.') . '</p></details>';
 }
 echo '<p class="dica"><a href="?sair=1">Sair</a></p></main></body></html>';
