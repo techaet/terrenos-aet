@@ -1081,14 +1081,17 @@ function central_classificar_ia(array $lancs, array $regras): array {
     return $out;
 }
 
-/** Manda uma mensagem pelo bot da central (token e chat em config.json). */
+/** Manda uma mensagem pelo bot da central (token e chat em config.json) e guarda o texto em _dados/telegram.log. */
 function central_telegram(string $texto, ?array $cfg = null): bool {
     $cfg ??= central_ler('config');
     if (($cfg['tg_token'] ?? '') === '' || ($cfg['tg_chat'] ?? '') === '') return false;
     $ch = curl_init('https://api.telegram.org/bot' . $cfg['tg_token'] . '/sendMessage');
     curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20, CURLOPT_POST => true,
         CURLOPT_POSTFIELDS => ['chat_id' => $cfg['tg_chat'], 'text' => $texto, 'disable_web_page_preview' => 'true']]);
-    return !empty(json_decode((string) curl_exec($ch), true)['ok']);
+    $ok = !empty(json_decode((string) curl_exec($ch), true)['ok']);
+    // o que o bot disse fica guardado (09/12/2026: o Leonardo recebeu avisos errados e não havia como ver quais foram)
+    @file_put_contents(DADOS . '/telegram.log', date('c') . ($ok ? '' : ' NÃO SAIU') . "\n$texto\n\n", FILE_APPEND | LOCK_EX);
+    return $ok;
 }
 
 /** As saídas de cada um dos 3 meses até $mes para o radar: banco (cópia guardada) + cartões. Mês do banco sem cópia é buscado agora. */
