@@ -747,14 +747,15 @@ function central_conta_limpa(array $p): array {
 /** O estado de uma conta fixa em $mes, tirado das linhas de dinheiro do mês ($linhas = saídas do Inter + faturas, extratos e dinheiro):
  *  'pago' (achou linha com as palavras de 'casa', por central_nome_bate; 'valor' = a soma das linhas, 'n' = quantas), 'diferente' (achou, e a soma foge mais de 5% do
  *  esperado), 'fora' (marcada "Paguei por fora" neste mês), 'vencer' (o dia ainda não passou; $hoje = AAAA-MM-DD), 'fatura' (conta de cartão
- *  e a fatura que traz as compras do mês ainda não chegou: $faltaFatura), 'manual' (sem texto para achar: só dá para marcar à mão),
- *  'nao_veio', 'outro_mes' (não é mês desta conta) e 'parada'. Sem efeitos.
+ *  e a fatura que traz as compras do mês ainda não chegou: $faltaFatura), 'sem_busca' (conta sem 'casa': a central não tem como achar; não pede nada),
+ *  'nao_veio', 'outro_mes' (não é mês desta conta) e 'parada'. A linha pode trazer 'marca' (palavras que a tela junta ao nome: "anuncios meta
+ *  <centro>", "whatsapp meta", "imposto"), para a conta achar o que o nome do banco não diz. Sem efeitos.
  *  shortcut: procura no mês inteiro, não "perto do dia"; conta paga no mês vizinho aparece como "não veio": marcar "Paguei por fora". */
 function central_conta_estado(array $c, string $mes, array $linhas, string $hoje, bool $faltaFatura = false): array {
     if (!empty($c['parada'])) return ['estado' => 'parada'];
     if (!empty($c['meses']) && !in_array((int) substr($mes, 5), (array) $c['meses'], true)) return ['estado' => 'outro_mes'];
     $k = central_norm((string) ($c['casa'] ?? ''));
-    $achou = array_filter($linhas, fn($l) => (float) ($l['valor'] ?? 0) > 0 && central_nome_bate($k, central_nome($l)));  // palavras inteiras: "zen" não casa com "frozen"
+    $achou = array_filter($linhas, fn($l) => (float) ($l['valor'] ?? 0) > 0 && central_nome_bate($k, central_nome($l) . ' ' . ($l['marca'] ?? '')));  // palavras inteiras: "zen" não casa com "frozen"
     if ($achou) {
         $v = round(array_sum(array_column($achou, 'valor')), 2);
         $esp = (float) ($c['valor'] ?? 0);
@@ -764,7 +765,7 @@ function central_conta_estado(array $c, string $mes, array $linhas, string $hoje
     $dia = min((int) ($c['dia'] ?? 0) ?: 31, (int) date('t', strtotime("$mes-01")));
     if ($hoje <= sprintf('%s-%02d', $mes, $dia)) return ['estado' => 'vencer'];
     if ($faltaFatura && ($c['forma'] ?? '') === 'Cartão') return ['estado' => 'fatura'];
-    return ['estado' => $k === '' ? 'manual' : 'nao_veio'];
+    return ['estado' => $k === '' ? 'sem_busca' : 'nao_veio'];
 }
 
 const DADOS = __DIR__ . '/_dados';

@@ -456,13 +456,15 @@ $transf = array_filter(central_transferencias([...(array) ($p['banco']['saidas']
 [$metaEv, $metaErro] = central_meta_eventos($mes);
 $metaCasadas = central_meta_casar([...$extras, ...(array) ($p['banco']['saidas'] ?? [])], $metaEv, $mes);
 foreach ($metaCasadas as $id => $centro) { if ($centro === 'pousada') $p['contados'][] = $id; else $transf[$id] ??= $centro; }
+// palavras a mais para o cadastro das contas fixas achar a linha que o nome não identifica (a Meta cobra com um código diferente a cada vez)
+$marcas = array_map(fn($centro) => "anuncios meta $centro", $metaCasadas);
 // o resto da Meta pode ser o WhatsApp da pousada, em dólar: o recibo dele (aba Custos variáveis dela, deste mês e do anterior) diz que a cobrança é dela
 $semConta = array_filter($extras, fn($l) => !isset($metaCasadas[(string) $l['id']]) && central_meta_anuncio(central_nome($l)));
 if ($semConta) {
     $recibos = [];
     foreach ((array) ($p['recibos'] ?? []) as $r)
         if (str_contains(central_norm(($r['nome'] ?? '') . ' ' . ($r['fixo'] ?? '')), 'whatsapp')) $recibos[] = ['dia' => (string) $r['dia'], 'valor' => (float) $r['valor']];
-    foreach (central_whats_casar($semConta, $recibos, $mes) as $id) $p['contados'][] = $id;
+    foreach (central_whats_casar($semConta, $recibos, $mes) as $id) { $p['contados'][] = $id; $marcas[$id] = 'whatsapp meta'; }
 }
 // o IOF vai para o mesmo negócio da compra que o gerou, e a linha diz de qual compra ele é
 $contadosId = array_flip(array_map('strval', (array) ($p['contados'] ?? [])));
@@ -872,13 +874,15 @@ if ($aba === 'fixas') {
 $contas = central_ler('contas');
 $hoje = date('Y-m-d');
 $est = [];
-foreach ($contas as $id => $c) $est[$id] = central_conta_estado($c, $mes, (array) ($radarDados[$mes] ?? []), $hoje, (bool) $falta);
+// a linha leva a marca (anúncio da Meta de um negócio, WhatsApp da Meta, imposto) para a conta achar o que o nome não diz
+$linhasMes = array_map(fn($l) => $l + ['marca' => $marcas[(string) $l['id']] ?? ((($itens[(string) $l['id']] ?? '') ?: central_regra($regras, central_norm(central_nome($l)))) === IMPOSTO ? 'imposto' : '')], (array) ($radarDados[$mes] ?? []));
+foreach ($contas as $id => $c) $est[$id] = central_conta_estado($c, $mes, $linhasMes, $hoje, (bool) $falta);
 $n = array_count_values(array_column($est, 'estado'));
 $doMes = array_filter($est, fn($e) => !in_array($e['estado'], ['outro_mes', 'parada'], true));
 $quantos = fn(string $e, string $um, string $varios) => ($q = $n[$e] ?? 0) ? "$q " . ($q === 1 ? $um : $varios) : '';
 echo '<section class="ini"><p class="rot">Contas fixas de ' . $MESES[(int) substr($mes, 5) - 1] . '</p><p class="big">' . $brl(array_sum(array_column($doMes, 'valor'))) . ' pagos</p><p>'
     . (implode(' · ', array_filter([$quantos('pago', 'paga', 'pagas'), $quantos('diferente', 'com valor diferente', 'com valor diferente'), $quantos('fora', 'paga por fora', 'pagas por fora'), $quantos('vencer', 'a vencer', 'a vencer'),
-        $quantos('fatura', 'esperando a fatura do cartão', 'esperando a fatura do cartão'), $quantos('nao_veio', 'não veio', 'não vieram'), $quantos('manual', 'para você marcar', 'para você marcar')])) ?: 'Nenhuma conta cadastrada.')
+        $quantos('fatura', 'esperando a fatura do cartão', 'esperando a fatura do cartão'), $quantos('nao_veio', 'não veio', 'não vieram'), $quantos('sem_busca', 'sem como conferir', 'sem como conferir')])) ?: 'Nenhuma conta cadastrada.')
     . '</p></section><section class="card radar" id="contas">';
 $meses3 = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 $rotulo = function (array $c, array $e) use ($brl, $h): string {
@@ -890,7 +894,7 @@ $rotulo = function (array $c, array $e) use ($brl, $h): string {
         'fora' => '<b class="pos">✓ Paguei por fora</b>',
         'vencer' => 'A vencer' . $quando,
         'fatura' => 'Esperando a fatura do cartão',
-        'manual' => '<b class="atencao">Marque quando pagar</b> (a central não sabe achar esta conta)',
+        'sem_busca' => 'Sem como conferir: falta dizer como esta conta aparece no banco ou no cartão',
         'nao_veio' => '<b class="atencao">⚠ Não veio' . ($d ? ' (era' . $quando . ')' : '') . '</b>',
         default => '',
     };
@@ -906,7 +910,7 @@ $form = function (string $id, array $c) use ($csrf, $h): string {
         . $campo('Conta', 'conta', 'required maxlength="80" placeholder="ex.: Luz Celesc"') . '<label>De quem é<select name="centro">' . $donos . '</select></label>'
         . $campo('Dia do vencimento (vazio = sem dia certo)', 'dia', 'inputmode="numeric" maxlength="2"') . $campo('Meses (vazio = todo mês; 1 = só em janeiro; 1,4,7,10 = a cada três meses)', 'meses', 'maxlength="30"')
         . '<label>Como é paga<select name="forma">' . $formas . '</select></label>' . $campo('Valor esperado em R$ (vazio = varia)', 'valor', 'inputmode="decimal"')
-        . $campo('Como aparece no banco ou no cartão (um pedaço do nome; vazio = marcar à mão)', 'casa', 'maxlength="40" placeholder="ex.: celesc"')
+        . $campo('Como aparece no banco ou no cartão (um pedaço do nome; "imposto", "whatsapp meta" e "anuncios meta pousada" também valem)', 'casa', 'maxlength="40" placeholder="ex.: celesc"')
         . '<label><input type="checkbox" name="avisar" value="1"' . (!empty($c['avisar']) ? ' checked' : '') . ' style="display:inline;width:auto"> Avisar antes de vencer</label>' . $campo('Avisar quantos dias antes', 'antecedencia', 'inputmode="numeric" maxlength="2"')
         . $campo('Observação', 'obs', 'maxlength="200"')
         . '<label><input type="checkbox" name="parada" value="1"' . (!empty($c['parada']) ? ' checked' : '') . ' style="display:inline;width:auto"> Parada (não renovada ou cancelada: não cobra nem avisa)</label>'
@@ -922,7 +926,7 @@ foreach ($grupos as $g => $lista) {
     foreach ($lista as $id => $c) {
         $e = $est[$id];
         $sub = $g === "\u{FFFF}" ? ($e['estado'] === 'parada' ? 'Parada' : 'Vence em ' . implode(', ', array_map(fn($m) => $meses3[$m - 1], (array) $c['meses'])) . ((int) $c['dia'] ? ', dia ' . (int) $c['dia'] : '')) : $rotulo($c, $e);
-        $marca = in_array($e['estado'], ['vencer', 'fatura', 'manual', 'nao_veio', 'fora'], true)
+        $marca = in_array($e['estado'], ['vencer', 'fatura', 'sem_busca', 'nao_veio', 'fora'], true)
             ? '<form method="post" style="display:inline">' . $csrf . '<input type="hidden" name="op" value="conta_fora"><input type="hidden" name="id" value="' . $h($id) . '"><button class="sec">' . ($e['estado'] === 'fora' ? 'Desmarcar' : 'Paguei por fora') . '</button></form>' : '';
         echo '<div class="l' . (in_array($e['estado'], ['diferente', 'nao_veio'], true) ? ' alerta' : '') . '"><span>' . $h($c['conta']) . '<small>' . $sub . (($c['forma'] ?? '') !== '' ? ' · ' . $h($c['forma']) : '') . (($c['obs'] ?? '') !== '' ? ' · ' . $h($c['obs']) : '') . '</small></span>'
             . '<b>' . (isset($e['valor']) ? $brl($e['valor']) : ((float) $c['valor'] > 0 ? '<span style="color:var(--muted);font-weight:400">' . $brl((float) $c['valor']) . '</span>' : '')) . '</b>' . $marca . '</div>'
@@ -931,7 +935,7 @@ foreach ($grupos as $g => $lista) {
     if ($g === "\u{FFFF}") echo '</details>';
 }
 echo '<details' . ($contas ? '' : ' open') . '><summary><b>Cadastrar conta</b></summary>' . $form('', ['avisar' => true, 'antecedencia' => 3]) . '</details>';
-echo '<p class="dica">O cadastro não soma nada: diz o que se espera e a central procura o pagamento nas linhas do banco e do cartão. O valor em cinza é o esperado; em preto, o que saiu de verdade. "Paguei por fora" é para conta paga por um caminho que a central não lê.</p></section>';
+echo '<p class="dica">O cadastro não soma nada: diz o que se espera e a central procura o pagamento nas linhas do banco e do cartão. O valor em cinza é o esperado; em preto, o que saiu de verdade. Nada precisa ser marcado à mão; "Paguei por fora" existe só para a conta paga por um caminho que a central não lê.</p></section>';
 // o que o radar acha sozinho e ainda não está no cadastro: sugestão
 $sug = array_filter($radar['assinaturas'], fn($a) => !array_filter($contas, fn($c) => central_nome_bate((string) ($c['casa'] ?? ''), $a['chave'])));
 echo '<section class="card radar" id="assinaturas"><h3>Cobranças que se repetem e não estão no cadastro</h3>';
