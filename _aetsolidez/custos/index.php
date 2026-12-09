@@ -493,10 +493,12 @@ $p['pousada'] = central_fora_sem_cartao($pousadaPrevisto, array_filter(central_l
 $t = central_montar($p, $regras, $transf + $itens + $pagFatura, $extras);
 if ($api) {  // tirados = o que a central tira do painel dela (imposto estimado, previsto que o cartão trouxe); extras = o que ela soma (cartão, conta pessoal, Darf, contador)
     $fica = array_map('serialize', $p['pousada']);
+    $ex = central_montar(['pousada' => []] + $p, $regras, $transf + $itens + $pagFatura, $extras)['centros']['pousada']['linhas'];
     header('Content-Type: application/json; charset=utf-8');
     exit(json_encode(['ok' => true, 'mes' => $mes, 'aviso' => $aviso, 'total' => $t['centros']['pousada']['total'],
         'tirados' => array_values(array_filter($pousadaPainel, fn($i) => !in_array(serialize($i), $fica, true))),
-        'extras' => central_montar(['pousada' => []] + $p, $regras, $transf + $itens + $pagFatura, $extras)['centros']['pousada']['linhas']], JSON_UNESCAPED_UNICODE));
+        'imposto' => round(array_sum(array_column(array_filter($ex, fn($l) => str_contains((string) $l['detalhe'], central_rotulo(IMPOSTO))), 'valor')), 2),  // a parte dela do Darf pago, já dentro dos extras
+        'extras' => $ex], JSON_UNESCAPED_UNICODE));
 }
 [$vet, $vetErro] = central_receita_vet($mes);
 $rc = central_receitas($p, ['itens' => $rcDados['itens'] + $transf] + $rcDados, $vet);
