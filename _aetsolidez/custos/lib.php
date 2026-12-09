@@ -281,6 +281,21 @@ function central_whats_casar(array $linhas, array $recibos, string $mes): array 
     return $out;
 }
 
+/** Cada IOF casado (central_iof_casar) entra na linha da compra dele: o 'valor' da compra passa a levar o IOF, 'iof_de' diz quanto é, e a
+ *  linha do IOF sai (Leonardo, 09/12/2026: "não tem por que deixar separado"). IOF sem compra achada continua como linha. Só na leitura:
+ *  o que está guardado não muda. Sem efeitos. */
+function central_iof_juntar(array $linhas, string $mes): array {
+    $linhas = array_values($linhas);
+    $k = array_flip(array_map(fn($l) => (string) $l['id'], $linhas));
+    foreach (central_iof_casar($linhas, $mes) as $iof => $compra) {
+        $v = (float) $linhas[$k[$iof]]['valor'];
+        $linhas[$k[$compra]]['valor'] = round((float) $linhas[$k[$compra]]['valor'] + $v, 2);
+        $linhas[$k[$compra]]['iof_de'] = 'inclui R$ ' . number_format($v, 2, ',', '.') . ' de IOF';
+        unset($linhas[$k[$iof]]);
+    }
+    return array_values($linhas);
+}
+
 /** Cada "IOF despesa no exterior" do cartão ligado à compra que o gerou: o IOF é 3,5% da compra em moeda de fora, no mesmo cartão e no mesmo
  *  dia ou no seguinte (160,60 de n8n -> 5,62 de IOF). A compra mais perto dos 3,5% ganha; cada compra vale uma vez. -> [id do IOF => id da compra]. Sem efeitos. */
 function central_iof_casar(array $linhas, string $mes): array {
@@ -1248,6 +1263,7 @@ function central_linhas_marcadas(string $mes): array {
     foreach ((array) ($p['recibos'] ?? []) as $r)
         if (str_contains(central_norm(($r['nome'] ?? '') . ' ' . ($r['fixo'] ?? '')), 'whatsapp')) $recibos[] = ['dia' => (string) $r['dia'], 'valor' => (float) $r['valor']];
     foreach (central_whats_casar(array_filter($extras, fn($l) => !isset($casadas[(string) $l['id']]) && central_meta_anuncio(central_nome($l))), $recibos, $mes) as $id) $marcas[$id] = 'whatsapp meta';
+    $extras = central_iof_juntar($extras, $mes);  // a conta fixa em moeda de fora mostra o que saiu de verdade, com o IOF
     $regras = central_ler('regras');
     $itens = central_ler('itens');
     return array_map(fn($l) => $l + ['marca' => $marcas[(string) $l['id']] ?? ((($itens[(string) $l['id']] ?? '') ?: central_regra($regras, central_norm(central_nome($l)))) === IMPOSTO ? 'imposto' : '')], [...$saidas, ...$extras]);

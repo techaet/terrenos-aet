@@ -35,15 +35,8 @@ if (array_diff_key($p['openai_partes'], ['tecnologia' => 1]))
 // recarga do Higgsfield: dividida pelo uso de cada negócio no mês, que o Mac manda todo dia (registro de cada geração, com a marca)
 if ($p['higgs_partes'] = central_higgs_partes($mes))
     foreach ([...$extras, ...(array) ($p['banco']['saidas'] ?? [])] as $l) if (central_higgs_linha(central_nome($l))) $transf[(string) $l['id']] = HIGGS;
-// o IOF vai para o mesmo negócio da compra que o gerou, e a linha diz de qual compra ele é
-$contadosId = array_flip(array_map('strval', (array) ($p['contados'] ?? [])));
-$porId = array_column($extras, null, 'id');
-foreach (central_iof_casar($extras, $mes) as $iof => $compra) {
-    $c = $porId[$compra];
-    $dest = isset($contadosId[$compra]) ? 'pousada' : ($transf[$compra] ?? (isset($itens[$compra]) ? (isset($c['confira']) ? '' : $itens[$compra]) : ($pagFatura[$compra] ?? central_regra($regras, central_nome($c)))));
-    if ($dest !== '') $transf[$iof] = $dest;  // compra em dúvida: o IOF espera por ela
-    foreach ($extras as $k => $l) if ((string) $l['id'] === $iof) $extras[$k]['iof_de'] = 'IOF de ' . central_nome($c) . ' (' . substr((string) $c['data'], 0, 5) . ', ' . $brl((float) $c['valor']) . ')';
-}
+// o IOF entra na linha da compra que o gerou (depois de casar a Meta e o WhatsApp, que comparam o valor sem IOF)
+$extras = central_iof_juntar($extras, $mes);
 // imposto: o Darf pago de verdade, dividido pela receita (Leonardo, 08/12/2026)
 $p['imposto_partes'] = central_imposto_partes($mes);
 $t = central_montar($p, $regras, $transf + $itens + $pagFatura, $extras);

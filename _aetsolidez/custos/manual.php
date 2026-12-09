@@ -38,7 +38,8 @@ Barra fixa no alto: o mês (as setas trocam; tocar no nome do mês abre o calend
 Todos os movimentos do mês numa lista só: saídas e entradas do Inter, compras das faturas, movimentos dos extratos e gastos em dinheiro.
 Cada linha tem a categoria (o destino) e, à direita, quem decidiu:
 - painel: o painel da pousada reconhece como custo dela (não se muda aqui).
-- auto: a Central achou sozinha. Transferência entre as suas contas, pagamento da fatura, cobrança da Meta casada com a conta de anúncio, OpenAI e Higgsfield divididos pelo uso, IOF que segue a compra.
+- auto: a Central achou sozinha. Transferência entre as suas contas, pagamento da fatura, cobrança da Meta casada com a conta de anúncio, OpenAI e Higgsfield divididos pelo uso.
+- IOF: o IOF de compra em moeda de fora não é linha separada. Ele entra na linha da compra que o gerou (o valor da linha já é compra + IOF, e o detalhe diz "inclui R$ X de IOF"). Só fica como linha sozinha o IOF cuja compra a Central não achou.
 - regra: uma regra de nome decidiu.
 - IA: palpite da inteligência artificial ao ler a fatura. "a conferir": a IA ficou em dúvida.
 - sem marca: você escolheu.
