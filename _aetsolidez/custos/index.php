@@ -322,6 +322,25 @@ if ($op === 'fatura') {  // faturas e extratos (um ou vários; PDF, OFX, CSV): a
         $voltar('mes=' . ($lidas ? central_ler('faturas')[end($lidas)]['mes'] : $mes) . '&ok=fatura');
     }
 }
+if ($op === 'fatura_linha') {  // linha que a leitura pulou (a IA engole uma repetida): entra na fatura como as outras
+    $fid = (string) ($_POST['fatura'] ?? '');
+    $faturas = central_ler('faturas');
+    $fa = $faturas[$fid] ?? null;
+    $v = central_valor_br((string) ($_POST['valor'] ?? ''));
+    $desc = trim(mb_substr((string) ($_POST['descricao'] ?? ''), 0, 80));
+    $dia = preg_match('~^\d{2}/\d{2}$~', (string) ($_POST['data'] ?? '')) ? (string) $_POST['data'] : '';
+    if (!$fa || ($fa['tipo'] ?? '') === 'extrato' || !$v || $desc === '' || $dia === '') $msg = 'Escolha a fatura e diga o dia (dd/mm), o nome e o valor da linha que faltou.';
+    else {
+        $tudo = central_ler('lancamentos');
+        $dela = array_filter($tudo, fn($l) => ($l['fatura'] ?? '') === $fid);
+        $id = "$fid-x" . count($dela);
+        $nova = ['id' => $id] + current(central_fatura_lancamentos($fid, (string) $fa['cartao'], (string) $fa['mes'], [['data' => $dia, 'descricao' => $desc, 'valor' => $v, 'parcela' => '', 'final' => '']], '', (string) ($fa['pessoa'] ?? '')));
+        central_gravar('lancamentos', $tudo + [$id => $nova]);
+        $faturas[$fid] = ['soma' => round((float) $fa['soma'] + $v, 2), 'despesas' => round((float) ($fa['despesas'] ?? central_so_despesas($dela)) + max(0.0, $v), 2), 'n' => (int) $fa['n'] + 1] + $fa;
+        central_gravar('faturas', $faturas);
+        $voltar('mes=' . $fa['mes'] . '&aba=ajustes&ok=fatura_linha');
+    }
+}
 if ($op === 'desfazer') {  // tira a fatura (ou o extrato) e as linhas dela
     $fid = (string) ($_POST['fatura'] ?? '');
     $faturas = central_ler('faturas');
@@ -463,13 +482,16 @@ $p['imposto_partes'] = central_imposto_partes($mes);
 $p['pousada'] = array_values(array_filter((array) ($p['pousada'] ?? []), fn($i) => ($i['nome'] ?? '') !== 'Imposto'));
 $foraPrevisto = (array) ($p['fora'] ?? []);
 $p['fora'] = central_fora_sem_cartao($foraPrevisto, central_ler('lancamentos'), $mes);
+// o mesmo para o previsto da própria pousada (OpenAI): a cobrança de verdade do cartão, já posta em Pousada ou Tecnologia, fica no lugar
+$pousadaPrevisto = (array) $p['pousada'];
+$p['pousada'] = central_fora_sem_cartao($pousadaPrevisto, array_filter(central_ler('lancamentos'), fn($l) => in_array($itens[(string) $l['id']] ?? central_regra($regras, central_nome($l)), ['pousada', 'tecnologia'], true)), $mes);
 $t = central_montar($p, $regras, $transf + $itens + $pagFatura, $extras);
 [$vet, $vetErro] = central_receita_vet($mes);
 $rc = central_receitas($p, ['itens' => $rcDados['itens'] + $transf] + $rcDados, $vet);
 $qp = central_quem_se_paga($t, $rc['receitas']);
 $radarNao = central_ler('radar_nao');
 $radar = central_radar(central_radar_dados($mes), $mes, $regras, $itens, $radarNao);
-$radar['assinaturas'] = central_radar_painel($radar['assinaturas'], ['fora' => $foraPrevisto] + $p, $radarNao);
+$radar['assinaturas'] = central_radar_painel($radar['assinaturas'], ['fora' => $foraPrevisto, 'pousada' => $pousadaPrevisto] + $p, $radarNao);
 $radar['mensal'] = round(array_sum(array_column($radar['assinaturas'], 'valor')), 2);
 // o resumo do mês fica guardado para a tela Início comparar com os outros meses
 // shortcut: só os meses já abertos têm resumo; se a comparação precisar de mês nunca aberto, calcular no cron.php
@@ -560,7 +582,7 @@ if ($ok === 'fatura') {
     }
     foreach ((array) ($fl['erros'] ?? []) as $e) echo '<div class="erro">' . $h($e) . '</div>';
 } elseif ($ok !== '') echo '<div class="ok">' . $h(['regra' => 'Regra esquecida.', 'desfeita' => 'Arquivo desfeito.', 'dinheiro' => 'Gasto em dinheiro lançado.', 'apagado' => 'Gasto apagado.', 'regra_nova' => 'Regra criada.' . (($n = (int) ($_GET['n'] ?? 0)) ? " $n lançamento(s) que a IA tinha classificado passaram a seguir a regra." : ''), 'regra_mudou' => 'Regra mudada.',
-    'tg' => 'Telegram gravado.', 'teste' => 'Mensagem de teste enviada.', 'tg_off' => 'Telegram desligado.', 'meta' => 'Chave da Meta gravada. Confira o negócio de cada conta.', 'meta_contas' => 'Contas de anúncio gravadas.', 'meta_off' => 'Anúncios da Meta desligados.', 'cat_grupo' => 'Grupo mudado.', 'cat_nova' => 'Divisão criada.', 'cat_nome' => 'Nome mudado.', 'cat_apagada' => 'Divisão apagada; os lançamentos e as regras dela foram para a escolhida.'][$ok] ?? 'Guardado. As próximas contas do mesmo fornecedor já vão para o lugar certo.') . '</div>';
+    'tg' => 'Telegram gravado.', 'teste' => 'Mensagem de teste enviada.', 'tg_off' => 'Telegram desligado.', 'meta' => 'Chave da Meta gravada. Confira o negócio de cada conta.', 'meta_contas' => 'Contas de anúncio gravadas.', 'meta_off' => 'Anúncios da Meta desligados.', 'cat_grupo' => 'Grupo mudado.', 'fatura_linha' => 'Linha acrescentada à fatura.', 'cat_nova' => 'Divisão criada.', 'cat_nome' => 'Nome mudado.', 'cat_apagada' => 'Divisão apagada; os lançamentos e as regras dela foram para a escolhida.'][$ok] ?? 'Guardado. As próximas contas do mesmo fornecedor já vão para o lugar certo.') . '</div>';
 if ($msg) echo '<div class="erro">' . $h($msg) . '</div>';
 if ($aviso) echo '<div class="erro">' . $h($aviso) . '</div>';
 if (($p['banco']['erro'] ?? '') !== '') echo '<div class="erro">Banco Inter: ' . $h($p['banco']['erro']) . '</div>';
@@ -694,7 +716,7 @@ if ($aba === 'inicio') {
         $porque = $ini['subiu'] ? ' O que mais subiu em relação a ' . $antNome . ': ' . implode(' e ', array_map(fn($k, $d) => $h(CENTROS[$k]) . ' (+' . $r0($d) . ')', array_keys($ini['subiu']), $ini['subiu'])) . '.'
             . (!empty($ant['falta']) ? ' Cuidado: ' . $antNome . ' está sem ' . $faltaTxt($ant['falta']) . ', então parte dessa alta é só dado que faltava.' : '') : '';
         echo '<p class="big ' . ($ini['resultado'] < 0 ? 'neg' : 'pos') . '">' . ($ini['resultado'] < 0 ? '▼ Faltaram ' : '▲ Sobraram ') . $r0($ini['resultado']) . '</p>'
-            . '<p>Entraram ' . $r0($ini['entrou']) . ' e saíram ' . $r0($ini['saiu']) . '.' . $porque . ($qp['faltou'] ? ' Um negócio está sem dado de receita e ficou fora da conta.' : '') . '</p>';
+            . '<p>Entraram ' . $r0($ini['entrou']) . (($ap = (float) ($resumoMes['receitas']['aet'] ?? 0)) && $vista !== 'casa' ? ' (' . $r0($ap) . ' de aporte de sócio)' : '') . ' e saíram ' . $r0($ini['saiu']) . '.' . $porque . ($qp['faltou'] ? ' Um negócio está sem dado de receita e ficou fora da conta.' : '') . '</p>';
     }
     echo '</section>';
     if ($resumoMes['falta'] && !$andamento) echo '<div class="aviso">Este mês está incompleto: falta ' . $faltaTxt($resumoMes['falta']) . '. <a href="?mes=' . $mes . '&amp;aba=lancamentos">Enviar agora</a></div>';
@@ -717,6 +739,8 @@ if ($aba === 'inicio') {
         $d = $ant && !$andamento ? ($dif ? $sinal($dif) . ' que ' . $mes3($antMes) : 'igual a ' . $mes3($antMes)) : round($v / max($ini['saiu'], 0.01) * 100) . '% do mês';
         echo '<details class="pf"' . ($vista === 'casa' ? ' open' : '') . '><summary><span>' . $h(CENTROS[$k]) . '</span><span class="tr"><i style="width:' . round(max(0, $v) / max($mx, 0.01) * 100, 1) . '%"></i></span><span class="v">' . $r0($v) . '<small>' . $d . '</small></span></summary><div class="det">';
         if ($k === 'casa') {
+            if ($qp['renda']) echo '<div class="kv"><span>Renda da casa</span><b>' . $brl($qp['renda']) . '</b></div><div class="kv"><span>Gasto</span><b>' . $brl($v) . '</b></div>'
+                . '<div class="kv"><span>Falta os negócios cobrirem</span><b class="' . ($qp['renda'] - $v < 0 ? 'neg' : 'pos') . '">' . $sinal($qp['renda'] - $v) . '</b></div>';
             $porG = [];
             foreach ($t['casa'] as $div => $x) $porG[central_casa_grupo((string) $div, $grupos)][$div] = $x;
             $mxc = max(array_map('abs', $t['casa']) ?: [1]) ?: 1;
@@ -727,7 +751,7 @@ if ($aba === 'inicio') {
             }
         } else {
             $x = $qp['negocios'][$k] ?? null;
-            if ($x && !$x['sem_receita'] && $x['receita'] !== null) echo '<div class="kv"><span>Receita</span><b>' . $brl($x['receita']) . '</b></div><div class="kv"><span>Custo</span><b>' . $brl($x['custo']) . '</b></div>'
+            if ($x && !$x['sem_receita'] && $x['receita'] !== null) echo '<div class="kv"><span>' . ($k === 'aet' ? 'Aporte de sócio' : 'Receita') . '</span><b>' . $brl($x['receita']) . '</b></div><div class="kv"><span>Custo</span><b>' . $brl($x['custo']) . '</b></div>'
                 . '<div class="kv"><span>Resultado</span><b class="' . ($x['resultado'] < 0 ? 'neg' : 'pos') . '">' . $sinal((float) $x['resultado']) . '</b></div>';
             if (count($serie) > 1) {
                 $mxs = max(array_map(fn($s) => (float) ($s['custos'][$k] ?? 0), $serie)) ?: 1;
@@ -747,7 +771,7 @@ if ($aba === 'inicio') {
         $pt = [];
         foreach ($qp['negocios'] as $n => $x) if ($x['resultado']) $pt[$n] = (float) $x['resultado'];
         if ($qp['tecnologia']) $pt['tecnologia'] = -$qp['tecnologia'];
-        if ($vista === 'tudo' && $qp['casa']) $pt['casa'] = -$qp['casa'];
+        if ($vista === 'tudo' && $qp['casa']) $pt['casa'] = $qp['renda'] - $qp['casa'];
         arsort($pt);
         $mxp = max(array_map('abs', $pt) ?: [1]);
         $fim = $vista === 'tudo' ? $qp['final'] : $qp['sobra'];
@@ -844,6 +868,12 @@ if ($doMes || $dinheiro) {
     foreach ($dinheiro as $l) echo '<form method="post" class="l">' . $csrf . '<input type="hidden" name="op" value="apagar"><input type="hidden" name="id" value="' . $h($l['id']) . '">'
         . '<span>' . $h($l['descricao']) . '<small>' . $h($l['data'] . ' · dinheiro · ' . central_rotulo((string) ($itens[$l['id']] ?? ''))) . '</small></span><b>' . $brl((float) $l['valor']) . '</b>'
         . '<button class="sec" onclick="return confirm(\'Apagar este gasto?\')">Apagar</button></form>';
+    $semBater = array_filter($doMes, fn($fa, $fid) => ($fa['tipo'] ?? '') !== 'extrato' && !central_fatura_bate($fa['total'] ?? null, (float) $fa['soma'], $desp($fid, $fa)), ARRAY_FILTER_USE_BOTH);
+    if ($semBater) {
+        echo '<details class="filtros"><summary class="pill">Faltou uma linha numa fatura? ▾</summary><form method="post" class="l">' . $csrf . '<input type="hidden" name="op" value="fatura_linha"><select name="fatura" aria-label="Fatura">';
+        foreach ($semBater as $fid => $fa) echo '<option value="' . $h($fid) . '">' . $h($fa['cartao']) . ' · faltam ' . $brl((float) $fa['total'] - (float) $fa['soma']) . '</option>';
+        echo '</select><input name="data" placeholder="dd/mm" size="5" required aria-label="Dia da compra"><input name="descricao" placeholder="Nome como está na fatura" required aria-label="Nome"><input name="valor" placeholder="Valor" size="8" inputmode="decimal" required aria-label="Valor"><button>Acrescentar</button></form></details>';
+    }
     echo '</details>';
 }
 }

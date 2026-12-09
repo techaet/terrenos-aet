@@ -681,7 +681,8 @@ function central_radar_avisos(array $r, array $estado, string $mes, callable $br
 const NEGOCIOS = ['pousada', 'veterinaria', 'galeria', 'altavista', 'terrenos', 'aet'];
 const SEM_RECEITA = ['altavista', 'terrenos', 'aet'];
 /** Destinos de uma entrada do Inter. "pousada" = já está no faturamento do painel dela, não soma de novo. */
-const RECEITA_DESTINOS = ['galeria' => 'Galeria', 'veterinaria' => 'Veterinária', 'pousada' => 'Pousada (já no painel)', 'ignorar' => 'Não é receita'];
+// casa = renda da família (Pix recebido na conta pessoal); aet = aporte de sócio na operação da AET (Leonardo, 09/12/2026)
+const RECEITA_DESTINOS = ['galeria' => 'Galeria', 'veterinaria' => 'Veterinária', 'pousada' => 'Pousada (já no painel)', 'casa' => 'Renda da casa', 'aet' => 'Aporte de sócio (AET Solidez)', 'ignorar' => 'Não é receita'];
 
 /** Receita de cada negócio no mês: pousada = o faturamento do painel dela; veterinária = os pagamentos do TechVet ($vet; null = não
  *  respondeu); galeria (e outra, se o dono escolher) = as entradas do Inter que ele ensinou ($r = ['regras' => [nome => destino],
@@ -708,7 +709,8 @@ function central_quem_se_paga(array $m, array $receitas): array {
     foreach (NEGOCIOS as $n) {
         $custo = (float) $m['centros'][$n]['total'];
         $sem = in_array($n, SEM_RECEITA, true);
-        $rec = $sem ? 0.0 : ($receitas[$n] ?? null);
+        $rec = $sem ? (float) ($receitas[$n] ?? 0) : ($receitas[$n] ?? null);  // negócio sem receita só tem o aporte de sócio, se houver
+        $sem = $sem && !$rec;
         if ($rec === null) { $faltou = true; $lin[$n] = ['receita' => null, 'custo' => $custo, 'resultado' => null, 'sem_receita' => false]; continue; }
         $res = round($rec - $custo, 2);
         $soma = round($soma + $res, 2);
@@ -717,7 +719,8 @@ function central_quem_se_paga(array $m, array $receitas): array {
     $tec = (float) $m['centros']['tecnologia']['total'];
     $casa = (float) $m['centros']['casa']['total'];
     $sobra = round($soma - $tec, 2);
-    return ['negocios' => $lin, 'soma' => $soma, 'tecnologia' => $tec, 'sobra' => $sobra, 'casa' => $casa, 'final' => round($sobra - $casa, 2), 'faltou' => $faltou];
+    $renda = round((float) ($receitas['casa'] ?? 0), 2);  // a renda da casa paga a casa antes da sobra dos negócios
+    return ['negocios' => $lin, 'soma' => $soma, 'tecnologia' => $tec, 'sobra' => $sobra, 'casa' => $casa, 'renda' => $renda, 'final' => round($sobra - $casa + $renda, 2), 'faltou' => $faltou];
 }
 
 // ---------- Início: a resposta primeiro (redesenho de 08/12/2026) ----------
@@ -734,14 +737,14 @@ function central_casa_grupo(string $chave, array $escolhidos = []): string {
  *  $receitas = central_receitas()['receitas']. Só o que não é zero. Sem efeitos. */
 function central_resumo(array $t, array $qp, array $receitas): array {
     return ['custos' => array_filter(array_map(fn($c) => (float) $c['total'], $t['centros'])),
-        'receitas' => array_filter(array_map('floatval', array_intersect_key($receitas, array_flip(NEGOCIOS)))), 'final' => (float) $qp['final']];
+        'receitas' => array_filter(array_map('floatval', array_intersect_key($receitas, array_flip([...NEGOCIOS, 'casa'])))), 'final' => (float) $qp['final']];
 }
 
 /** Os números do alto da tela Início. $a = central_resumo do mês; $ant = o do mês anterior (ou []); $vista = tudo | negocios | casa.
  *  -> ['entrou', 'saiu', 'resultado', 'custos' => os da vista, 'subiu' => [centro => alta em R$], as 2 maiores]. Sem efeitos. */
 function central_inicio(array $a, array $ant, string $vista): array {
     $custos = array_filter($a['custos'], fn($k) => $vista === 'tudo' || ($vista === 'casa') === ($k === 'casa'), ARRAY_FILTER_USE_KEY);
-    $entrou = round(array_sum($a['receitas']), 2);
+    $entrou = round(array_sum(array_filter($a['receitas'], fn($k) => $vista === 'tudo' || ($vista === 'casa') === ($k === 'casa'), ARRAY_FILTER_USE_KEY)), 2);
     $saiu = round(array_sum($custos), 2);
     $subiu = [];
     if ($ant) foreach ($custos as $k => $v) if (($d = round($v - (float) ($ant['custos'][$k] ?? 0), 2)) > 0) $subiu[$k] = $d;
