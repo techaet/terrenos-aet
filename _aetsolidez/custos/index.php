@@ -324,7 +324,7 @@ if ($op === 'fatura') {  // faturas e extratos (um ou vários; PDF, OFX, CSV): a
         } else {
             $mesF = $r['vencimento'] !== '' ? substr($r['vencimento'], 0, 7) : $mes;
             $novos = central_fatura_lancamentos($fid, $cartao, $mesF, $r['linhas'], '', $fi['pessoa'], $fi['donos']);
-            $extra = ['vencimento' => $r['vencimento'], 'total' => $r['total']];
+            $extra = ['vencimento' => $r['vencimento'], 'total' => $r['total'], 'compras_ate' => $r['compras_ate']];
         }
         [$novos, $classe] = central_classificar_aplicar($novos, central_classificar_ia($novos, $regras), $regras);
         central_gravar('lancamentos', central_ler('lancamentos') + $novos);

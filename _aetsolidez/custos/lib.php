@@ -828,6 +828,8 @@ function central_faltam_faturas(array $faturas, string $mes, array $lanc): array
     $tem = [];
     foreach ($faturas as $f) $tem[(($f['tipo'] ?? '') === 'extrato' ? 'Conta ' : 'Cartão ') . ($f['cartao'] ?? '')] = false;
     foreach ($lanc as $l) if (isset($tem[$c = (string) ($l['historico'] ?? '')]) && central_mes_custo($l) > $mes) $tem[$c] = true;
+    // a fatura diz até que dia cobre ('compras_ate'): cobriu o mês inteiro = completo, mesmo sem compra depois (09/12/2026: a de dezembro ia até 30/11)
+    foreach ($faturas as $f) if (($f['compras_ate'] ?? '') >= date('Y-m-t', strtotime("$mes-01"))) $tem['Cartão ' . ($f['cartao'] ?? '')] = true;
     return array_map(fn($c) => (string) preg_replace('~^Cartão ~u', '', $c), array_keys(array_filter($tem, fn($x) => !$x)));
 }
 /** Para o aviso de mês incompleto dizer o que falta de verdade: até que dia $nome (um nome de central_faltam_faturas) foi lido e quando
@@ -837,7 +839,7 @@ function central_falta_detalhe(string $nome, array $faturas, array $lanc): array
     $conta = str_starts_with($nome, 'Conta ');
     $h = $conta ? $nome : "Cartão $nome"; $ate = ''; $venc = '';
     foreach ($lanc as $l) if (($l['historico'] ?? '') === $h && !(preg_match('~^(\d+)/\d+$~', (string) ($l['parcela'] ?? ''), $p) && (int) $p[1] > 1)) $ate = max($ate, central_data_ordem((string) ($l['data'] ?? ''), (string) ($l['mes'] ?? '')));
-    if (!$conta) foreach ($faturas as $f) if (($f['tipo'] ?? '') !== 'extrato' && ($f['cartao'] ?? '') === $nome) $venc = max($venc, (string) ($f['vencimento'] ?? ''));
+    if (!$conta) foreach ($faturas as $f) if (($f['tipo'] ?? '') !== 'extrato' && ($f['cartao'] ?? '') === $nome) { $venc = max($venc, (string) ($f['vencimento'] ?? '')); $ate = max($ate, str_replace('-', '', (string) ($f['compras_ate'] ?? ''))); }
     return ['ate' => $ate === '00000000' ? '' : $ate, 'vence' => $venc === '' ? '' : date('Y-m-d', strtotime("$venc +1 month"))];
 }
 /** Só os cartões de central_faltam_faturas (a conta fixa paga no cartão espera a fatura, não o extrato). */
@@ -1062,7 +1064,7 @@ function central_ia_json(string $sistema, string|array $conteudo, bool $rapido =
 const DOC_IA = 'Você lê um documento financeiro brasileiro (o PDF, ou o texto tirado dele, que pode ser só um pedaço): uma FATURA de cartão de crédito ou um EXTRATO de conta bancária. Devolva só JSON: '
     . '{"tipo":"fatura" ou "extrato" ou "outro","banco":"nome do banco ou emissor (ex.: Nubank, Itaú, Santander) ou vazio","titular":"nome do titular como está escrito ou vazio",'
     . '"final":"4 últimos dígitos do cartão do titular (fatura) ou da conta (extrato), ou vazio","cartoes":[{"final":"4 dígitos","nome":"nome impresso nesse cartão"}],'
-    . '"vencimento":"AAAA-MM-DD ou vazio","total":número ou null,"saldo_inicial":número ou null,"saldo_final":número ou null,'
+    . '"vencimento":"AAAA-MM-DD ou vazio","compras_ate":"AAAA-MM-DD: na fatura, o último dia do período de compras que ela cobre (ex.: compras realizadas até 30/11; Esta Fatura 29/10/26 a 30/11/26), ou vazio","total":número ou null,"saldo_inicial":número ou null,"saldo_final":número ou null,'
     . '"linhas":[{"data":"DD/MM/AAAA, ou DD/MM se o ano não aparece","descricao":"texto","valor":número,"parcela":"N/M ou vazio","final":"4 dígitos do cartão desta compra, se a fatura separa por cartão, ou vazio"}]}. '
     . 'FATURA: em "linhas", cada compra, parcela, assinatura, tarifa, anuidade, juros, multa e IOF lançados NESTA fatura (seções como Despesas, Compras, Parcelamentos, Lançamentos), com o valor em reais; quando há R$ e US$, use o R$. '
     . 'Compra = positivo; estorno ou crédito = negativo. "IOF DESPESA NO EXTERIOR" é uma linha (data = a da compra de antes dela); "COTAÇÃO DOLAR" não é. '
@@ -1135,9 +1137,10 @@ function central_documento_junta(array $pedacos): array {
     arsort($tipos);
     $tipo = (string) (array_key_first($tipos) ?? '');
     if ($tipo === '') return ['erro' => 'Não parece fatura de cartão nem extrato de conta.'];
-    $r = ['tipo' => $tipo, 'linhas' => [], 'ficha' => central_fatura_ficha($pedacos), 'vencimento' => '', 'total' => null, 'saldo_inicial' => null, 'saldo_final' => null];
+    $r = ['tipo' => $tipo, 'linhas' => [], 'ficha' => central_fatura_ficha($pedacos), 'vencimento' => '', 'compras_ate' => '', 'total' => null, 'saldo_inicial' => null, 'saldo_final' => null];
     foreach ($pedacos as $j) {
         if ($r['vencimento'] === '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($j['vencimento'] ?? ''))) $r['vencimento'] = $j['vencimento'];
+        if ($r['compras_ate'] === '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($j['compras_ate'] ?? ''))) $r['compras_ate'] = $j['compras_ate'];
         if ($r['total'] === null && is_numeric($j['total'] ?? null) && $j['total'] > 0) $r['total'] = round((float) $j['total'], 2);
         if ($r['saldo_inicial'] === null && is_numeric($j['saldo_inicial'] ?? null)) $r['saldo_inicial'] = round((float) $j['saldo_inicial'], 2);
         if (is_numeric($j['saldo_final'] ?? null)) $r['saldo_final'] = round((float) $j['saldo_final'], 2);
