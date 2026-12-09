@@ -311,7 +311,7 @@ if ($op === 'fatura') {  // faturas e extratos (um ou vários; PDF, OFX, CSV): a
         $itens = central_ler('itens') + $classe;
         central_gravar('itens', $itens);
         $faturas[$fid] = $extra + ['cartao' => $cartao, 'banco' => $fi['banco'], 'titular' => $fi['titular'], 'pessoa' => $fi['pessoa'], 'final' => $fi['final'], 'mes' => $mesF,
-            'soma' => round(array_sum(array_column($r['tipo'] === 'fatura' ? $r['linhas'] : $novos, 'valor')), 2), 'n' => count($novos),
+            'soma' => round(array_sum(array_column($r['tipo'] === 'fatura' ? $r['linhas'] : $novos, 'valor')), 2), 'despesas' => central_so_despesas($r['linhas']), 'n' => count($novos),
             'conferir' => count(array_filter($novos, fn($l) => isset($l['confira']))), 'arquivo' => $nome, 'em' => date('c')];
         central_gravar('faturas', $faturas);
         central_radar_avisar($mesF);
@@ -507,8 +507,8 @@ $linha = function (array $l) use ($h, $brl, $corDe, $recRotulo, $marca, $aba) {
     return '<div class="lin' . ($ent ? ' ent' : '') . ($l['conferir'] ? ' conf' : '') . '" id="l-' . $h($l['id']) . '" data-id="' . $h($l['id']) . '" data-tipo="' . $l['tipo'] . '" data-k="' . $h(central_norm($l['descricao']))
         . '" data-nome="' . $h($l['descricao']) . '" data-por="' . $h($d === '' ? '' : $l['por']) . '" data-d="' . $h($d) . '" data-v="' . abs($l['valor']) . '">'
         . ($l['por'] === 'painel' ? '<span></span>' : '<input type="checkbox" class="ck" aria-label="Marcar ' . $h($l['descricao']) . '">')
-        . '<span class="d">' . $h(substr($l['data'], 0, 5)) . '</span><span class="n">' . $h($l['descricao']) . '<small>' . $h(implode(' · ', array_filter([$l['conta'], $l['detalhe']]))) . '</small></span>'
-        . '<b class="v">' . ($ent ? '+' : '−') . $brl(abs($l['valor'])) . '</b>' . $cat . ($aba === 'classificar' && $l['conferir'] && $d !== ''  // palpite: um toque confirma
+        . '<span class="d">' . $h(substr($l['data'], 0, 5)) . '</span><span class="n">' . $h($l['descricao']) . '<small>' . $h(implode(' · ', array_filter([$l['conta'], $l['detalhe'], !$ent && $l['valor'] > 0 ? 'estorno: dinheiro de volta' : '']))) . '</small></span>'
+        . '<b class="v' . (!$ent && $l['valor'] > 0 ? ' pos' : '') . '">' . ($l['valor'] > 0 ? '+' : '−') . $brl(abs($l['valor'])) . '</b>' . $cat . ($aba === 'classificar' && $l['conferir'] && $d !== ''  // palpite: um toque confirma
             ? '<span class="m tem"><button type="button" class="certo" aria-label="O palpite de ' . $h($l['descricao']) . ' está certo">✓ Certo</button></span>'
             : '<span class="m">' . ($d === '' ? '' : $marca[$l['por']]) . '</span>') . '</div>';
 };
@@ -537,11 +537,11 @@ if ($ok === 'fatura') {
             . ($fa['repetidas'] ? ' ' . $fa['repetidas'] . ' movimentos já estavam lidos e não entraram de novo.' : '')
             . (($fa['pessoa'] ?? '') === '' ? ' Não achei de quem é a conta: o que ficou em dúvida está em "A classificar".' : '') . '</div>';
     } elseif ($fa) {
-        $bate = $fa['total'] === null || abs($fa['soma'] - $fa['total']) <= 1;
+        $bate = central_fatura_bate($fa['total'], (float) $fa['soma'], (float) ($fa['despesas'] ?? $fa['soma']));
         $conf = (int) ($fa['conferir'] ?? 0);
         echo '<div class="' . ($bate ? 'ok' : 'erro') . '"><b>' . $h($fa['cartao']) . '</b>' . ($fa['vencimento'] ? ' · vence ' . $h(implode('/', array_reverse(explode('-', $fa['vencimento'])))) : '')
             . ' · ' . $fa['n'] . ' itens: ' . ($fa['n'] - $conf) . ' classificados' . ($conf ? ', <a href="?mes=' . $mes . '&amp;aba=classificar">' . $conf . ' para conferir</a>' : '') . ' · ' . $brl($fa['soma'])
-            . ($fa['total'] === null ? '' : ($bate ? ', bate com o total da fatura.' : '. O total da fatura é ' . $brl($fa['total']) . ': confira se faltou linha (ou se há saldo anterior ou juros). Se estiver errado, desfaça e envie de novo.'))
+            . ($fa['total'] === null ? '' : ($bate ? (abs($fa['soma'] - $fa['total']) > 1 ? ': as despesas batem com o total da fatura (' . $brl($fa['total']) . '); a diferença é estorno, que diminui o custo.' : ', bate com o total da fatura.') : '. O total da fatura é ' . $brl($fa['total']) . ': confira se faltou linha (ou se há saldo anterior ou juros). Se estiver errado, desfaça e envie de novo.'))
             . (($fa['pessoa'] ?? '') === '' ? ' Não achei de quem é o cartão: o que ficou em dúvida está em "A classificar".' : '') . '</div>';
     }
     foreach ((array) ($fl['erros'] ?? []) as $e) echo '<div class="erro">' . $h($e) . '</div>';
@@ -820,10 +820,12 @@ $doMes = array_filter($faturas, fn($f) => in_array($mes, $f['meses'] ?? [$f['mes
 $dinheiro = array_filter($extras, fn($l) => ($l['origem'] ?? '') === 'dinheiro');
 if ($doMes || $dinheiro) {
     echo '<details open class="card"><summary>Arquivos e dinheiro deste mês (' . (count($doMes) + count($dinheiro)) . ')</summary>';
+    $lancT = central_ler('lancamentos');  // fatura enviada antes de 09/12/2026 não guardou as despesas: soma das linhas dela
+    $desp = fn($fid, $fa) => (float) ($fa['despesas'] ?? central_so_despesas(array_filter($lancT, fn($l) => ($l['fatura'] ?? '') === $fid)));
     foreach ($doMes as $fid => $fa) echo '<form method="post" class="l">' . $csrf . '<input type="hidden" name="op" value="desfazer"><input type="hidden" name="fatura" value="' . $h($fid) . '">'
         . '<span>' . (($fa['tipo'] ?? '') === 'extrato' ? 'Extrato ' : 'Cartão ') . $h($fa['cartao']) . '<small>' . $fa['n'] . (($fa['tipo'] ?? '') === 'extrato' ? ' saídas e ' . $fa['entradas'] . ' entradas · ' . $h($fa['de'] . ' a ' . $fa['ate']) : ' lançamentos')
         . ($fa['vencimento'] ? ' · vence ' . $h(implode('/', array_reverse(explode('-', $fa['vencimento'])))) : '')
-        . ($fa['total'] !== null && abs($fa['soma'] - $fa['total']) > 1 ? ' · total da fatura ' . $brl($fa['total']) : '') . '</small></span><b>' . $brl($fa['soma']) . '</b>'
+        . (!central_fatura_bate($fa['total'] ?? null, (float) $fa['soma'], $desp($fid, $fa)) ? ' · ⚠ não bate com o total da fatura, ' . $brl($fa['total']) : (($fa['total'] ?? null) !== null && abs($fa['soma'] - $fa['total']) > 1 ? ' · bate com a fatura (' . $brl($fa['total']) . ' menos estorno)' : '')) . '</small></span><b>' . $brl($fa['soma']) . '</b>'
         . '<button class="sec" onclick="return confirm(\'Tirar este arquivo e todas as linhas dele?\')">Desfazer</button></form>';
     foreach ($dinheiro as $l) echo '<form method="post" class="l">' . $csrf . '<input type="hidden" name="op" value="apagar"><input type="hidden" name="id" value="' . $h($l['id']) . '">'
         . '<span>' . $h($l['descricao']) . '<small>' . $h($l['data'] . ' · dinheiro · ' . central_rotulo((string) ($itens[$l['id']] ?? ''))) . '</small></span><b>' . $brl((float) $l['valor']) . '</b>'

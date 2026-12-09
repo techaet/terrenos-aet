@@ -1014,8 +1014,19 @@ function central_documento_junta(array $pedacos): array {
 function central_documento_diferenca(array $r): float {
     if (!isset($r['tipo'])) return INF;
     $soma = array_sum(array_column($r['linhas'], 'valor'));
-    if ($r['tipo'] === 'fatura') return $r['total'] === null ? 0.0 : abs($soma - $r['total']);
+    // crédito (estorno) que o banco já abateu no pagamento da fatura anterior não entra no total a pagar: aí são só as despesas que fecham (Santander, 09/12/2026)
+    if ($r['tipo'] === 'fatura') return $r['total'] === null ? 0.0 : min(abs($soma - $r['total']), abs(central_so_despesas($r['linhas']) - $r['total']));
     return $r['saldo_inicial'] === null || $r['saldo_final'] === null ? 0.0 : abs($r['saldo_inicial'] + $soma - $r['saldo_final']);
+}
+
+/** Soma só das despesas (linhas positivas) de uma fatura, sem os créditos. Sem efeitos. */
+function central_so_despesas(array $linhas): float {
+    return round(array_sum(array_map(fn($l) => max(0.0, (float) $l['valor']), $linhas)), 2);
+}
+
+/** A fatura fecha com o total a pagar? Pela soma das linhas, ou só pelas despesas quando o crédito já foi abatido antes. Sem efeitos. */
+function central_fatura_bate(?float $total, float $soma, float $despesas): bool {
+    return $total === null || abs($soma - $total) <= 1 || abs($despesas - $total) <= 1;
 }
 
 /** O PDF em um arquivo por página (temporários: quem chama apaga). Até 30 páginas. */
