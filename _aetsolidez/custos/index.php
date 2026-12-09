@@ -477,7 +477,7 @@ $recOpcoes = function (string $sel) use ($h, $recRotulo) {
 // as escolhas do seletor de categoria (o mesmo nas linhas e no lote)
 $OPC = ['saida' => [['Negócios', array_map(fn($k) => [$k, CENTROS[$k], $cores[$k], CENTROS[$k]], array_values(array_diff(array_keys(CENTROS), ['casa'])))],
     ['Casa', array_map(fn($k, $n) => ["casa:$k", "Casa · $n", $cores['casa'], $n], array_keys(central_casa()), central_casa())],
-    ['Dividido', [['galeria+pousada', 'Galeria + Pousada (dividido)', '#8a4f7d', 'Metade em cada: custo da holding, como a contabilidade'],
+    ['Dividido', [['galeria+pousada', 'Galeria + Pousada (dividido)', '#8a4f7d', 'Metade em cada: custo que serve às duas'],
         [IMPOSTO, 'Imposto (Pousada + Galeria)', '#8a4f7d', 'Darf e Receita Federal: dividido pela receita de cada uma nos 3 meses antes']]],
     ['Não é custo', [[ESTORNO, 'Estorno a hóspede', '#7fa9a6', 'Devolução de reserva cancelada ou de caução'], [LUCROS, 'Distribuição de lucros', '#b08d57', 'Retirada do sócio: sai do caixa, não é custo'], [NAO_E_CUSTO, 'Transferência / não é custo', '#8a8f96', 'Transferência, pagamento da fatura, investimento']]]],
     'entrada' => [['Receita de', array_map(fn($k) => [$k, $recRotulo($k), $cores[$k], $recRotulo($k)], ['galeria', 'veterinaria', 'pousada'])],
