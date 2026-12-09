@@ -456,15 +456,13 @@ $transf = array_filter(central_transferencias([...(array) ($p['banco']['saidas']
 [$metaEv, $metaErro] = central_meta_eventos($mes);
 $metaCasadas = central_meta_casar([...$extras, ...(array) ($p['banco']['saidas'] ?? [])], $metaEv, $mes);
 foreach ($metaCasadas as $id => $centro) { if ($centro === 'pousada') $p['contados'][] = $id; else $transf[$id] ??= $centro; }
-// palavras a mais para o cadastro das contas fixas achar a linha que o nome não identifica (a Meta cobra com um código diferente a cada vez)
-$marcas = array_map(fn($centro) => "anuncios meta $centro", $metaCasadas);
 // o resto da Meta pode ser o WhatsApp da pousada, em dólar: o recibo dele (aba Custos variáveis dela, deste mês e do anterior) diz que a cobrança é dela
 $semConta = array_filter($extras, fn($l) => !isset($metaCasadas[(string) $l['id']]) && central_meta_anuncio(central_nome($l)));
 if ($semConta) {
     $recibos = [];
     foreach ((array) ($p['recibos'] ?? []) as $r)
         if (str_contains(central_norm(($r['nome'] ?? '') . ' ' . ($r['fixo'] ?? '')), 'whatsapp')) $recibos[] = ['dia' => (string) $r['dia'], 'valor' => (float) $r['valor']];
-    foreach (central_whats_casar($semConta, $recibos, $mes) as $id) { $p['contados'][] = $id; $marcas[$id] = 'whatsapp meta'; }
+    foreach (central_whats_casar($semConta, $recibos, $mes) as $id) $p['contados'][] = $id;
 }
 // o IOF vai para o mesmo negócio da compra que o gerou, e a linha diz de qual compra ele é
 $contadosId = array_flip(array_map('strval', (array) ($p['contados'] ?? [])));
@@ -873,10 +871,7 @@ if ($doMes || $dinheiro) {
 if ($aba === 'fixas') {
 $contas = central_ler('contas');
 $hoje = date('Y-m-d');
-$est = [];
-// a linha leva a marca (anúncio da Meta de um negócio, WhatsApp da Meta, imposto) para a conta achar o que o nome não diz
-$linhasMes = array_map(fn($l) => $l + ['marca' => $marcas[(string) $l['id']] ?? ((($itens[(string) $l['id']] ?? '') ?: central_regra($regras, central_norm(central_nome($l)))) === IMPOSTO ? 'imposto' : '')], (array) ($radarDados[$mes] ?? []));
-foreach ($contas as $id => $c) $est[$id] = central_conta_estado($c, $mes, $linhasMes, $hoje, (bool) $falta);
+$est = central_contas_estados($mes, $hoje);  // a mesma conta da mensagem diária
 $n = array_count_values(array_column($est, 'estado'));
 $doMes = array_filter($est, fn($e) => !in_array($e['estado'], ['outro_mes', 'parada'], true));
 $quantos = fn(string $e, string $um, string $varios) => ($q = $n[$e] ?? 0) ? "$q " . ($q === 1 ? $um : $varios) : '';

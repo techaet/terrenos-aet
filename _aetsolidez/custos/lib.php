@@ -769,6 +769,47 @@ function central_conta_estado(array $c, string $mes, array $linhas, string $hoje
     return ['estado' => $k === '' ? 'sem_busca' : 'nao_veio'];
 }
 
+/** As linhas da mensagem diária sobre as contas fixas (cron.php, 8h). Só contas com 'avisar' e não paradas. $est e $estAnt = estados de
+ *  central_conta_estado no mês de $hoje e no anterior; $ja = o que já foi dito ([id|mês => 1], 'base' = a 1ª rodada só guarda).
+ *  "Vence": nos marcos antes do próximo vencimento (a antecedência da conta, 7, 3, 1 e 0 dias, nunca antes da antecedência), olhando até 12
+ *  meses à frente (IPTU de janeiro avisa em dezembro). "Atrasada": todo dia enquanto estiver "não veio"; a do mês passado só até aparecer um
+ *  pagamento da conta neste mês. "Saiu sozinha": uma vez, quando o pagamento aparece. -> [linhas, $ja novo]. Sem efeitos. */
+function central_contas_avisos(array $contas, array $est, array $estAnt, string $hoje, array $ja, callable $brl): array {
+    $mes = substr($hoje, 0, 7);
+    $venc = fn(array $c, string $m) => sprintf('%s-%02d', $m, min((int) ($c['dia'] ?? 0) ?: 31, (int) date('t', strtotime("$m-01"))));
+    $base = empty($ja['base']);
+    $vence = $atras = $saiu = [];
+    foreach ($contas as $id => $c) {
+        if (empty($c['avisar']) || !empty($c['parada'])) continue;
+        $e = (string) ($est[$id]['estado'] ?? '');
+        $nome = (string) $c['conta'];
+        if ($e === 'pago' || $e === 'diferente') {
+            if (!isset($ja["$id|$mes"]) && !$base) $saiu[] = $nome . ' ' . $brl((float) $est[$id]['valor']) . ($e === 'pago' ? ' ✓' : ' ⚠ esperado ' . $brl((float) $c['valor']));
+            $ja["$id|$mes"] = 1;
+        }
+        if ($e === 'nao_veio') $atras[] = $nome . ' (venceu dia ' . (int) $c['dia'] . ')';
+        elseif (($estAnt[$id]['estado'] ?? '') === 'nao_veio' && in_array($e, ['vencer', 'outro_mes', 'fatura'], true)) $atras[] = $nome . ' (venceu ' . date('d/m', strtotime($venc($c, central_mes_soma($mes, -1)))) . ')';
+        if (!(int) ($c['dia'] ?? 0)) continue;
+        for ($i = 0; $i <= 12; $i++) {
+            $m = central_mes_soma($mes, $i);
+            if (!empty($c['meses']) && !in_array((int) substr($m, 5), (array) $c['meses'], true)) continue;
+            $d = $venc($c, $m);
+            if ($d < $hoje || $i === 0 && $e !== 'vencer') continue;  // este mês já foi pago, já venceu ou espera a fatura: vale o próximo
+            $n = (int) round((strtotime($d) - strtotime($hoje)) / 86400);
+            $antes = (int) ($c['antecedencia'] ?? 0);
+            if (in_array($n, array_filter([$antes, 7, 3, 1, 0], fn($x) => $x <= $antes), true))
+                $vence[$n][] = $nome . ((float) $c['valor'] > 0 ? ' ' . $brl((float) $c['valor']) : '') . (($c['forma'] ?? '') !== '' ? ' (' . ($c['forma'] === 'DARF' ? 'DARF' : mb_strtolower((string) $c['forma'])) . ')' : '');
+            break;
+        }
+    }
+    ksort($vence);
+    $linhas = [];
+    foreach ($vence as $n => $l) $linhas[] = ($n === 0 ? 'Vence hoje: ' : ($n === 1 ? 'Vence amanhã: ' : "Vence em $n dias: ")) . implode(' · ', $l);
+    if ($atras) $linhas[] = '⚠ Atrasada: ' . implode(' · ', $atras);
+    if ($saiu) $linhas[] = 'Saiu sozinha: ' . implode(' · ', $saiu);
+    return [$linhas, ['base' => true] + $ja];
+}
+
 const DADOS = __DIR__ . '/_dados';
 
 function central_ler(string $nome): array {
@@ -1062,11 +1103,53 @@ function central_radar_dados(string $mes, bool $buscar = true): array {
     return $out;
 }
 
-/** Roda o radar de $mes e manda pelo Telegram o que é novo. -> quantos avisos saíram. */
+/** Roda o radar de $mes e manda pelo Telegram o que é novo, na hora (depois de enviar uma fatura ou tocar em Atualizar). -> quantos avisos saíram. */
 function central_radar_avisar(string $mes): int {
     $r = central_radar(central_radar_dados($mes), $mes, central_ler('regras'), central_ler('itens'), central_ler('radar_nao'));
     [$msgs, $estado] = central_radar_avisos($r, central_ler('radar'), $mes, fn(float $v) => 'R$ ' . number_format($v, 2, ',', '.'));
     if ($msgs && !central_telegram("Central de custos\n\n" . implode("\n\n", $msgs))) return 0;  // sem Telegram, o aviso fica para a próxima
     central_gravar('radar', $estado);
     return count($msgs);
+}
+
+/** As linhas de dinheiro de $mes (cópia do banco guardada + faturas, extratos e dinheiro) com a 'marca' que o cadastro das contas fixas
+ *  usa para achar o que o nome não diz: "anuncios meta <centro>" (cobrança casada com a conta de anúncio do negócio), "whatsapp meta"
+ *  (casada com o recibo do WhatsApp da pousada) e "imposto" (linha cujo destino é Imposto). Lê arquivos e a cópia da Meta. */
+function central_linhas_marcadas(string $mes): array {
+    $p = (array) (central_ler("cache/$mes")['dados'] ?? []);
+    $saidas = (array) ($p['banco']['saidas'] ?? []);
+    $extras = central_extras($mes);
+    $casadas = central_meta_casar([...$extras, ...$saidas], central_meta_eventos($mes)[0], $mes);
+    $marcas = array_map(fn($centro) => "anuncios meta $centro", $casadas);
+    $recibos = [];
+    foreach ((array) ($p['recibos'] ?? []) as $r)
+        if (str_contains(central_norm(($r['nome'] ?? '') . ' ' . ($r['fixo'] ?? '')), 'whatsapp')) $recibos[] = ['dia' => (string) $r['dia'], 'valor' => (float) $r['valor']];
+    foreach (central_whats_casar(array_filter($extras, fn($l) => !isset($casadas[(string) $l['id']]) && central_meta_anuncio(central_nome($l))), $recibos, $mes) as $id) $marcas[$id] = 'whatsapp meta';
+    $regras = central_ler('regras');
+    $itens = central_ler('itens');
+    return array_map(fn($l) => $l + ['marca' => $marcas[(string) $l['id']] ?? ((($itens[(string) $l['id']] ?? '') ?: central_regra($regras, central_norm(central_nome($l)))) === IMPOSTO ? 'imposto' : '')], [...$saidas, ...$extras]);
+}
+
+/** O estado de cada conta fixa do cadastro em $mes: [id => central_conta_estado]. A tela Contas fixas e a mensagem diária usam esta mesma conta. */
+function central_contas_estados(string $mes, string $hoje): array {
+    $linhas = central_linhas_marcadas($mes);
+    $falta = (bool) central_faltam_faturas(central_ler('faturas'), $mes, central_ler('lancamentos'));
+    return array_map(fn($c) => central_conta_estado($c, $mes, $linhas, $hoje, $falta), central_ler('contas'));
+}
+
+/** A mensagem diária da central no Telegram (Leonardo, 09/12/2026: tudo de custo num bot só, uma mensagem por dia, só quando há o que
+ *  dizer): contas fixas (vence, atrasada, saiu sozinha), novidades do radar e, se houver outra linha ou for segunda, quantas saídas estão
+ *  sem dono ($semDono). $enviar = false só monta (ensaio). O que foi dito só fica gravado se o Telegram aceitar. -> o texto ('' = nada a dizer). */
+function central_aviso_diario(string $hoje, int $semDono, bool $enviar = true): string {
+    $mes = substr($hoje, 0, 7);
+    $brl = fn(float $v) => 'R$ ' . number_format($v, 2, ',', '.');
+    [$linhas, $ja] = central_contas_avisos(central_ler('contas'), central_contas_estados($mes, $hoje), central_contas_estados(central_mes_soma($mes, -1), $hoje), $hoje, central_ler('avisos'), $brl);
+    $r = central_radar(central_radar_dados($mes), $mes, central_ler('regras'), central_ler('itens'), central_ler('radar_nao'));
+    [$novas, $radar] = central_radar_avisos($r, central_ler('radar'), $mes, $brl);
+    $linhas = [...$linhas, ...$novas];
+    if ($semDono && ($linhas || date('N', strtotime($hoje)) === '1')) $linhas[] = "Para classificar: $semDono lançamento" . ($semDono > 1 ? 's' : '');
+    if (!$linhas) { if ($enviar) { central_gravar('avisos', $ja); central_gravar('radar', $radar); } return ''; }
+    $texto = 'Contas · ' . date('d/m', strtotime($hoje)) . "\n" . implode("\n", $linhas) . "\nhttps://aetsolidez.com.br/custos/?aba=fixas";
+    if ($enviar && central_telegram($texto)) { central_gravar('avisos', $ja); central_gravar('radar', $radar); }
+    return $texto;
 }
