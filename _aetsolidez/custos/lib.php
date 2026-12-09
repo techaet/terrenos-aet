@@ -610,7 +610,7 @@ function central_radar(array $porMes, string $mes, array $regras, array $itens, 
         }
         // estado neste mês (tela Contas fixas): pago = veio com o mesmo valor; diferente = veio com outro; falta = ainda não veio ('dia' = quando costuma vir, 31 = fim do mês)
         $veio = $agora ?? $par($x, $meses[1], $mes, 0.0, 99.0);
-        $ass[] = ['chave' => $k, 'nome' => $x['nome'], 'valor' => $valor, 'anual' => round($valor * 12, 2), 'centro' => $x['centro'] !== '' ? central_rotulo($x['centro']) : 'sem dono',
+        $ass[] = ['chave' => $k, 'nome' => $x['nome'], 'valor' => $valor, 'anual' => round($valor * 12, 2), 'centro' => $x['centro'] !== '' ? central_rotulo($x['centro']) : 'sem dono', 'destino' => $x['centro'],
             'estado' => $agora ? 'pago' : ($veio ? 'diferente' : 'falta'), 'dia' => ($veio ?? $antes)[2], 'veio' => $veio[1] ?? null];
     }
     usort($ass, fn($a, $b) => $b['valor'] <=> $a['valor']);
@@ -727,6 +727,44 @@ function central_faltam_faturas(array $faturas, string $mes, array $lanc): array
     foreach ($faturas as $f) if (($f['tipo'] ?? '') !== 'extrato') $tem[(string) ($f['cartao'] ?? '')] = false;
     foreach ($lanc as $l) if (isset($tem[$c = (string) preg_replace('~^Cartão ~u', '', (string) ($l['historico'] ?? ''))]) && central_mes_custo($l) > $mes) $tem[$c] = true;
     return array_keys(array_filter($tem, fn($x) => !$x));
+}
+
+const CONTA_FORMAS = ['Débito automático', 'Boleto', 'Pix', 'Cartão', 'DARF', 'Outro'];
+
+/** Uma conta fixa do cadastro (aba Contas fixas, _dados/contas.json) a partir do formulário. O cadastro nunca soma: só diz o que se espera
+ *  e como achar a linha do dinheiro ('casa' = um pedaço do nome que vem no banco ou no cartão). 'meses' vazio = todo mês; "1" = anual em
+ *  janeiro; "1,4,7,10" = a cada trimestre. 'dia' 0 = sem dia certo. 'valor' 0 = varia. Sem efeitos. */
+function central_conta_limpa(array $p): array {
+    $meses = array_values(array_unique(array_filter(array_map('intval', preg_split('~\D+~', (string) ($p['meses'] ?? ''), -1, PREG_SPLIT_NO_EMPTY)), fn($m) => $m >= 1 && $m <= 12)));
+    sort($meses);
+    $centro = (string) ($p['centro'] ?? '');
+    return ['conta' => mb_substr(trim((string) ($p['conta'] ?? '')), 0, 80), 'centro' => isset(CENTROS[$centro]) || str_starts_with($centro, 'casa:') && central_destino_ok($centro) ? $centro : '',
+        'meses' => $meses, 'dia' => max(0, min(31, (int) ($p['dia'] ?? 0))), 'forma' => in_array($f = (string) ($p['forma'] ?? ''), CONTA_FORMAS, true) ? $f : '',
+        'valor' => max(0.0, central_valor_br((string) ($p['valor'] ?? ''))), 'casa' => mb_substr(trim((string) ($p['casa'] ?? '')), 0, 40),
+        'avisar' => !empty($p['avisar']), 'antecedencia' => max(0, min(60, (int) ($p['antecedencia'] ?? 0))), 'obs' => mb_substr(trim((string) ($p['obs'] ?? '')), 0, 200), 'parada' => !empty($p['parada'])];
+}
+
+/** O estado de uma conta fixa em $mes, tirado das linhas de dinheiro do mês ($linhas = saídas do Inter + faturas, extratos e dinheiro):
+ *  'pago' (achou linha com as palavras de 'casa', por central_nome_bate; 'valor' = a soma das linhas, 'n' = quantas), 'diferente' (achou, e a soma foge mais de 5% do
+ *  esperado), 'fora' (marcada "Paguei por fora" neste mês), 'vencer' (o dia ainda não passou; $hoje = AAAA-MM-DD), 'fatura' (conta de cartão
+ *  e a fatura que traz as compras do mês ainda não chegou: $faltaFatura), 'manual' (sem texto para achar: só dá para marcar à mão),
+ *  'nao_veio', 'outro_mes' (não é mês desta conta) e 'parada'. Sem efeitos.
+ *  shortcut: procura no mês inteiro, não "perto do dia"; conta paga no mês vizinho aparece como "não veio": marcar "Paguei por fora". */
+function central_conta_estado(array $c, string $mes, array $linhas, string $hoje, bool $faltaFatura = false): array {
+    if (!empty($c['parada'])) return ['estado' => 'parada'];
+    if (!empty($c['meses']) && !in_array((int) substr($mes, 5), (array) $c['meses'], true)) return ['estado' => 'outro_mes'];
+    $k = central_norm((string) ($c['casa'] ?? ''));
+    $achou = array_filter($linhas, fn($l) => (float) ($l['valor'] ?? 0) > 0 && central_nome_bate($k, central_nome($l)));  // palavras inteiras: "zen" não casa com "frozen"
+    if ($achou) {
+        $v = round(array_sum(array_column($achou, 'valor')), 2);
+        $esp = (float) ($c['valor'] ?? 0);
+        return ['estado' => $esp > 0 && abs($v - $esp) > $esp * 0.05 ? 'diferente' : 'pago', 'valor' => $v, 'n' => count($achou), 'de' => empty(($l = current($achou))['extra']) ? 'Inter' : (string) ($l['historico'] ?? '')];
+    }
+    if (!empty($c['fora'][$mes])) return ['estado' => 'fora'];
+    $dia = min((int) ($c['dia'] ?? 0) ?: 31, (int) date('t', strtotime("$mes-01")));
+    if ($hoje <= sprintf('%s-%02d', $mes, $dia)) return ['estado' => 'vencer'];
+    if ($faltaFatura && ($c['forma'] ?? '') === 'Cartão') return ['estado' => 'fatura'];
+    return ['estado' => $k === '' ? 'manual' : 'nao_veio'];
 }
 
 const DADOS = __DIR__ . '/_dados';

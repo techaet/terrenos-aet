@@ -60,7 +60,7 @@ function topo(string $titulo): void {
         . '.lin .n small.tag{display:inline;border:1px solid var(--line);border-radius:10px;padding:0 6px;margin-left:4px}.regra .x{padding:0;width:30px;height:30px;border-radius:50%;background:none;color:var(--muted);border:1px solid var(--line);font-size:18px;line-height:1}.regra .x:hover{color:var(--erro);border-color:var(--erro)}'
         . '.gr{border-top:1px solid var(--line)}.gr>summary{display:flex;gap:8px;align-items:baseline;padding:12px 4px;margin:0;color:var(--ink);font-size:16px;font-weight:600;list-style:none}.gr>summary::-webkit-details-marker{display:none}.gr>summary::before{content:"▸";color:var(--muted)}.gr[open]>summary::before{content:"▾"}.gr>summary span{flex:1}.gr>summary small{font-weight:400;color:var(--muted)}.gr>summary:hover{background:#faf8f3}'
         . '.certo{padding:5px 10px;font-size:13px;border-radius:20px;background:#e8f4ec;color:#1f6a3a;border:1px solid #b9dcc4;white-space:nowrap}@media(min-width:901px){#cl .lin{grid-template-columns:28px 46px minmax(0,1fr) auto 240px 92px}}'
-        . '.atencao{color:#8a5a00}.radar .l{align-items:center}.radar .l>span{flex:1}.radar .l button{padding:3px 10px;font-size:13px;color:var(--muted)}'
+        . '.atencao{color:#8a5a00}.radar .l{align-items:center}.radar .l>span{flex:1}.radar .l button{padding:3px 10px;font-size:13px;color:var(--muted)}.radar .l form{margin:0}.edita{margin:0 0 6px;font-size:13px}.edita summary{color:var(--muted);cursor:pointer}'
         . '.abas{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin:0 0 16px}.abas a{padding:10px 14px;text-decoration:none;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap;font-size:15px}.abas a.on{color:var(--ink);border-color:var(--ink);font-weight:600}.abas .n{display:inline-block;background:#8a5a00;color:#fff;border-radius:10px;padding:0 7px;font-size:12px;font-weight:600}'
         . '.grande{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}.grande b{font-size:44px;line-height:1}.grande span{color:var(--muted)}.vazio{padding:20px 0;text-align:center;color:var(--muted)}[hidden]{display:none!important}'
         . '.lin{grid-template-columns:28px 46px minmax(0,1fr) auto 240px 64px}.lin .ck{width:20px;height:20px;margin:0;accent-color:var(--ink)}.lin .cat{justify-self:start;max-width:100%}'
@@ -242,6 +242,22 @@ if ($op === 'nao_assinatura') {  // "não é assinatura": some do radar e dos av
     $nao[central_norm((string) ($_POST['chave'] ?? ''))] = true;
     central_gravar('radar_nao', $nao);
     $voltar("mes=$mes&aba=fixas");
+}
+if (in_array($op, ['conta_salvar', 'conta_apagar', 'conta_fora'], true)) {  // cadastro das contas fixas (nunca soma: só o que se espera e como achar)
+    $contas = central_ler('contas');
+    $id = (string) ($_POST['id'] ?? '');
+    if ($op === 'conta_apagar') unset($contas[$id]);
+    elseif ($op === 'conta_fora') {  // "Paguei por fora" liga e desliga, só neste mês
+        if (isset($contas[$id])) { if (empty($contas[$id]['fora'][$mes])) $contas[$id]['fora'][$mes] = true; else unset($contas[$id]['fora'][$mes]); }
+    } else {
+        $c = central_conta_limpa($_POST);
+        if ($c['conta'] === '') $msg = 'Escreva o nome da conta.';
+        else {
+            if (!isset($contas[$id])) for ($id = $base = str_replace(' ', '-', central_norm($c['conta'])) ?: 'conta', $i = 2; isset($contas[$id]); $i++) $id = "$base-$i";
+            $contas[$id] = $c + ['fora' => (array) ($contas[$id]['fora'] ?? [])];
+        }
+    }
+    if (!$msg) { central_gravar('contas', $contas); $voltar("mes=$mes&aba=fixas&ok=" . ($op === 'conta_apagar' ? 'conta_apagada' : 'conta')); }
 }
 if ($op === 'regra_nova') {  // "contém": vale para todo nome que tenha estas palavras
     $txt = central_norm((string) ($_POST['texto'] ?? ''));
@@ -472,8 +488,8 @@ if ($api) {  // o custo da Pousada, linha a linha, para a aba Custos e o Resulta
 $rc = central_receitas($p, ['itens' => $rcDados['itens'] + $transf] + $rcDados, $vet);
 $qp = central_quem_se_paga($t, $rc['receitas']);
 $radarNao = central_ler('radar_nao');
-$radar = central_radar(central_radar_dados($mes), $mes, $regras, $itens, $radarNao);
-$radar['mensal'] = round(array_sum(array_column($radar['assinaturas'], 'valor')), 2);
+$radarDados = central_radar_dados($mes);
+$radar = central_radar($radarDados, $mes, $regras, $itens, $radarNao);
 // o resumo do mês fica guardado para a tela Início comparar com os outros meses
 // shortcut: só os meses já abertos têm resumo; se a comparação precisar de mês nunca aberto, calcular no cron.php
 $resumos = central_ler('resumos');
@@ -563,7 +579,7 @@ if ($ok === 'fatura') {
     }
     foreach ((array) ($fl['erros'] ?? []) as $e) echo '<div class="erro">' . $h($e) . '</div>';
 } elseif ($ok !== '') echo '<div class="ok">' . $h(['regra' => 'Regra esquecida.', 'desfeita' => 'Arquivo desfeito.', 'dinheiro' => 'Gasto em dinheiro lançado.', 'apagado' => 'Gasto apagado.', 'regra_nova' => 'Regra criada.' . (($n = (int) ($_GET['n'] ?? 0)) ? " $n lançamento(s) que a IA tinha classificado passaram a seguir a regra." : ''), 'regra_mudou' => 'Regra mudada.',
-    'tg' => 'Telegram gravado.', 'teste' => 'Mensagem de teste enviada.', 'tg_off' => 'Telegram desligado.', 'meta' => 'Chave da Meta gravada. Confira o negócio de cada conta.', 'meta_contas' => 'Contas de anúncio gravadas.', 'meta_off' => 'Anúncios da Meta desligados.', 'cat_grupo' => 'Grupo mudado.', 'fatura_linha' => 'Linha acrescentada à fatura.', 'cat_nova' => 'Divisão criada.', 'cat_nome' => 'Nome mudado.', 'cat_apagada' => 'Divisão apagada; os lançamentos e as regras dela foram para a escolhida.'][$ok] ?? 'Guardado. As próximas contas do mesmo fornecedor já vão para o lugar certo.') . '</div>';
+    'tg' => 'Telegram gravado.', 'teste' => 'Mensagem de teste enviada.', 'tg_off' => 'Telegram desligado.', 'meta' => 'Chave da Meta gravada. Confira o negócio de cada conta.', 'meta_contas' => 'Contas de anúncio gravadas.', 'meta_off' => 'Anúncios da Meta desligados.', 'cat_grupo' => 'Grupo mudado.', 'fatura_linha' => 'Linha acrescentada à fatura.', 'cat_nova' => 'Divisão criada.', 'conta' => 'Conta fixa gravada.', 'conta_apagada' => 'Conta fixa apagada.', 'cat_nome' => 'Nome mudado.', 'cat_apagada' => 'Divisão apagada; os lançamentos e as regras dela foram para a escolhida.'][$ok] ?? 'Guardado. As próximas contas do mesmo fornecedor já vão para o lugar certo.') . '</div>';
 if ($msg) echo '<div class="erro">' . $h($msg) . '</div>';
 if ($aviso) echo '<div class="erro">' . $h($aviso) . '</div>';
 if (($p['banco']['erro'] ?? '') !== '') echo '<div class="erro">Banco Inter: ' . $h($p['banco']['erro']) . '</div>';
@@ -853,33 +869,83 @@ if ($doMes || $dinheiro) {
 }
 }
 if ($aba === 'fixas') {
-echo '<section class="ini"><p class="rot">Contas fixas e assinaturas</p><p class="big">' . $brl($radar['mensal']) . ' por mês</p><p>' . $brl($radar['mensal'] * 12) . ' por ano, em ' . count($radar['assinaturas']) . ' contas. Em ' . $MESES[(int) substr($mes, 5) - 1] . ': ' . implode(' · ', array_filter(array_map(fn($e, $um, $varios) => ($q = count(array_filter($radar['assinaturas'], fn($a) => ($a['estado'] ?? 'falta') === $e))) ? $q . ' ' . ($q === 1 ? $um : $varios) : '', ['pago', 'diferente', 'falta'], ['paga', 'com valor diferente', $mes === date('Y-m') ? 'ainda por vir' : 'não veio'], ['pagas', 'com valor diferente', $mes === date('Y-m') ? 'ainda por vir' : 'não vieram']))) . '.</p></section><section class="card radar" id="assinaturas">';
+$contas = central_ler('contas');
+$hoje = date('Y-m-d');
+$est = [];
+foreach ($contas as $id => $c) $est[$id] = central_conta_estado($c, $mes, (array) ($radarDados[$mes] ?? []), $hoje, (bool) $falta);
+$n = array_count_values(array_column($est, 'estado'));
+$doMes = array_filter($est, fn($e) => !in_array($e['estado'], ['outro_mes', 'parada'], true));
+$quantos = fn(string $e, string $um, string $varios) => ($q = $n[$e] ?? 0) ? "$q " . ($q === 1 ? $um : $varios) : '';
+echo '<section class="ini"><p class="rot">Contas fixas de ' . $MESES[(int) substr($mes, 5) - 1] . '</p><p class="big">' . $brl(array_sum(array_column($doMes, 'valor'))) . ' pagos</p><p>'
+    . (implode(' · ', array_filter([$quantos('pago', 'paga', 'pagas'), $quantos('diferente', 'com valor diferente', 'com valor diferente'), $quantos('fora', 'paga por fora', 'pagas por fora'), $quantos('vencer', 'a vencer', 'a vencer'),
+        $quantos('fatura', 'esperando a fatura do cartão', 'esperando a fatura do cartão'), $quantos('nao_veio', 'não veio', 'não vieram'), $quantos('manual', 'para você marcar', 'para você marcar')])) ?: 'Nenhuma conta cadastrada.')
+    . '</p></section><section class="card radar" id="contas">';
+$meses3 = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+$rotulo = function (array $c, array $e) use ($brl, $h): string {
+    $d = (int) $c['dia'];
+    $quando = $d ? ' dia ' . $d : ' neste mês';
+    return match ($e['estado']) {
+        'pago' => '<b class="pos">✓ Pago</b> · ' . $h($e['de']) . ($e['n'] > 1 ? ' · ' . $e['n'] . ' pagamentos' : ''),
+        'diferente' => '<b class="atencao">⚠ Valor diferente: esperado ' . $brl((float) $c['valor']) . '</b> · ' . $h($e['de']) . ($e['n'] > 1 ? ' · ' . $e['n'] . ' pagamentos' : ''),
+        'fora' => '<b class="pos">✓ Paguei por fora</b>',
+        'vencer' => 'A vencer' . $quando,
+        'fatura' => 'Esperando a fatura do cartão',
+        'manual' => '<b class="atencao">Marque quando pagar</b> (a central não sabe achar esta conta)',
+        'nao_veio' => '<b class="atencao">⚠ Não veio' . ($d ? ' (era' . $quando . ')' : '') . '</b>',
+        default => '',
+    };
+};
+$form = function (string $id, array $c) use ($csrf, $h): string {
+    $campo = fn(string $r, string $n, string $extra = '') => '<label>' . $r . '<input name="' . $n . '" value="' . $h(is_array($c[$n] ?? '') ? implode(',', $c[$n]) : ($n === 'valor' ? (($c[$n] ?? 0) > 0 ? number_format((float) $c[$n], 2, ',', '') : '') : ($n === 'dia' || $n === 'antecedencia' ? (($c[$n] ?? 0) ?: '') : ($c[$n] ?? '')))) . '" ' . $extra . '></label>';
+    $donos = '<option value="">Sem dono</option>';  // só negócios e divisões da casa (sem estorno, lucros e "não é custo")
+    foreach ([...array_diff_key(CENTROS, ['casa' => 1]), ...array_combine(array_map(fn($k) => "casa:$k", array_keys(central_casa())), array_map(fn($n) => "Casa · $n", central_casa()))] as $k => $n)
+        $donos .= '<option value="' . $h($k) . '"' . ($k === ($c['centro'] ?? '') ? ' selected' : '') . '>' . $h($n) . '</option>';
+    $formas = '<option value="">Escolher…</option>';
+    foreach (CONTA_FORMAS as $f) $formas .= '<option' . ($f === ($c['forma'] ?? '') ? ' selected' : '') . '>' . $f . '</option>';
+    return '<form method="post" class="form">' . $csrf . '<input type="hidden" name="op" value="conta_salvar"><input type="hidden" name="id" value="' . $h($id) . '">'
+        . $campo('Conta', 'conta', 'required maxlength="80" placeholder="ex.: Luz Celesc"') . '<label>De quem é<select name="centro">' . $donos . '</select></label>'
+        . $campo('Dia do vencimento (vazio = sem dia certo)', 'dia', 'inputmode="numeric" maxlength="2"') . $campo('Meses (vazio = todo mês; 1 = só em janeiro; 1,4,7,10 = a cada três meses)', 'meses', 'maxlength="30"')
+        . '<label>Como é paga<select name="forma">' . $formas . '</select></label>' . $campo('Valor esperado em R$ (vazio = varia)', 'valor', 'inputmode="decimal"')
+        . $campo('Como aparece no banco ou no cartão (um pedaço do nome; vazio = marcar à mão)', 'casa', 'maxlength="40" placeholder="ex.: celesc"')
+        . '<label><input type="checkbox" name="avisar" value="1"' . (!empty($c['avisar']) ? ' checked' : '') . ' style="display:inline;width:auto"> Avisar antes de vencer</label>' . $campo('Avisar quantos dias antes', 'antecedencia', 'inputmode="numeric" maxlength="2"')
+        . $campo('Observação', 'obs', 'maxlength="200"')
+        . '<label><input type="checkbox" name="parada" value="1"' . (!empty($c['parada']) ? ' checked' : '') . ' style="display:inline;width:auto"> Parada (não renovada ou cancelada: não cobra nem avisa)</label>'
+        . '<button>Salvar</button>' . ($id !== '' ? ' <button class="sec" name="op" value="conta_apagar" onclick="return confirm(\'Apagar esta conta do cadastro?\')">Apagar</button>' : '') . '</form>';
+};
+$grupos = [];
+foreach ($contas as $id => $c) $grupos[isset($doMes[$id]) ? (($c['centro'] ?? '') !== '' ? explode(' · ', central_rotulo($c['centro']))[0] : 'Sem dono') : "\u{FFFF}"][$id] = $c;
+$ordem = array_flip(array_values(CENTROS));
+uksort($grupos, fn($a, $b) => ($ordem[$a] ?? ($a === "\u{FFFF}" ? 999 : 99)) <=> ($ordem[$b] ?? ($b === "\u{FFFF}" ? 999 : 99)));
+foreach ($grupos as $g => $lista) {
+    if ($g === "\u{FFFF}") echo '<details><summary><b>Não são deste mês · ' . count($lista) . '</b></summary>';
+    else echo '<h4 class="grupo">' . $h($g) . '</h4>';
+    foreach ($lista as $id => $c) {
+        $e = $est[$id];
+        $sub = $g === "\u{FFFF}" ? ($e['estado'] === 'parada' ? 'Parada' : 'Vence em ' . implode(', ', array_map(fn($m) => $meses3[$m - 1], (array) $c['meses'])) . ((int) $c['dia'] ? ', dia ' . (int) $c['dia'] : '')) : $rotulo($c, $e);
+        $marca = in_array($e['estado'], ['vencer', 'fatura', 'manual', 'nao_veio', 'fora'], true)
+            ? '<form method="post" style="display:inline">' . $csrf . '<input type="hidden" name="op" value="conta_fora"><input type="hidden" name="id" value="' . $h($id) . '"><button class="sec">' . ($e['estado'] === 'fora' ? 'Desmarcar' : 'Paguei por fora') . '</button></form>' : '';
+        echo '<div class="l' . (in_array($e['estado'], ['diferente', 'nao_veio'], true) ? ' alerta' : '') . '"><span>' . $h($c['conta']) . '<small>' . $sub . (($c['forma'] ?? '') !== '' ? ' · ' . $h($c['forma']) : '') . (($c['obs'] ?? '') !== '' ? ' · ' . $h($c['obs']) : '') . '</small></span>'
+            . '<b>' . (isset($e['valor']) ? $brl($e['valor']) : ((float) $c['valor'] > 0 ? '<span style="color:var(--muted);font-weight:400">' . $brl((float) $c['valor']) . '</span>' : '')) . '</b>' . $marca . '</div>'
+            . '<details class="edita"><summary>Editar</summary>' . $form((string) $id, $c) . '</details>';
+    }
+    if ($g === "\u{FFFF}") echo '</details>';
+}
+echo '<details' . ($contas ? '' : ' open') . '><summary><b>Cadastrar conta</b></summary>' . $form('', ['avisar' => true, 'antecedencia' => 3]) . '</details>';
+echo '<p class="dica">O cadastro não soma nada: diz o que se espera e a central procura o pagamento nas linhas do banco e do cartão. O valor em cinza é o esperado; em preto, o que saiu de verdade. "Paguei por fora" é para conta paga por um caminho que a central não lê.</p></section>';
+// o que o radar acha sozinho e ainda não está no cadastro: sugestão
+$sug = array_filter($radar['assinaturas'], fn($a) => !array_filter($contas, fn($c) => central_nome_bate((string) ($c['casa'] ?? ''), $a['chave'])));
+echo '<section class="card radar" id="assinaturas"><h3>Cobranças que se repetem e não estão no cadastro</h3>';
 foreach ($radar['repetidas'] as $a) echo '<div class="l alerta"><span>⚠ ' . $h($a['nome']) . '<small>cobrou ' . $a['vezes'] . ' vezes o mesmo valor neste mês: confira se não é em dobro</small></span><b>' . $brl($a['valor']) . '</b></div>';
 $subiu = array_column($radar['aumentos'], null, 'chave');
-$estado = function (array $a) use ($brl, $mes) {
-    $e = $a['estado'] ?? 'falta';
-    if ($e === 'pago') return '<b class="pos">✓ Pago</b>';
-    if ($e === 'diferente') return '<b class="atencao">⚠ Valor diferente: veio ' . $brl((float) $a['veio']) . '</b>';
-    $d = (int) ($a['dia'] ?? 0);
-    $quando = $d ? ($d >= 28 ? ' no fim do mês' : ' dia ' . $d) : '';
-    if ($mes === date('Y-m') && (!$d || $d >= (int) date('j'))) return 'A vencer' . $quando;
-    return '<b class="atencao">⚠ ' . ($mes === date('Y-m') ? 'Ainda não veio (costuma vir' . $quando . ')' : 'Não veio neste mês') . '</b>';
-};
-$grupos = [];  // cada negócio com o seu grupo, na ordem dos negócios; "sem dono" no fim
-foreach ($radar['assinaturas'] as $a) $grupos[explode(' · ', $a['centro'])[0]][] = $a;
-$ordem = array_flip(array_values(CENTROS));
-uksort($grupos, fn($a, $b) => ($ordem[$a] ?? 99) <=> ($ordem[$b] ?? 99));
-foreach ($grupos as $g => $lista) {
-echo '<h4 class="grupo">' . $h($g) . ' · ' . $brl(array_sum(array_column($lista, 'valor'))) . ' por mês</h4>';
-foreach ($lista as $a) {
+foreach ($sug as $a) {
     $x = $subiu[$a['chave']] ?? null;
-    echo '<form method="post" class="l' . ($x ? ' alerta' : '') . '">' . $csrf . '<input type="hidden" name="op" value="nao_assinatura"><input type="hidden" name="chave" value="' . $h($a['chave']) . '">'
-        . '<span>' . ($x ? '📈 ' : '') . $h($a['nome']) . '<small>' . $estado($a) . ' · ' . $h($a['centro']) . ($x ? ' · subiu de ' . $brl($x['de']) : '') . ' · ' . $brl($a['anual']) . ' por ano' . (!empty($a['painel']) ? ' · lista de custos da pousada' : '') . '</small></span><b>' . $brl($a['valor']) . '</b>'
-        . '<button class="sec">Não é assinatura</button></form>';
+    echo '<div class="l' . ($x ? ' alerta' : '') . '"><span>' . ($x ? '📈 ' : '') . $h($a['nome']) . '<small>' . $h($a['centro']) . ($x ? ' · subiu de ' . $brl($x['de']) : '') . ' · ' . $brl($a['anual']) . ' por ano</small></span><b>' . $brl($a['valor']) . '</b>'
+        . '<form method="post" style="display:inline">' . $csrf . '<input type="hidden" name="op" value="conta_salvar"><input type="hidden" name="id" value=""><input type="hidden" name="conta" value="' . $h($a['nome']) . '"><input type="hidden" name="centro" value="' . $h($a['destino']) . '">'
+        . '<input type="hidden" name="dia" value="' . ((int) $a['dia'] >= 28 ? '' : (int) $a['dia']) . '"><input type="hidden" name="valor" value="' . number_format((float) $a['valor'], 2, ',', '') . '"><input type="hidden" name="casa" value="' . $h($a['chave']) . '"><input type="hidden" name="forma" value="Cartão"><button class="sec">Cadastrar</button></form>'
+        . '<form method="post" style="display:inline">' . $csrf . '<input type="hidden" name="op" value="nao_assinatura"><input type="hidden" name="chave" value="' . $h($a['chave']) . '"><button class="sec">Não é assinatura</button></form></div>';
 }
-}
-if (!$radar['assinaturas']) echo '<p class="dica">Nenhuma ainda.</p>';
-echo '<p class="dica">Assinatura = o mesmo nome em dois meses seguidos, perto do mesmo dia e com quase o mesmo valor, mais as contas fixas da lista de custos da pousada. Compra parcelada não conta. O que não for, toque em "Não é assinatura". "Em dobro" só avisa quando uma assinatura cobra duas vezes o mesmo valor no mesmo mês da compra.</p>';
+if (!$sug) echo '<p class="dica">Nenhuma.</p>';
+echo '<p class="dica">O radar acha sozinho o mesmo nome em dois meses seguidos, perto do mesmo dia e com quase o mesmo valor (cartão ou débito automático; compra parcelada não conta). "Cadastrar" põe a cobrança no cadastro acima, e lá dá para corrigir. "Em dobro" só avisa quando uma assinatura cobra duas vezes o mesmo valor no mesmo mês da compra.</p>';
 echo '</section>';
 }
 if ($aba === 'ajustes') {
