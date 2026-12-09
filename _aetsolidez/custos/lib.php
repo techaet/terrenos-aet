@@ -830,6 +830,16 @@ function central_faltam_faturas(array $faturas, string $mes, array $lanc): array
     foreach ($lanc as $l) if (isset($tem[$c = (string) ($l['historico'] ?? '')]) && central_mes_custo($l) > $mes) $tem[$c] = true;
     return array_map(fn($c) => (string) preg_replace('~^Cartão ~u', '', $c), array_keys(array_filter($tem, fn($x) => !$x)));
 }
+/** Para o aviso de mês incompleto dizer o que falta de verdade: até que dia $nome (um nome de central_faltam_faturas) foi lido e quando
+ *  vence a próxima fatura. -> ['ate' => 'AAAAMMDD' ('' = nada lido), 'vence' => 'AAAA-MM-DD' ('' para conta ou fatura sem vencimento)]. Sem efeitos.
+ *  shortcut: próxima fatura = um mês depois da última enviada; cartão que muda o dia do vencimento erra a data do aviso, não a conta. */
+function central_falta_detalhe(string $nome, array $faturas, array $lanc): array {
+    $conta = str_starts_with($nome, 'Conta ');
+    $h = $conta ? $nome : "Cartão $nome"; $ate = ''; $venc = '';
+    foreach ($lanc as $l) if (($l['historico'] ?? '') === $h && !(preg_match('~^(\d+)/\d+$~', (string) ($l['parcela'] ?? ''), $p) && (int) $p[1] > 1)) $ate = max($ate, central_data_ordem((string) ($l['data'] ?? ''), (string) ($l['mes'] ?? '')));
+    if (!$conta) foreach ($faturas as $f) if (($f['tipo'] ?? '') !== 'extrato' && ($f['cartao'] ?? '') === $nome) $venc = max($venc, (string) ($f['vencimento'] ?? ''));
+    return ['ate' => $ate === '00000000' ? '' : $ate, 'vence' => $venc === '' ? '' : date('Y-m-d', strtotime("$venc +1 month"))];
+}
 /** Só os cartões de central_faltam_faturas (a conta fixa paga no cartão espera a fatura, não o extrato). */
 function central_falta_cartoes(array $falta): array { return array_values(array_filter($falta, fn($c) => !str_starts_with($c, 'Conta '))); }
 

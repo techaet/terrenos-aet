@@ -67,7 +67,7 @@ function topo(string $titulo): void {
         . '.pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;min-height:36px;border:1px solid var(--line);border-radius:20px;background:var(--campo);color:var(--ink);font-size:14px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pill:hover{border-color:var(--ink)}.pill.vaz{border-style:dashed;color:var(--ambar);border-color:var(--areia-b)}.pill.forte{background:var(--ink);color:var(--sobre);border-color:var(--ink)}.lin .cat.dica{font-size:13px}'
         . '.dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}.pick{border:1px solid var(--line);border-radius:12px;padding:12px;margin:4px 0 10px;background:var(--campo);color:var(--ink);box-shadow:0 8px 24px rgba(0,0,0,.1)}.pick input{width:100%}.pick .g{font-size:12px;color:var(--muted);margin:12px 0 6px;text-transform:uppercase;letter-spacing:.04em}.pick .opts{display:flex;flex-wrap:wrap;gap:6px}.pick .fechar{margin-top:12px;color:var(--muted)}'
                 . '.ini{padding:4px 2px 10px}.ini .rot{color:var(--muted);font-size:14px;margin:0}.ini .rot::first-letter{text-transform:uppercase}.ini .big{font-size:42px;font-weight:800;letter-spacing:-1px;line-height:1.1;margin:2px 0 8px}.ini p{max-width:64ch;margin:0 0 6px}'
-        . '.aviso{background:var(--campo)4d6;color:var(--ambar);border-radius:10px;padding:8px 12px;font-size:14px;margin:0 0 14px}'
+        . '.aviso{background:var(--areia);border:1px solid var(--areia-b);color:var(--ambar);border-radius:10px;padding:8px 12px;font-size:14px;margin:0 0 14px}'
         . '.tiles{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-bottom:14px}.tile{margin:0;display:flex;flex-direction:column;text-decoration:none}.tile .rot{font-size:13px;color:var(--muted)}.tile b{font-size:22px}.tile small{font-size:13px;color:var(--muted);min-height:18px}.tile.acao{background:var(--ink);color:var(--sobre);border-color:var(--ink)}.tile.acao .rot,.tile.acao small{color:var(--sobre-m)}'
         . '.pf{border-top:1px solid var(--line)}.pf summary{display:grid;grid-template-columns:130px 1fr 124px;gap:10px;align-items:center;padding:10px 4px;margin:0;color:var(--ink);font-size:16px;list-style:none}.pf summary::-webkit-details-marker{display:none}.pf summary:hover{background:var(--hover)}.pf .v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}.pf .v small{display:block;white-space:nowrap;font-weight:400;color:var(--muted);font-size:12px}'
         . '.tr{height:12px;background:var(--trilho);border-radius:4px;overflow:hidden}.tr i{display:block;height:100%;background:var(--bar);border-radius:0 4px 4px 0}'
@@ -719,7 +719,19 @@ if ($aba === 'inicio') {
             . '<p>Entraram ' . $r0($ini['entrou']) . (($ap = (float) ($resumoMes['receitas']['aet'] ?? 0)) && $vista !== 'casa' ? ' (' . $r0($ap) . ' de aporte de sócio)' : '') . ' e saíram ' . $r0($ini['saiu']) . '.' . $porque . ($qp['faltou'] ? ' Um negócio está sem dado de receita e ficou fora da conta.' : '') . '</p>';
     }
     echo '</section>';
-    if ($resumoMes['falta'] && !$andamento) echo '<div class="aviso">Este mês está incompleto: falta ' . $faltaTxt($resumoMes['falta']) . '. <a href="?mes=' . $mes . '&amp;aba=lancamentos">Enviar agora</a></div>';
+    if ($resumoMes['falta'] && !$andamento) {  // diz o que falta de verdade: o dia até onde foi lido e a fatura que ainda vem (a de novembro enviada não traz 29 e 30/11)
+        $lancF = central_ler('lancamentos'); $enviar = false; $dm = fn(string $d, string $mais = '') => date('d/m', strtotime($d . $mais));
+        $partes = array_map(function (string $c) use ($faturas, $lancF, $h, $dm, $faltaTxt, &$enviar) {
+            $d = central_falta_detalhe($c, $faturas, $lancF);
+            if ($d['ate'] === '') { $enviar = true; return 'Falta ' . $faltaTxt([$c]) . '.'; }
+            if (str_starts_with($c, 'Conta ')) { $enviar = true; return 'Falta o extrato da c' . $h(substr($c, 1)) . ' de ' . $dm($d['ate'], ' +1 day') . ' em diante.'; }
+            $fechou = date('Ymd') >= date('Ymd', strtotime($d['ate'] . ' +1 month'));  // a fatura seguinte fecha perto do mesmo dia do mês
+            $enviar = $enviar || $fechou;
+            return 'O cartão ' . $h($c) . ' foi lido até ' . $dm($d['ate']) . ': as compras de ' . $dm($d['ate'], ' +1 day') . ' em diante vêm na próxima fatura'
+                . ($d['vence'] ? ', a que vence em ' . $dm($d['vence']) : '') . ($fechou ? '.' : ', que ainda não fechou.');
+        }, $resumoMes['falta']);
+        echo '<div class="aviso">Este mês ainda pode mudar. ' . implode(' ', $partes) . ($enviar ? ' <a href="?mes=' . $mes . '&amp;aba=lancamentos">Enviar agora</a>' : '') . '</div>';
+    }
     if ($vetErro !== '') echo '<div class="erro">' . $h($vetErro) . '</div>';
     $tile = fn(string $rot, string $v, string $pe) => '<div class="card tile"><span class="rot">' . $rot . '</span><b>' . $v . '</b><small>' . $pe . '</small></div>';
     echo '<div class="tiles">' . ($vista === 'casa' ? '' : $tile('Entrou', $r0($ini['entrou']), $antIni ? 'em ' . $antNome . ': ' . $r0($antIni['entrou']) : ''))
