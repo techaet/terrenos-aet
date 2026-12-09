@@ -747,7 +747,7 @@ function central_conta_limpa(array $p): array {
 /** O estado de uma conta fixa em $mes, tirado das linhas de dinheiro do mês ($linhas = saídas do Inter + faturas, extratos e dinheiro):
  *  'pago' (achou linha com as palavras de 'casa', por central_nome_bate; 'valor' = a soma das linhas, 'n' = quantas), 'diferente' (achou, e a soma foge mais de 5% do
  *  esperado), 'fora' (marcada "Paguei por fora" neste mês), 'vencer' (o dia ainda não passou; $hoje = AAAA-MM-DD), 'fatura' (conta de cartão
- *  e a fatura que traz as compras do mês ainda não chegou: $faltaFatura), 'sem_busca' (conta sem 'casa': a central não tem como achar; não pede nada),
+ *  e a fatura que traz as compras do mês ainda não chegou: $faltaFatura), 'sem_gasto' (conta sem dia certo, como anúncios e gás, que não teve linha no mês: não é alerta), 'sem_busca' (conta sem 'casa': a central não tem como achar; não pede nada),
  *  'nao_veio', 'outro_mes' (não é mês desta conta) e 'parada'. A linha pode trazer 'marca' (palavras que a tela junta ao nome: "anuncios meta
  *  <centro>", "whatsapp meta", "imposto"), para a conta achar o que o nome do banco não diz. Sem efeitos.
  *  shortcut: procura no mês inteiro, não "perto do dia"; conta paga no mês vizinho aparece como "não veio": marcar "Paguei por fora". */
@@ -765,6 +765,7 @@ function central_conta_estado(array $c, string $mes, array $linhas, string $hoje
     $dia = min((int) ($c['dia'] ?? 0) ?: 31, (int) date('t', strtotime("$mes-01")));
     if ($hoje <= sprintf('%s-%02d', $mes, $dia)) return ['estado' => 'vencer'];
     if ($faltaFatura && ($c['forma'] ?? '') === 'Cartão') return ['estado' => 'fatura'];
+    if ($k !== '' && !(int) ($c['dia'] ?? 0)) return ['estado' => 'sem_gasto'];  // sem dia certo não é obrigação: mês sem anúncio ou sem gás não é alerta
     return ['estado' => $k === '' ? 'sem_busca' : 'nao_veio'];
 }
 

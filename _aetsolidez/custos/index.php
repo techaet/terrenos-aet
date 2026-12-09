@@ -882,7 +882,7 @@ $doMes = array_filter($est, fn($e) => !in_array($e['estado'], ['outro_mes', 'par
 $quantos = fn(string $e, string $um, string $varios) => ($q = $n[$e] ?? 0) ? "$q " . ($q === 1 ? $um : $varios) : '';
 echo '<section class="ini"><p class="rot">Contas fixas de ' . $MESES[(int) substr($mes, 5) - 1] . '</p><p class="big">' . $brl(array_sum(array_column($doMes, 'valor'))) . ' pagos</p><p>'
     . (implode(' · ', array_filter([$quantos('pago', 'paga', 'pagas'), $quantos('diferente', 'com valor diferente', 'com valor diferente'), $quantos('fora', 'paga por fora', 'pagas por fora'), $quantos('vencer', 'a vencer', 'a vencer'),
-        $quantos('fatura', 'esperando a fatura do cartão', 'esperando a fatura do cartão'), $quantos('nao_veio', 'não veio', 'não vieram'), $quantos('sem_busca', 'sem como conferir', 'sem como conferir')])) ?: 'Nenhuma conta cadastrada.')
+        $quantos('fatura', 'esperando a fatura do cartão', 'esperando a fatura do cartão'), $quantos('nao_veio', 'não veio', 'não vieram'), $quantos('sem_gasto', 'sem gasto', 'sem gasto'), $quantos('sem_busca', 'sem como conferir', 'sem como conferir')])) ?: 'Nenhuma conta cadastrada.')
     . '</p></section><section class="card radar" id="contas">';
 $meses3 = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 $rotulo = function (array $c, array $e) use ($brl, $h): string {
@@ -894,6 +894,7 @@ $rotulo = function (array $c, array $e) use ($brl, $h): string {
         'fora' => '<b class="pos">✓ Paguei por fora</b>',
         'vencer' => 'A vencer' . $quando,
         'fatura' => 'Esperando a fatura do cartão',
+        'sem_gasto' => 'Sem gasto neste mês',
         'sem_busca' => 'Sem como conferir: falta dizer como esta conta aparece no banco ou no cartão',
         'nao_veio' => '<b class="atencao">⚠ Não veio' . ($d ? ' (era' . $quando . ')' : '') . '</b>',
         default => '',
