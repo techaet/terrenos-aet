@@ -9,11 +9,15 @@ header('Referrer-Policy: same-origin');
 session_name('central_aet');
 session_set_cookie_params(['lifetime' => 30 * 86400, 'path' => '/custos/', 'secure' => true, 'httponly' => true, 'samesite' => 'Lax']);
 ini_set('session.gc_maxlifetime', (string) (30 * 86400));
-session_start();
+// Porta da pousada (09/12/2026): GET ?api=pousada&mes=AAAA-MM com X-Central-Key = a chave com que a central lê o painel dela (config
+// pousada_chave). Devolve o que a central tira e o que soma no custo da Pousada, para a aba Custos do painel dela. Sem sessão, só leitura.
+$api = ($_GET['api'] ?? '') === 'pousada';
+if (!$api) session_start();
 $_SESSION['csrf'] ??= bin2hex(random_bytes(16));
 $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
 $brl = fn(float $v) => 'R$ ' . number_format($v, 2, ',', '.');
 $cfg = central_ler('config');
+if ($api && (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET' || strlen((string) ($cfg['pousada_chave'] ?? '')) < 32 || !hash_equals((string) $cfg['pousada_chave'], (string) ($_SERVER['HTTP_X_CENTRAL_KEY'] ?? '')))) { http_response_code(404); exit; }
 $post = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
 if ($post && !hash_equals($_SESSION['csrf'], (string) ($_POST['csrf'] ?? ''))) { http_response_code(400); exit('Página vencida: volte e tente de novo.'); }
 $msg = '';
@@ -107,7 +111,7 @@ if (empty($cfg['senha'])) {
     exit;
 }
 if (isset($_GET['sair'])) { $_SESSION = []; session_destroy(); header('Location: /custos/', true, 303); exit; }
-if (empty($_SESSION['ok'])) {
+if (!$api && empty($_SESSION['ok'])) {
     $t = array_filter((array) central_ler('tentativas'), fn($x) => $x > time() - 900);
     if ($post && count($t) >= 5) $msg = 'Muitas tentativas. Espere 15 minutos.';
     elseif ($post) {
@@ -420,6 +424,7 @@ if ($op === 'meta_desligar') { central_gravar('config', array_diff_key($cfg, ['m
 if ($op === 'tg_desligar') { central_gravar('config', array_diff_key($cfg, ['tg_token' => 1, 'tg_bot' => 1, 'tg_chat' => 1])); $voltar("mes=$mes&aba=ajustes&ok=tg_off"); }
 
 [$p, $aviso] = central_buscar($mes, isset($_GET['atualizar']));
+$pousadaPainel = (array) ($p['pousada'] ?? []);  // como o painel dela mandou, antes de a central mexer
 if (isset($_GET['atualizar'])) central_radar_avisar($mes);
 $extras = central_extras($mes);
 $faturas = central_ler('faturas');
@@ -486,6 +491,13 @@ $p['fora'] = central_fora_sem_cartao($foraPrevisto, central_ler('lancamentos'), 
 $pousadaPrevisto = (array) $p['pousada'];
 $p['pousada'] = central_fora_sem_cartao($pousadaPrevisto, array_filter(central_ler('lancamentos'), fn($l) => in_array($itens[(string) $l['id']] ?? central_regra($regras, central_nome($l)), ['pousada', 'tecnologia'], true)), $mes);
 $t = central_montar($p, $regras, $transf + $itens + $pagFatura, $extras);
+if ($api) {  // tirados = o que a central tira do painel dela (imposto estimado, previsto que o cartão trouxe); extras = o que ela soma (cartão, conta pessoal, Darf, contador)
+    $fica = array_map('serialize', $p['pousada']);
+    header('Content-Type: application/json; charset=utf-8');
+    exit(json_encode(['ok' => true, 'mes' => $mes, 'aviso' => $aviso, 'total' => $t['centros']['pousada']['total'],
+        'tirados' => array_values(array_filter($pousadaPainel, fn($i) => !in_array(serialize($i), $fica, true))),
+        'extras' => central_montar(['pousada' => []] + $p, $regras, $transf + $itens + $pagFatura, $extras)['centros']['pousada']['linhas']], JSON_UNESCAPED_UNICODE));
+}
 [$vet, $vetErro] = central_receita_vet($mes);
 $rc = central_receitas($p, ['itens' => $rcDados['itens'] + $transf] + $rcDados, $vet);
 $qp = central_quem_se_paga($t, $rc['receitas']);
