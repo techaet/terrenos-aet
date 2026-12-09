@@ -600,10 +600,10 @@ function central_radar(array $porMes, string $mes, array $regras, array $itens, 
         $por[$k]['centro'] = $c ?: ($por[$k]['centro'] ?? '');
         $por[$k]['c'][$m][$dia][] = round((float) $s['valor'], 2);
     }
-    // o par de cobranças de $a e $b com até 3 dias de distância e o valor de $b entre $lo e $hi vezes o de $a -> [valor em $a, valor em $b] ou null
+    // o par de cobranças de $a e $b com até 3 dias de distância e o valor de $b entre $lo e $hi vezes o de $a -> [valor em $a, valor em $b, dia em $b] ou null
     $par = function (array $x, string $a, string $b, float $lo, float $hi): ?array {
         foreach ($x['c'][$a] ?? [] as $da => $vas) foreach ($x['c'][$b] ?? [] as $db => $vbs)
-            if (abs($da - $db) <= 3) foreach ($vas as $va) foreach ($vbs as $vb) if ($vb >= $va * $lo && $vb <= $va * $hi) return [$va, $vb];
+            if (abs($da - $db) <= 3) foreach ($vas as $va) foreach ($vbs as $vb) if ($vb >= $va * $lo && $vb <= $va * $hi) return [$va, $vb, $db];
         return null;
     };
     $ass = $aum = [];
@@ -616,7 +616,10 @@ function central_radar(array $porMes, string $mes, array $regras, array $itens, 
             $aum[] = ['chave' => $k, 'nome' => $x['nome'], 'de' => $antes[1], 'para' => $up[1]];
             $valor = $up[1];
         }
-        $ass[] = ['chave' => $k, 'nome' => $x['nome'], 'valor' => $valor, 'anual' => round($valor * 12, 2), 'centro' => $x['centro'] !== '' ? central_rotulo($x['centro']) : 'sem dono'];
+        // estado neste mês (tela Contas fixas): pago = veio com o mesmo valor; diferente = veio com outro; falta = ainda não veio ('dia' = quando costuma vir, 31 = fim do mês)
+        $veio = $agora ?? $par($x, $meses[1], $mes, 0.0, 99.0);
+        $ass[] = ['chave' => $k, 'nome' => $x['nome'], 'valor' => $valor, 'anual' => round($valor * 12, 2), 'centro' => $x['centro'] !== '' ? central_rotulo($x['centro']) : 'sem dono',
+            'estado' => $agora ? 'pago' : ($veio ? 'diferente' : 'falta'), 'dia' => ($veio ?? $antes)[2], 'veio' => $veio[1] ?? null];
     }
     usort($ass, fn($a, $b) => $b['valor'] <=> $a['valor']);
     return ['assinaturas' => $ass, 'mensal' => round(array_sum(array_column($ass, 'valor')), 2), 'aumentos' => $aum,
@@ -635,7 +638,8 @@ function central_radar_painel(array $ass, array $p, array $nao): array {
             if ($k === '' || isset($nao[$k])) continue;
             // anual (IPTU, seguro, domínio, VPS de 12 meses) não é assinatura do mês; pago mais de uma vez no mês = cobra pelo uso (WhatsApp, API)
             if (str_contains((string) ($i['detalhe'] ?? ''), 'anual') || ($vezes[$k] ?? 0) > 1) continue;
-            $soma[$k] = ['chave' => $k, 'nome' => (string) $i['nome'], 'valor' => round(($soma[$k]['valor'] ?? 0) + (float) $i['valor'], 2), 'centro' => central_rotulo($centro), 'painel' => true];
+            $soma[$k] = ['chave' => $k, 'nome' => (string) $i['nome'], 'valor' => round(($soma[$k]['valor'] ?? 0) + (float) $i['valor'], 2), 'centro' => central_rotulo($centro), 'painel' => true,
+                'estado' => str_contains((string) ($i['detalhe'] ?? ''), 'previsto') ? 'falta' : 'pago'];
         }
     foreach ($soma as $k => $a) {
         $w = explode(' ', $k)[0];
