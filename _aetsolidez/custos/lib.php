@@ -819,14 +819,19 @@ function central_inicio(array $a, array $ant, string $vista): array {
     return ['entrou' => $entrou, 'saiu' => $saiu, 'resultado' => round($entrou - $saiu, 2), 'custos' => $custos, 'subiu' => array_slice($subiu, 0, 2, true)];
 }
 
-/** Cartões cujas compras de $mes ainda podem não ter chegado: o cartão tem fatura enviada ($faturas = faturas.json) e nenhuma compra dele
- *  ($lanc = lancamentos.json) depois de $mes. O cartão conta no dia da compra, e os últimos dias do mês só vêm na fatura seguinte. Sem efeitos. */
+/** Cartões e contas pessoais cujos gastos de $mes ainda podem não ter chegado: têm fatura ou extrato enviado ($faturas = faturas.json) e
+ *  nenhuma linha ($lanc = lancamentos.json) depois de $mes. O cartão conta no dia da compra, e os últimos dias do mês só vêm na fatura
+ *  seguinte; a conta pessoal só é lida por extrato enviado (09/12/2026: sem isso a Casa parecia completa sem estar).
+ *  -> nomes; a conta vem com "Conta " na frente (central_falta_cartoes tira). Sem efeitos.
+ *  shortcut: só olha as saídas; extrato que só tem entradas depois do mês não conta como prova, e basta enviar o seguinte. */
 function central_faltam_faturas(array $faturas, string $mes, array $lanc): array {
     $tem = [];
-    foreach ($faturas as $f) if (($f['tipo'] ?? '') !== 'extrato') $tem[(string) ($f['cartao'] ?? '')] = false;
-    foreach ($lanc as $l) if (isset($tem[$c = (string) preg_replace('~^Cartão ~u', '', (string) ($l['historico'] ?? ''))]) && central_mes_custo($l) > $mes) $tem[$c] = true;
-    return array_keys(array_filter($tem, fn($x) => !$x));
+    foreach ($faturas as $f) $tem[(($f['tipo'] ?? '') === 'extrato' ? 'Conta ' : 'Cartão ') . ($f['cartao'] ?? '')] = false;
+    foreach ($lanc as $l) if (isset($tem[$c = (string) ($l['historico'] ?? '')]) && central_mes_custo($l) > $mes) $tem[$c] = true;
+    return array_map(fn($c) => (string) preg_replace('~^Cartão ~u', '', $c), array_keys(array_filter($tem, fn($x) => !$x)));
 }
+/** Só os cartões de central_faltam_faturas (a conta fixa paga no cartão espera a fatura, não o extrato). */
+function central_falta_cartoes(array $falta): array { return array_values(array_filter($falta, fn($c) => !str_starts_with($c, 'Conta '))); }
 
 const CONTA_FORMAS = ['Débito automático', 'Boleto', 'Pix', 'Cartão', 'DARF', 'Outro'];
 
@@ -846,11 +851,11 @@ function central_conta_limpa(array $p): array {
 /** O estado de uma conta fixa em $mes, tirado das linhas de dinheiro do mês ($linhas = saídas do Inter + faturas, extratos e dinheiro):
  *  'pago' (achou linha com as palavras de 'casa', por central_nome_bate; 'valor' = a soma das linhas, 'n' = quantas), 'diferente' (achou, e a soma foge mais de 5% do
  *  esperado), 'fora' (marcada "Paguei por fora" neste mês), 'vencer' (o dia ainda não passou; $hoje = AAAA-MM-DD), 'fatura' (conta de cartão
- *  e a fatura que traz as compras do mês ainda não chegou: $faltaFatura), 'sem_gasto' (conta sem dia certo, como anúncios e gás, que não teve linha no mês: não é alerta), 'sem_busca' (conta sem 'casa': a central não tem como achar; não pede nada),
+ *  e a fatura que traz as compras do mês ainda não chegou: $faltaFatura), 'extrato' (conta da Casa fora do cartão e o extrato da conta pessoal do mês ainda não foi enviado: $faltaExtrato), 'sem_gasto' (conta sem dia certo, como anúncios e gás, que não teve linha no mês: não é alerta), 'sem_busca' (conta sem 'casa': a central não tem como achar; não pede nada),
  *  'nao_veio', 'outro_mes' (não é mês desta conta) e 'parada'. A linha pode trazer 'marca' (palavras que a tela junta ao nome: "anuncios meta
  *  <centro>", "whatsapp meta", "imposto"), para a conta achar o que o nome do banco não diz. Sem efeitos.
  *  shortcut: procura no mês inteiro, não "perto do dia"; conta paga no mês vizinho aparece como "não veio": marcar "Paguei por fora". */
-function central_conta_estado(array $c, string $mes, array $linhas, string $hoje, bool $faltaFatura = false): array {
+function central_conta_estado(array $c, string $mes, array $linhas, string $hoje, bool $faltaFatura = false, bool $faltaExtrato = false): array {
     if (!empty($c['parada'])) return ['estado' => 'parada'];
     if (!empty($c['meses']) && !in_array((int) substr($mes, 5), (array) $c['meses'], true)) return ['estado' => 'outro_mes'];
     $k = central_norm((string) ($c['casa'] ?? ''));
@@ -864,6 +869,8 @@ function central_conta_estado(array $c, string $mes, array $linhas, string $hoje
     $dia = min((int) ($c['dia'] ?? 0) ?: 31, (int) date('t', strtotime("$mes-01")));
     if ($hoje <= sprintf('%s-%02d', $mes, $dia)) return ['estado' => 'vencer'];
     if ($faltaFatura && ($c['forma'] ?? '') === 'Cartão') return ['estado' => 'fatura'];
+    // conta da Casa fora do cartão sai da conta pessoal, que a central só lê por extrato enviado: sem ele não dá para dizer "não veio"
+    if ($faltaExtrato && ($c['forma'] ?? '') !== 'Cartão' && $k !== '' && str_starts_with((string) json_encode($c['centro'] ?? ''), '"casa')) return ['estado' => 'extrato'];
     if ($k !== '' && !(int) ($c['dia'] ?? 0)) return ['estado' => 'sem_gasto'];  // sem dia certo não é obrigação: mês sem anúncio ou sem gás não é alerta
     return ['estado' => $k === '' ? 'sem_busca' : 'nao_veio'];
 }
@@ -887,7 +894,7 @@ function central_contas_avisos(array $contas, array $est, array $estAnt, string 
             $ja["$id|$mes"] = 1;
         }
         if ($e === 'nao_veio') $atras[] = $nome . ' (venceu dia ' . (int) $c['dia'] . ')';
-        elseif (($estAnt[$id]['estado'] ?? '') === 'nao_veio' && in_array($e, ['vencer', 'outro_mes', 'fatura'], true)) $atras[] = $nome . ' (venceu ' . date('d/m', strtotime($venc($c, central_mes_soma($mes, -1)))) . ')';
+        elseif (($estAnt[$id]['estado'] ?? '') === 'nao_veio' && in_array($e, ['vencer', 'outro_mes', 'fatura', 'extrato'], true)) $atras[] = $nome . ' (venceu ' . date('d/m', strtotime($venc($c, central_mes_soma($mes, -1)))) . ')';
         if (!(int) ($c['dia'] ?? 0)) continue;
         for ($i = 0; $i <= 12; $i++) {
             $m = central_mes_soma($mes, $i);
@@ -1236,8 +1243,9 @@ function central_linhas_marcadas(string $mes): array {
 /** O estado de cada conta fixa do cadastro em $mes: [id => central_conta_estado]. A tela Contas fixas e a mensagem diária usam esta mesma conta. */
 function central_contas_estados(string $mes, string $hoje): array {
     $linhas = central_linhas_marcadas($mes);
-    $falta = (bool) central_faltam_faturas(central_ler('faturas'), $mes, central_ler('lancamentos'));
-    return array_map(fn($c) => central_conta_estado($c, $mes, $linhas, $hoje, $falta), central_ler('contas'));
+    $falta = central_faltam_faturas(central_ler('faturas'), $mes, central_ler('lancamentos'));
+    $cartao = (bool) central_falta_cartoes($falta);
+    return array_map(fn($c) => central_conta_estado($c, $mes, $linhas, $hoje, $cartao, count($falta) > count(central_falta_cartoes($falta))), central_ler('contas'));
 }
 
 /** A mensagem diária da central no Telegram (Leonardo, 09/12/2026: tudo de custo num bot só, uma mensagem por dia, só quando há o que

@@ -490,7 +490,7 @@ if ($api) {  // o custo da Pousada, linha a linha, para a aba Custos e o Resulta
     header('Content-Type: application/json; charset=utf-8');
     exit(json_encode(['ok' => true, 'mes' => $mes, 'aviso' => $aviso, 'total' => $t['centros']['pousada']['total'],
         'imposto' => round(array_sum(array_column(array_filter($ln, fn($l) => $l['imposto']), 'valor')), 2),  // a parte dela do Darf pago, já dentro do total
-        'falta' => $mes === date('Y-m') ? [] : $falta, 'linhas' => $ln], JSON_UNESCAPED_UNICODE));
+        'falta' => $mes === date('Y-m') ? [] : central_falta_cartoes($falta), 'linhas' => $ln], JSON_UNESCAPED_UNICODE));
 }
 [$vet, $vetErro] = central_receita_vet($mes);
 $rc = central_receitas($p, ['itens' => $rcDados['itens'] + $transf] + $rcDados, $vet);
@@ -705,7 +705,7 @@ if ($aba === 'inicio') {
     $ini = central_inicio($resumoMes, $ant, $vista);
     $antIni = $ant ? central_inicio($ant, [], $vista) : null;
     $andamento = $mes === date('Y-m');
-    $faltaTxt = fn(array $f) => 'a fatura de ' . implode(' e de ', array_map($h, $f));
+    $faltaTxt = fn(array $f) => implode(' e ', array_map(fn($c) => str_starts_with($c, 'Conta ') ? 'o extrato da c' . $h(substr($c, 1)) : 'a fatura de ' . $h($c), $f));
     echo '<div class="filtro">';
     foreach (['tudo' => 'Tudo', 'negocios' => 'Negócios', 'casa' => 'Casa'] as $k => $n) echo '<a class="aba' . ($vista === $k ? ' on' : '') . '" href="?mes=' . $mes . '&amp;aba=inicio' . ($k === 'tudo' ? '' : '&amp;v=' . $k) . '"' . ($vista === $k ? ' aria-current="true"' : '') . '>' . $n . '</a>';
     echo '</div><section class="ini"><p class="rot">' . $MESES[(int) substr($mes, 5) - 1] . ($andamento ? ', até o dia ' . (int) date('j') : ' fechou') . ($vista === 'negocios' ? ' · só os negócios' : '') . '</p>';
@@ -886,7 +886,7 @@ $doMes = array_filter($est, fn($e) => !in_array($e['estado'], ['outro_mes', 'par
 $quantos = fn(string $e, string $um, string $varios) => ($q = $n[$e] ?? 0) ? "$q " . ($q === 1 ? $um : $varios) : '';
 echo '<section class="ini"><p class="rot">Contas fixas de ' . $MESES[(int) substr($mes, 5) - 1] . '</p><p class="big">' . $brl(array_sum(array_column($doMes, 'valor'))) . ' pagos</p><p>'
     . (implode(' · ', array_filter([$quantos('pago', 'paga', 'pagas'), $quantos('diferente', 'com valor diferente', 'com valor diferente'), $quantos('fora', 'paga por fora', 'pagas por fora'), $quantos('vencer', 'a vencer', 'a vencer'),
-        $quantos('fatura', 'esperando a fatura do cartão', 'esperando a fatura do cartão'), $quantos('nao_veio', 'não veio', 'não vieram'), $quantos('sem_gasto', 'sem gasto', 'sem gasto'), $quantos('sem_busca', 'sem como conferir', 'sem como conferir')])) ?: 'Nenhuma conta cadastrada.')
+        $quantos('fatura', 'esperando a fatura do cartão', 'esperando a fatura do cartão'), $quantos('extrato', 'esperando o extrato da conta', 'esperando o extrato da conta'), $quantos('nao_veio', 'não veio', 'não vieram'), $quantos('sem_gasto', 'sem gasto', 'sem gasto'), $quantos('sem_busca', 'sem como conferir', 'sem como conferir')])) ?: 'Nenhuma conta cadastrada.')
     . '</p></section><section class="card radar" id="contas">';
 $meses3 = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 $rotulo = function (array $c, array $e) use ($brl, $h): string {
@@ -898,6 +898,7 @@ $rotulo = function (array $c, array $e) use ($brl, $h): string {
         'fora' => '<b class="pos">✓ Paguei por fora</b>',
         'vencer' => 'A vencer' . $quando,
         'fatura' => 'Esperando a fatura do cartão',
+        'extrato' => 'Esperando o extrato da conta pessoal',
         'sem_gasto' => 'Sem gasto neste mês',
         'sem_busca' => 'Sem como conferir: falta dizer como esta conta aparece no banco ou no cartão',
         'nao_veio' => '<b class="atencao">⚠ Não veio' . ($d ? ' (era' . $quando . ')' : '') . '</b>',
@@ -931,7 +932,7 @@ foreach ($grupos as $g => $lista) {
     foreach ($lista as $id => $c) {
         $e = $est[$id];
         $sub = $g === "\u{FFFF}" ? ($e['estado'] === 'parada' ? 'Parada' : 'Vence em ' . implode(', ', array_map(fn($m) => $meses3[$m - 1], (array) $c['meses'])) . ((int) $c['dia'] ? ', dia ' . (int) $c['dia'] : '')) : $rotulo($c, $e);
-        $marca = in_array($e['estado'], ['vencer', 'fatura', 'sem_busca', 'nao_veio', 'fora'], true)
+        $marca = in_array($e['estado'], ['vencer', 'fatura', 'extrato', 'sem_busca', 'nao_veio', 'fora'], true)
             ? '<form method="post" style="display:inline">' . $csrf . '<input type="hidden" name="op" value="conta_fora"><input type="hidden" name="id" value="' . $h($id) . '"><button class="sec">' . ($e['estado'] === 'fora' ? 'Desmarcar' : 'Paguei por fora') . '</button></form>' : '';
         echo '<div class="l' . (in_array($e['estado'], ['diferente', 'nao_veio'], true) ? ' alerta' : '') . '"><span>' . $h($c['conta']) . '<small>' . $sub . (($c['forma'] ?? '') !== '' ? ' · ' . $h($c['forma']) : '') . (($c['obs'] ?? '') !== '' ? ' · ' . $h($c['obs']) : '') . '</small></span>'
             . '<b>' . (isset($e['valor']) ? $brl($e['valor']) : ((float) $c['valor'] > 0 ? '<span style="color:var(--muted);font-weight:400">' . $brl((float) $c['valor']) . '</span>' : '')) . '</b>' . $marca . '</div>'
