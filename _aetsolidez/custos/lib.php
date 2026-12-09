@@ -933,6 +933,7 @@ const DOC_IA = 'Você lê um documento financeiro brasileiro (o PDF, ou o texto 
     . '"linhas":[{"data":"DD/MM/AAAA, ou DD/MM se o ano não aparece","descricao":"texto","valor":número,"parcela":"N/M ou vazio","final":"4 dígitos do cartão desta compra, se a fatura separa por cartão, ou vazio"}]}. '
     . 'FATURA: em "linhas", cada compra, parcela, assinatura, tarifa, anuidade, juros, multa e IOF lançados NESTA fatura (seções como Despesas, Compras, Parcelamentos, Lançamentos), com o valor em reais; quando há R$ e US$, use o R$. '
     . 'Compra = positivo; estorno ou crédito = negativo. "IOF DESPESA NO EXTERIOR" é uma linha (data = a da compra de antes dela); "COTAÇÃO DOLAR" não é. '
+    . 'Linhas repetidas com o mesmo nome e o mesmo valor (dois IOF iguais, duas compras iguais no mesmo dia) são lançamentos diferentes: devolva todas. '
     . 'NÃO inclua: o pagamento da fatura anterior (ex.: "DEB AUTOM DE FATURA", "PAGAMENTO"), saldo anterior, "VALOR TOTAL" de seção, resumo da fatura, histórico de faturas, opções de pagamento, limites, milhas ou pontos, '
     . 'tabelas explicativas (ex.: "Anuidade - entenda como é calculada"), nem as parcelas das próximas faturas. Em "cartoes", cada cartão (titular, adicional, virtual) com nome e final. "total" = o total a pagar desta fatura. '
     . 'EXTRATO: em "linhas", cada movimento que muda o saldo da conta (Pix, TED, boleto, débito, cartão de débito, tarifa, aplicação, resgate, rendimento, salário): saída = negativo, entrada = positivo. '
