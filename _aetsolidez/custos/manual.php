@@ -24,6 +24,7 @@ Consequências: limpeza e manutenção contam pelo Pix pago ao executor. Anúnci
 Barra fixa no alto: o mês (as setas trocam; tocar no nome do mês abre o calendário), as abas Início, Lançamentos e Contas fixas (e Classificar, quando há pendência), ↻ para ler tudo de novo agora, ⚙ para os Ajustes e o botão do Assistente. No celular as abas e o Assistente ficam numa barra no pé da tela.
 
 ## Tela Início
+As pílulas do alto escolhem o que a tela mostra: Tudo, Negócios (todos menos a Casa), Casa, ou um negócio só (Pousada, Tecnologia, Veterinária, Alta Vista, Galeria, Terrenos, AET Solidez = a holding). Com um negócio só, a tela mostra quanto saiu e entrou nele, os maiores gastos do mês e o custo nos últimos meses.
 - Número grande "Sobraram" ou "Faltaram": tudo o que entrou menos tudo o que saiu no mês. No mês em andamento aparece "Saíram até agora".
 - "Entrou": receita dos negócios (Pousada pelo painel dela, com as noites vendidas do mês; Veterinária pelo TechVet; Galeria pelos aluguéis), mais renda da casa e aporte de sócio. "Saiu": a soma dos custos de todos os centros.
 - Filtro Tudo, Negócios, Casa: muda só o recorte da conta.

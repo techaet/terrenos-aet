@@ -822,11 +822,12 @@ function central_resumo(array $t, array $qp, array $receitas): array {
         'receitas' => array_filter(array_map('floatval', array_intersect_key($receitas, array_flip([...NEGOCIOS, 'casa'])))), 'final' => (float) $qp['final']];
 }
 
-/** Os números do alto da tela Início. $a = central_resumo do mês; $ant = o do mês anterior (ou []); $vista = tudo | negocios | casa.
+/** Os números do alto da tela Início. $a = central_resumo do mês; $ant = o do mês anterior (ou []); $vista = tudo | negocios | casa | um centro (só ele).
  *  -> ['entrou', 'saiu', 'resultado', 'custos' => os da vista, 'subiu' => [centro => alta em R$], as 2 maiores]. Sem efeitos. */
 function central_inicio(array $a, array $ant, string $vista): array {
-    $custos = array_filter($a['custos'], fn($k) => $vista === 'tudo' || ($vista === 'casa') === ($k === 'casa'), ARRAY_FILTER_USE_KEY);
-    $entrou = round(array_sum(array_filter($a['receitas'], fn($k) => $vista === 'tudo' || ($vista === 'casa') === ($k === 'casa'), ARRAY_FILTER_USE_KEY)), 2);
+    $dentro = fn($k) => $vista === 'tudo' || ($vista === 'negocios' ? $k !== 'casa' : $k === $vista);
+    $custos = array_filter($a['custos'], $dentro, ARRAY_FILTER_USE_KEY);
+    $entrou = round(array_sum(array_filter($a['receitas'], $dentro, ARRAY_FILTER_USE_KEY)), 2);
     $saiu = round(array_sum($custos), 2);
     $subiu = [];
     if ($ant) foreach ($custos as $k => $v) if (($d = round($v - (float) ($ant['custos'][$k] ?? 0), 2)) > 0) $subiu[$k] = $d;
