@@ -50,9 +50,12 @@ function topo(string $titulo): void {
         . '.lin{display:grid;grid-template-columns:46px minmax(0,1fr) auto 250px 68px 76px;gap:8px;align-items:center;padding:6px 4px;border-top:1px solid var(--line);font-size:14px;scroll-margin-top:80px}'
         . '.lin .d{color:var(--muted);font-size:13px}.lin .n{overflow-wrap:anywhere}.lin .n small{display:block;color:var(--muted);font-size:12px}.lin .v{white-space:nowrap;text-align:right}.lin.ent .v{color:#2b7a46}.lin select{width:100%;padding:6px 8px}'
         . '.lin .s{font-size:12px;color:var(--muted);white-space:nowrap}.lin .m{font-size:12px;color:var(--muted);text-align:right}.lin .m.alto{color:#8a5a00;font-weight:600}.lin.conf{background:var(--areia)}.lin:target{outline:2px solid var(--ink);border-radius:6px}'
-        . '.lin.regra{grid-template-columns:62px minmax(0,1fr) 250px auto}.painel{margin:0 0 10px}'
+        . '.lin.regra{grid-template-columns:minmax(0,1fr) 260px 32px}.painel{margin:0 0 10px}'
         . '.regra-nova{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:10px 0}.regra-nova label{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:4px}'
         . '.dia{display:flex;justify-content:space-between;align-items:baseline;margin:16px 0 2px;font-size:13px;color:var(--muted)}.dia small{font-weight:400}.filtros{margin-bottom:4px}.filtros summary{list-style:none;margin:0;color:var(--ink)}.filtros summary::-webkit-details-marker{display:none}.filtros summary.forte{color:#fff}'
+        . '.lin .n small.tag{display:inline;border:1px solid var(--line);border-radius:10px;padding:0 6px;margin-left:4px}.regra .x{padding:0;width:30px;height:30px;border-radius:50%;background:none;color:var(--muted);border:1px solid var(--line);font-size:18px;line-height:1}.regra .x:hover{color:var(--erro);border-color:var(--erro)}'
+        . '.gr{border-top:1px solid var(--line)}.gr>summary{display:flex;gap:8px;align-items:baseline;padding:12px 4px;margin:0;color:var(--ink);font-size:16px;font-weight:600;list-style:none}.gr>summary::-webkit-details-marker{display:none}.gr>summary::before{content:"▸";color:var(--muted)}.gr[open]>summary::before{content:"▾"}.gr>summary span{flex:1}.gr>summary small{font-weight:400;color:var(--muted)}.gr>summary:hover{background:#faf8f3}'
+        . '.certo{padding:5px 10px;font-size:13px;border-radius:20px;background:#e8f4ec;color:#1f6a3a;border:1px solid #b9dcc4;white-space:nowrap}@media(min-width:901px){#cl .lin{grid-template-columns:28px 46px minmax(0,1fr) auto 240px 92px}}'
         . '.atencao{color:#8a5a00}.radar .l{align-items:center}.radar .l>span{flex:1}.radar .l button{padding:3px 10px;font-size:13px;color:var(--muted)}'
         . '.abas{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin:0 0 16px}.abas a{padding:10px 14px;text-decoration:none;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap;font-size:15px}.abas a.on{color:var(--ink);border-color:var(--ink);font-weight:600}.abas .n{display:inline-block;background:#8a5a00;color:#fff;border-radius:10px;padding:0 7px;font-size:12px;font-weight:600}'
         . '.grande{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}.grande b{font-size:44px;line-height:1}.grande span{color:var(--muted)}.vazio{padding:20px 0;text-align:center;color:var(--muted)}[hidden]{display:none!important}'
@@ -75,7 +78,7 @@ function topo(string $titulo): void {
         . '#lote{position:sticky;bottom:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--ink);color:#fff;padding:10px 14px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.2);z-index:5}#lote>span{flex:1}#lote .pick{flex-basis:100%;max-height:55vh;overflow:auto;margin:0 0 4px}'
         . '.cn{display:grid;grid-template-columns:minmax(0,170px) 1fr auto 44px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);text-decoration:none}.cn span:first-child{display:flex;gap:8px;align-items:center}.cn .barra{margin:0}.cn small{color:var(--muted);text-align:right}.cn:hover b{text-decoration:underline}'
         . '.divi{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.divi .nome{flex:1;min-width:180px}.divi .nome input{width:100%}.divi .apaga{display:flex;gap:6px}.divi.nova input{flex:1;min-width:180px}'
-        . '@media(max-width:900px){.lin{grid-template-columns:28px 42px minmax(0,1fr) auto;grid-template-areas:"ck n n v" "ck d cat cat"}.lin>:nth-child(1){grid-area:ck}.lin .d{grid-area:d}.lin .n{grid-area:n}.lin .v{grid-area:v}.lin .cat{grid-area:cat}.lin .m{display:none}.lin.regra{grid-template-columns:56px minmax(0,1fr);grid-template-areas:none}.lin.regra>*{grid-area:auto}.filtro input{margin-left:0;width:100%}.cn{grid-template-columns:minmax(0,1fr) auto 40px}.cn .barra{display:none}.grande b{font-size:36px}}'
+        . '@media(max-width:900px){.lin{grid-template-columns:28px 42px minmax(0,1fr) auto;grid-template-areas:"ck n n v" "ck d cat cat"}.lin>:nth-child(1){grid-area:ck}.lin .d{grid-area:d}.lin .n{grid-area:n}.lin .v{grid-area:v}.lin .cat{grid-area:cat}.lin .m{display:none}.lin.regra{grid-template-columns:minmax(0,1fr) 150px 32px;grid-template-areas:none}.lin .m.tem{display:block;grid-area:certo}#cl .lin{grid-template-areas:"ck n n v" "ck d cat certo"}.lin.regra>*{grid-area:auto}.filtro input{margin-left:0;width:100%}.cn{grid-template-columns:minmax(0,1fr) auto 40px}.cn .barra{display:none}.grande b{font-size:36px}}'
         . '</style><script>addEventListener("submit",e=>{const t=e.target.dataset.espera,b=e.target.querySelector("button:not([type=button])");if(b)setTimeout(()=>{b.disabled=true;if(t)b.textContent=t})})</script></head><body><main>';
 }
 
@@ -494,7 +497,7 @@ $OPC = ['saida' => [['Negócios', array_map(fn($k) => [$k, CENTROS[$k], $cores[$
     'entrada' => [['Receita de', array_map(fn($k) => [$k, $recRotulo($k), $cores[$k], $recRotulo($k)], ['galeria', 'veterinaria', 'pousada'])],
     ['Não é receita', [['ignorar', $recRotulo('ignorar'), '#8a8f96', 'Transferência entre as suas contas']]]]];
 $marca = ['ia' => 'IA', 'regra' => 'regra', 'auto' => 'auto', 'painel' => 'painel', 'duvida' => 'a conferir', 'voce' => ''];
-$linha = function (array $l) use ($h, $brl, $corDe, $recRotulo, $marca) {
+$linha = function (array $l) use ($h, $brl, $corDe, $recRotulo, $marca, $aba) {
     $ent = $l['tipo'] === 'entrada';
     $d = $l['destino'];
     $rot = $d === '' ? '' : ($ent ? $recRotulo($d) : central_rotulo($d));
@@ -502,10 +505,12 @@ $linha = function (array $l) use ($h, $brl, $corDe, $recRotulo, $marca) {
         : '<button type="button" class="pill cat' . ($d === '' ? ' vaz' : '') . '" aria-label="Categoria de ' . $h($l['descricao']) . ': ' . $h($rot ?: 'escolher') . '">'
             . ($d === '' ? 'Escolher categoria' : '<i class="dot" style="background:' . $corDe($d) . '"></i>' . $h($rot)) . '</button>';
     return '<div class="lin' . ($ent ? ' ent' : '') . ($l['conferir'] ? ' conf' : '') . '" id="l-' . $h($l['id']) . '" data-id="' . $h($l['id']) . '" data-tipo="' . $l['tipo'] . '" data-k="' . $h(central_norm($l['descricao']))
-        . '" data-nome="' . $h($l['descricao']) . '" data-por="' . $h($d === '' ? '' : $l['por']) . '">'
+        . '" data-nome="' . $h($l['descricao']) . '" data-por="' . $h($d === '' ? '' : $l['por']) . '" data-d="' . $h($d) . '" data-v="' . abs($l['valor']) . '">'
         . ($l['por'] === 'painel' ? '<span></span>' : '<input type="checkbox" class="ck" aria-label="Marcar ' . $h($l['descricao']) . '">')
         . '<span class="d">' . $h(substr($l['data'], 0, 5)) . '</span><span class="n">' . $h($l['descricao']) . '<small>' . $h(implode(' · ', array_filter([$l['conta'], $l['detalhe']]))) . '</small></span>'
-        . '<b class="v">' . ($ent ? '+' : '−') . $brl(abs($l['valor'])) . '</b>' . $cat . '<span class="m">' . ($d === '' ? '' : $marca[$l['por']]) . '</span></div>';
+        . '<b class="v">' . ($ent ? '+' : '−') . $brl(abs($l['valor'])) . '</b>' . $cat . ($aba === 'classificar' && $l['conferir'] && $d !== ''  // palpite: um toque confirma
+            ? '<span class="m tem"><button type="button" class="certo" aria-label="O palpite de ' . $h($l['descricao']) . ' está certo">✓ Certo</button></span>'
+            : '<span class="m">' . ($d === '' ? '' : $marca[$l['por']]) . '</span>') . '</div>';
 };
 
 topo('Central de custos');
@@ -518,7 +523,7 @@ $ENG = ['ajustes' => 'Arquivos e avisos', 'categorias' => 'Categorias', 'regras'
 echo '<nav class="abas" aria-label="Seções">';
 foreach (['inicio', 'lancamentos', 'fixas', ...($pend || $aba === 'classificar' ? ['classificar'] : [])] as $k) echo '<a href="?mes=' . $mes . '&amp;aba=' . $k . '"' . ($k === $aba ? ' class="on" aria-current="page"' : '') . '>' . $ABAS[$k]
     . ($k === 'classificar' && $pend ? ' <span class="n" id="nAba">' . count($pend) . '</span>' : '') . '</a>';
-echo '</nav>';
+echo '</nav><script>document.querySelector(".abas .on")?.scrollIntoView({inline:"center",block:"nearest"})</script>';
 if (isset($ENG[$aba])) { echo '<div class="filtro">'; foreach ($ENG as $k => $n) echo '<a class="aba' . ($k === $aba ? ' on' : '') . '" href="?mes=' . $mes . '&amp;aba=' . $k . '">' . $n . '</a>'; echo '</div>'; }
 $ok = (string) ($_GET['ok'] ?? '');
 if ($ok === 'fatura') {
@@ -545,7 +550,7 @@ if ($ok === 'fatura') {
 if ($msg) echo '<div class="erro">' . $h($msg) . '</div>';
 if ($aviso) echo '<div class="erro">' . $h($aviso) . '</div>';
 if (($p['banco']['erro'] ?? '') !== '') echo '<div class="erro">Banco Inter: ' . $h($p['banco']['erro']) . '</div>';
-if ($aba === 'classificar' || $aba === 'lancamentos') {
+if ($aba === 'lancamentos' || $aba === 'classificar' && !$pend) {
 $cartoes = array_values(array_unique(array_column($faturas, 'cartao')));
 echo '<div class="acoes"><details class="card"' . ($msg && str_contains($msg, 'fatura') ? ' open' : '') . '><summary><b>Enviar faturas e extratos</b></summary><form method="post" enctype="multipart/form-data" class="form" id="fat" data-espera="Lendo… (até 1 minuto cada arquivo)">' . $csrf
     . '<input type="hidden" name="op" value="fatura"><label class="solta" id="solta"><input type="file" name="pdf[]" accept=".pdf,.ofx,.csv,.txt,application/pdf" multiple id="pdfs"><b>Arraste as faturas e os extratos aqui</b><span>PDF, OFX ou CSV · ou toque para escolher (um ou vários)</span></label>'
@@ -563,10 +568,14 @@ echo '<div class="acoes"><details class="card"' . ($msg && str_contains($msg, 'f
 }
 echo '<p class="erro" id="erroJs" hidden></p>';
 if ($aba === 'classificar') {
-    echo '<section class="card" id="cl"><div class="grande"><b id="nGrande">' . count($pend) . '</b><span>para classificar em ' . $mesNome . '</span></div>'
-        . '<p class="dica" style="margin:0 0 8px">Toque na categoria de cada lançamento. Para fazer vários de uma vez, marque as caixinhas.</p>';
+    usort($pend, fn($a, $b) => abs($b['valor']) <=> abs($a['valor']));  // o maior primeiro
+    $palpites = count(array_filter($pend, fn($l) => $l['destino'] !== ''));
+    if ($pend) echo '<section class="ini"><p class="rot">Para classificar em ' . $mesNome . '</p><p class="big"><span id="nGrande">' . count($pend) . '</span> para classificar</p>'
+        . '<p>Somam <b id="somaCl">' . $brl(array_sum(array_map(fn($l) => abs($l['valor']), $pend))) . '</b>, do maior para o menor. ' . ($palpites ? 'Onde a central já deu um palpite, toque em <b>✓ Certo</b>; se estiver errado, toque na categoria e troque.' : 'Toque em "Escolher categoria".')
+        . ' Para vários de uma vez, marque as caixinhas.</p>' . ($palpites > 1 ? '<p><button type="button" class="sec" id="certoTodos">✓ Os ' . $palpites . ' palpites estão certos</button></p>' : '') . '</section>';
+    echo '<section class="card" id="cl">';
     foreach ($pend as $l) echo $linha($l);
-    echo '<p class="vazio" id="vazio"' . ($pend ? ' hidden' : '') . '>Tudo classificado em ' . $mesNome . '. <a href="?mes=' . $mes . '&amp;aba=lancamentos">Ver os lançamentos</a></p></section>';
+    echo '<p class="vazio" id="vazio"' . ($pend ? ' hidden' : '') . '>✓ Tudo classificado em ' . $mesNome . '. <a href="?mes=' . $mes . '&amp;aba=inicio">Ver como o mês ficou</a></p></section>';
 }
 if ($aba === 'lancamentos') {
     $contas = central_contas($livro);
@@ -628,7 +637,7 @@ if ($aba === 'classificar' || $aba === 'lancamentos') {
         . 'const desenha=()=>{box.textContent="";const q=norm(s.value);for(const[g,os]of OPC[tipo]){const f=os.filter(o=>norm(o[1]+" "+o[3]).includes(q));if(!f.length)continue;const t=document.createElement("div");t.className="g";t.textContent=g;const d=document.createElement("div");d.className="opts";'
         . 'for(const o of f){const b=bt("");const i=document.createElement("i");i.className="dot";i.style.background=o[2];b.append(i,g==="Casa"?o[3]:o[1]);if(o[3]!==o[1]&&g!=="Casa")b.title=o[3];b.onclick=()=>{fecha();escolhe(o)};d.append(b)}box.append(t,d)}if(!box.children.length)box.textContent="Nenhuma categoria com esse nome."};'
         . 's.oninput=desenha;s.onkeydown=e=>{if(e.key==="Escape")fecha();if(e.key==="Enter"){e.preventDefault();box.querySelector("button")?.click()}};const x=bt("Fechar");x.onclick=fecha;x.className="pill fechar";pick.append(s,box,x);desenha();ref.id==="lote"?ref.prepend(pick):ref.after(pick);s.focus({preventScroll:true})};'
-        . 'const conta=()=>{const n=document.querySelectorAll("#cl .lin").length;for(const i of["nGrande","nAba"])if($(i))$(i).textContent=n;if($("vazio")&&!n)$("vazio").hidden=false};'
+        . 'const conta=()=>{const ls=[...document.querySelectorAll("#cl .lin")],n=ls.length;for(const i of["nGrande","nAba"])if($(i))$(i).textContent=n;if($("somaCl"))$("somaCl").textContent=ls.reduce((t,l)=>t+ +l.dataset.v,0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});if($("certoTodos")){const k=document.querySelectorAll("#cl .certo").length;$("certoTodos").hidden=!k;$("certoTodos").textContent=k===1?"✓ O palpite está certo":"✓ Os "+k+" palpites estão certos"}if($("vazio")&&!n)$("vazio").hidden=false};'
         . 'const aplica=(lin,o,por)=>{lin.dataset.por=por;const b=lin.querySelector(".cat");b.classList.remove("vaz");b.textContent="";const i=document.createElement("i");i.className="dot";i.style.background=o[2];b.append(i,o[1]);b.setAttribute("aria-label","Categoria de "+lin.dataset.nome+": "+o[1]);'
         . 'lin.querySelector(".m").textContent=por==="voce"?"":"regra";lin.classList.remove("conf");const c=lin.querySelector(".ck");if(c)c.checked=false;if(ABA==="classificar"){lin.remove();conta()}lote()};'
         . 'const pergunta=(lin,o,outros)=>{document.querySelector(".ask")?.remove();const a=document.createElement("div");a.className="ask";a.setAttribute("role","status");const t=document.createElement("span");'
@@ -637,8 +646,12 @@ if ($aba === 'classificar' || $aba === 'lancamentos') {
         . 'nao.onclick=async()=>{nao.disabled=true;try{await post({op:"regra",tipo:lin.dataset.tipo,chave:lin.dataset.k,esquecer:"1"})}catch{falhou();nao.disabled=false;return}location.reload()};'
         . 'a.append(t,ok,nao);lin.before(a)};'
         . 'document.addEventListener("click",e=>{const b=e.target.closest(".lin button.cat");if(!b)return;const lin=b.closest(".lin");if(pick&&pick.previousElementSibling===lin){fecha();return}'
-        . 'abre(lin,lin.dataset.tipo,async o=>{try{await post({op:"linha",id:lin.dataset.id,tipo:lin.dataset.tipo,destino:o[0]})}catch{falhou();return}'
-        . 'const outros=[...document.querySelectorAll(".lin")].filter(x=>x!==lin&&x.dataset.k===lin.dataset.k&&x.dataset.tipo===lin.dataset.tipo&&["","ia","duvida","regra","auto"].includes(x.dataset.por));pergunta(lin,o,outros);aplica(lin,o,"voce")})});'
+        . 'abre(lin,lin.dataset.tipo,o=>escolhe(lin,o))});const escolhe=async(lin,o)=>{try{await post({op:"linha",id:lin.dataset.id,tipo:lin.dataset.tipo,destino:o[0]})}catch{falhou();return}'
+        . 'const outros=[...document.querySelectorAll(".lin")].filter(x=>x!==lin&&x.dataset.k===lin.dataset.k&&x.dataset.tipo===lin.dataset.tipo&&["","ia","duvida","regra","auto"].includes(x.dataset.por));pergunta(lin,o,outros);aplica(lin,o,"voce")};'
+        . 'const acha=(t,d)=>{for(const[,os]of OPC[t])for(const o of os)if(o[0]===d)return o};'
+        . 'document.addEventListener("click",e=>{const b=e.target.closest(".lin .certo");if(!b)return;const lin=b.closest(".lin"),o=acha(lin.dataset.tipo,lin.dataset.d);if(o){b.disabled=true;escolhe(lin,o).finally(()=>b.disabled=false)}});'
+        . 'if($("certoTodos"))$("certoTodos").onclick=async function(){this.disabled=true;const g={};document.querySelectorAll("#cl .lin").forEach(l=>{if(l.querySelector(".certo"))(g[l.dataset.tipo+"|"+l.dataset.d]??=[]).push(l)});'
+        . 'for(const[k,ls]of Object.entries(g)){const[t,d]=k.split("|"),o=acha(t,d);if(!o)continue;try{await post({op:"lote",tipo:t,destino:d,ids:ls.map(l=>l.dataset.id)})}catch{falhou();this.disabled=false;return}ls.forEach(l=>aplica(l,o,"voce"))}};'
         . 'const marcadas=()=>[...document.querySelectorAll(".lin .ck:checked")].map(c=>c.closest(".lin"));'
         . 'const lote=()=>{const m=marcadas();$("lote").hidden=!m.length;$("nLote").textContent=m.length+(m.length===1?" marcado":" marcados")};'
         . 'document.addEventListener("change",e=>{if(e.target.matches(".lin .ck"))lote()});$("loteX").onclick=()=>{marcadas().forEach(l=>l.querySelector(".ck").checked=false);fecha();lote()};'
@@ -767,25 +780,40 @@ if ($aba === 'categorias') {
     echo '<form method="post" class="divi nova">' . $csrf . '<input type="hidden" name="op" value="cat_nova"><input name="nome" maxlength="40" required placeholder="Pets" aria-label="Nome da nova divisão"><button>Adicionar</button></form></section>';
 }
 if ($aba === 'regras') {
-// ---------- Regras: o que vai sozinho para cada lugar ----------
+// ---------- Regras: o que vai sozinho para cada lugar, por destino, com busca ----------
 $rcRegras = (array) $rcDados['regras'];
-echo '<section class="card" id="regras"><div class="cab"><span>Regras</span><small>' . (count($regras) + count($rcRegras)) . '</small></div>'
+echo '<section class="ini"><p class="rot">Regras</p><p class="big">' . (count($regras) + count($rcRegras)) . ' regras</p><p>É o que a central já classifica sozinha. Cada uma nasce quando você escolhe a categoria de um lançamento.</p></section>'
+    . '<section class="card" id="regras"><div class="filtro" style="margin-top:0"><input type="search" id="buscaR" placeholder="Procurar uma regra (ex.: uber)" aria-label="Procurar uma regra" style="margin:0;flex:1"></div>'
+    . '<details class="filtros"' . ($op === 'regra_nova' ? ' open' : '') . '><summary class="pill">+ Nova regra</summary>'
     . '<form method="post" class="regra-nova">' . $csrf . '<input type="hidden" name="op" value="regra_nova"><label>Quando o nome tiver<input name="texto" required minlength="3" maxlength="60" placeholder="ex.: uber, mercado livre"></label>'
     . '<label>É<select name="tipo" onchange="this.form.destino.innerHTML=this.form.querySelector(\'template[data-t=\'+this.value+\']\').innerHTML"><option value="saida">gasto</option><option value="entrada">entrada</option></select></label>'
     . '<label>De<select name="destino" required>' . $opcoes() . '</select></label><template data-t="saida">' . $opcoes() . '</template><template data-t="entrada">' . $recOpcoes('') . '</template><button>Criar regra</button></form>'
-    . '<p class="dica">"Igual a" nasce sozinha quando você escolhe a categoria de uma linha: vale para o nome exato, em todos os meses ("Só este" desfaz). "Contém" vale para qualquer nome com aquelas palavras; a mais longa ganha. Mudar aqui muda o que vier e o que a IA já tinha classificado.</p>';
+    . '<p class="dica">A regra comum vale para o nome exato, em todos os meses. A que você cria aqui é "contém": vale para qualquer nome com aquelas palavras; a mais longa ganha. Mudar o destino muda o que vier e o que a IA já tinha classificado.</p></details>';
 $linhaR = function (string $k, string $d, string $tipo) use ($h, $csrf, $opcoes, $recOpcoes) {
     $contem = str_starts_with($k, '~');
-    return '<form method="post" class="lin regra">' . $csrf . '<input type="hidden" name="op" value="regra"><input type="hidden" name="tipo" value="' . $tipo . '"><input type="hidden" name="chave" value="' . $h($k) . '">'
-        . '<span class="d">' . ($contem ? 'contém' : 'igual a') . '</span><span class="n">' . $h($contem ? substr($k, 1) : $k) . '<small>' . ($tipo === 'entrada' ? 'entrada' : 'gasto') . '</small></span>'
-        . '<select class="e" name="destino" onchange="this.form.submit()" aria-label="Destino da regra ' . $h($k) . '">' . ($tipo === 'entrada' ? $recOpcoes($d) : $opcoes($d)) . '</select>'
-        . '<button class="sec" name="esquecer" value="1" onclick="return confirm(\'Esquecer esta regra?\')">Esquecer</button></form>';
+    $nome = $contem ? substr($k, 1) : $k;
+    $sel = $tipo === 'entrada' ? $recOpcoes($d) : $opcoes($d);
+    if (!str_contains($sel, ' selected') && $d !== '') $sel .= '<option value="' . $h($d) . '" selected>' . $h(central_rotulo($d)) . '</option>';  // imposto e dividido não estão na lista comum
+    return '<form method="post" class="lin regra" data-k="' . $h(central_norm($nome)) . '">' . $csrf . '<input type="hidden" name="op" value="regra"><input type="hidden" name="tipo" value="' . $tipo . '"><input type="hidden" name="chave" value="' . $h($k) . '">'
+        . '<span class="n">' . $h($nome) . ($contem ? ' <small class="tag">contém</small>' : '') . '</span>'
+        . '<select class="e" name="destino" onchange="this.form.submit()" aria-label="Destino da regra ' . $h($nome) . '">' . $sel . '</select>'
+        . '<button class="x" name="esquecer" value="1" title="Esquecer esta regra" aria-label="Esquecer a regra ' . $h($nome) . '" onclick="return confirm(\'Esquecer esta regra?\')">×</button></form>';
 };
-$ordem = function (array $r): array { uksort($r, fn($a, $b) => [!str_starts_with($a, '~'), ltrim($a, '~')] <=> [!str_starts_with($b, '~'), ltrim($b, '~')]); return $r; };
-foreach ($ordem($regras) as $k => $d) echo $linhaR((string) $k, (string) $d, 'saida');
-foreach ($ordem($rcRegras) as $k => $d) echo $linhaR((string) $k, (string) $d, 'entrada');
-if (!$regras && !$rcRegras) echo '<p class="dica">Nenhuma ainda.</p>';
-echo '</section>';
+$grupos = [];
+foreach ($regras as $k => $d) $grupos[central_destino_ok((string) $d) ? explode(' · ', central_rotulo((string) $d))[0] : 'Sem destino'][] = [(string) $k, (string) $d, 'saida'];
+foreach ($rcRegras as $k => $d) $grupos[isset(RECEITA_DESTINOS[$d]) ? 'Entradas · ' . $recRotulo((string) $d) : 'Sem destino'][] = [(string) $k, (string) $d, 'entrada'];
+uksort($grupos, fn($a, $b) => [$b === 'Sem destino', count($grupos[$b])] <=> [$a === 'Sem destino', count($grupos[$a])]);  // o que precisa de você primeiro, depois o maior grupo
+foreach ($grupos as $g => $lista) {
+    usort($lista, fn($a, $b) => ltrim($a[0], '~') <=> ltrim($b[0], '~'));
+    echo '<details class="gr"' . ($g === 'Sem destino' ? ' open data-aberto="1"' : '') . '><summary><span>' . $h($g) . '</span><small>' . count($lista) . '</small></summary>';
+    foreach ($lista as [$k, $d, $tipo]) echo $linhaR($k, $d, $tipo);
+    echo '</details>';
+}
+if (!$grupos) echo '<p class="dica">Nenhuma ainda.</p>';
+echo '<p class="vazio" id="semR" hidden>Nenhuma regra com esse nome.</p></section>'
+    . '<script>(()=>{const b=document.getElementById("buscaR"),n=t=>t.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();b.oninput=()=>{const q=n(b.value.trim());let total=0;'
+    . 'document.querySelectorAll("#regras .gr").forEach(g=>{let tem=0;g.querySelectorAll(".regra").forEach(r=>{const ok=!q||r.dataset.k.includes(q);r.hidden=!ok;tem+=ok});g.hidden=!tem;g.open=q?true:g.dataset.aberto==="1";total+=tem});'
+    . 'document.getElementById("semR").hidden=total>0}})()</script>';
 }
 if ($aba === 'ajustes') {
 $doMes = array_filter($faturas, fn($f) => in_array($mes, $f['meses'] ?? [$f['mes']], true));
