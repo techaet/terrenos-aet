@@ -377,13 +377,11 @@ function assist_sugestoes(string $aba, string $mesNome, bool $andamento, int $pe
     return $s;
 }
 
-/** A coluna da direita: botão, estilo e script. Só usa as variáveis de cor do tema (index.php, topo()). */
+/** A coluna da direita: estilo e script. Abre por qualquer botão com data-as (barra do alto e pé do celular, no index.php); data-as-q="pergunta" abre já com a pergunta escrita. Só usa as variáveis de cor do tema (index.php, topo()). */
 function assist_coluna(string $csrf, string $mes, string $aba, string $vista, array $sugestoes): string {
     $cfgJs = json_encode(['csrf' => $csrf, 'mes' => $mes, 'aba' => $aba, 'v' => $vista, 'sug' => $sugestoes], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
     return <<<'HTML'
 <style>
-#asBt{position:fixed;right:18px;bottom:18px;z-index:40;border-radius:999px;padding:12px 18px;background:var(--bar);color:var(--sobre);font-weight:600;box-shadow:0 6px 24px #0008}
-body.as-on #asBt{display:none}
 #as{position:fixed;top:0;right:0;bottom:0;width:410px;max-width:100vw;z-index:50;display:none;flex-direction:column;background:var(--card);border-left:1px solid var(--line)}
 body.as-on #as{display:flex}
 @media(min-width:1100px){body.as-on{padding-right:410px}}
@@ -408,7 +406,6 @@ body.as-on #as{display:flex}
 #asPe{display:flex;gap:8px;align-items:center;padding:0 14px 10px;font-size:12px;color:var(--muted)}#asPe span{flex:1}
 body.as-apontar main{cursor:help}body.as-apontar main *:hover{outline:2px solid var(--ambar);outline-offset:2px}
 </style>
-<button type="button" id="asBt" aria-expanded="false" aria-controls="as">✦ Perguntar ao assistente</button>
 <aside id="as" aria-label="Assistente da Central de custos">
 <header><b>✦ Assistente</b><button type="button" id="asNova" title="Apaga esta conversa e começa outra">Nova conversa</button><button type="button" id="asX" aria-label="Fechar o assistente">✕</button></header>
 <div id="asMsgs" aria-live="polite"></div>
@@ -441,8 +438,8 @@ const carregar=async(op)=>{try{const j=await pj({op});msgs.textContent="";if(!j.
 const enviar=async t=>{t=(t||"").trim();if(!t||ocupado)return;ocupado=true;$("asEnv").disabled=true;$("asSug").textContent="";bolha({de:"voce",texto:t});txt.value="";const esp=el("div","espera","Pensando…");msgs.append(esp);fim();
 try{let j=await pj({op:"assist_perguntar",texto:t,aba:C.aba,mes:C.mes,v:C.v,foco});setFoco("");while(j.ok&&!j.fim){esp.textContent=j.fazendo.join(" · ")+"…";fim();j=await pj({op:"assist_passo"})}esp.remove();if(!j.ok)erro(j.erro||"Não consegui responder.");else{bolha({de:"ia",texto:j.resposta,propostas:j.propostas});uso(j.uso)}}catch(e){esp.remove();erro(e.message)}
 ocupado=false;$("asEnv").disabled=false;fim();txt.focus()};
-const abrir=on=>{B.classList.toggle("as-on",on);$("asBt").setAttribute("aria-expanded",on);try{localStorage.setItem("as_on",on?"1":"")}catch(e){}if(on){if(!carregou)carregar("assist_ver");if(innerWidth>=1100)txt.focus({preventScroll:true})}};
-$("asBt").onclick=()=>abrir(true);$("asX").onclick=()=>abrir(false);
+const abrir=on=>{B.classList.toggle("as-on",on);document.querySelectorAll("[data-as]").forEach(b=>b.setAttribute("aria-expanded",on));try{localStorage.setItem("as_on",on?"1":"")}catch(e){}if(on){if(!carregou)carregar("assist_ver");if(innerWidth>=1100)txt.focus({preventScroll:true})}};
+document.addEventListener("click",e=>{const q=e.target.closest("[data-as-q]");if(q){abrir(true);txt.value=q.dataset.asQ;txt.focus()}else if(e.target.closest("[data-as]"))abrir(!B.classList.contains("as-on"))});$("asX").onclick=()=>abrir(false);
 $("asNova").onclick=()=>{if(!ocupado&&(!msgs.querySelector(".eu")||confirm("Apagar esta conversa e começar outra?")))carregar("assist_nova")};
 $("asForm").onsubmit=e=>{e.preventDefault();enviar(txt.value)};txt.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();enviar(txt.value)}};
 $("asFoco").lastChild.onclick=()=>setFoco("");

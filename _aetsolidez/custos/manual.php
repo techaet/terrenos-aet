@@ -20,6 +20,9 @@ A família mora na pousada: luz, água e internet da casa entram na Pousada. Pla
 
 Consequências: limpeza e manutenção contam pelo Pix pago ao executor. Anúncios e WhatsApp da Meta contam pela cobrança no cartão ou Pix à Meta. Imposto é o Darf pago, dividido entre Pousada e Galeria pela receita dos 3 meses anteriores. Cobrança em dólar vale o valor em reais cobrado no cartão.
 
+## O topo e a navegação
+Barra fixa no alto: o mês (as setas trocam; tocar no nome do mês abre o calendário), as abas Início, Lançamentos e Contas fixas (e Classificar, quando há pendência), ↻ para ler tudo de novo agora, ⚙ para os Ajustes e o botão do Assistente. No celular as abas e o Assistente ficam numa barra no pé da tela.
+
 ## Tela Início
 - Número grande "Sobraram" ou "Faltaram": tudo o que entrou menos tudo o que saiu no mês. No mês em andamento aparece "Saíram até agora".
 - "Entrou": receita dos negócios (Pousada pelo painel dela, com as noites vendidas do mês; Veterinária pelo TechVet; Galeria pelos aluguéis), mais renda da casa e aporte de sócio. "Saiu": a soma dos custos de todos os centros.
@@ -43,13 +46,16 @@ Ordem de quem vale mais: painel, depois auto, depois a sua escolha, depois pagam
 Escolher a categoria numa linha vale também para o mesmo nome nos outros meses e nos próximos (vira regra do nome exato).
 Destinos especiais: "Galeria + Pousada (dividido)" põe metade em cada; "Imposto" divide pela receita; "OpenAI" e "Higgsfield" dividem cada recarga pelo uso de cada marca no mês; "Estorno a hóspede", "Distribuição de lucros" e "Transferência / não é custo" ficam fora do custo.
 Entradas têm destinos próprios: receita de Galeria, Veterinária ou Pousada; "Renda da casa" (dinheiro de fora que entrou na conta pessoal); "Aporte de sócio"; "Retirada de lucro" (o sócio tirou lucro de uma empresa: não soma de novo); "Transferência / não é receita".
-"Enviar faturas e extratos": PDF, OFX ou CSV. A IA vê o que é, de quem é, lê as linhas e classifica. "Lançar gasto em dinheiro": para o que não passa por banco nem cartão.
+A barra da tela: procurar (nome, valor ou conta), Saídas / Entradas / Tudo, os filtros "Conta" e "De quem", "Selecionar" (mostra as caixinhas para classificar vários de uma vez) e "+ Adicionar".
+"+ Adicionar" abre duas caixas: "Enviar faturas e extratos" (PDF, OFX ou CSV; a IA vê o que é, de quem é, lê as linhas e classifica) e "Lançar gasto em dinheiro" (para o que não passa por banco nem cartão).
+A lista vem em blocos, um por dia, com o total que saiu no dia. Tocar na categoria de uma linha troca a categoria.
 
 ## Tela Classificar
 Só aparece quando há lançamento esperando. Mostra os palpites da IA e o que ficou sem categoria. "✓ Certo" confirma o palpite com um toque.
 
 ## Tela Contas fixas
 Cadastro único das contas que se repetem (luz, internet, seguros, assinaturas). Não soma nada: confere se cada conta veio no mês.
+No alto, quanto já foi pago e quantas contas estão em cada estado. O bloco "Precisa de você" traz o que não veio ou veio com valor diferente. Depois, uma tabela por centro: conta, dia, como paga, pago e estado. Tocar numa conta abre o porquê do estado, "Paguei por fora", "✦ Perguntar" e "Editar". "+ Nova conta" cadastra.
 Estados:
 - Pago: achou a linha do dinheiro com as palavras cadastradas em "como aparece no banco ou no cartão".
 - Valor diferente: achou, mas o valor foge mais de 5% do esperado.
