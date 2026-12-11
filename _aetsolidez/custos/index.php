@@ -747,6 +747,11 @@ if ($aba === 'inicio') {
                 echo '</div>';
             }
         }
+        if ($k === 'tecnologia' && ($ach = central_achadinho($mes)) && $ach['pesquisas'] > 0) {
+            $usd = (float) $ach['usd'];
+            echo '<h4>Achadinho</h4><div class="kv"><span>' . (int) $ach['pesquisas'] . ((int) $ach['pesquisas'] === 1 ? ' pesquisa' : ' pesquisas') . '</span><b>US$ ' . number_format($usd, 2, ',', '.') . '</b></div>'
+                . '<p class="dica" style="margin:4px 0 0">Cerca de ' . $brl($usd * (float) ($ach['cotacao'] ?? 5.6)) . ', medido pelo app (OpenAI, Apify e Perplexity). Não soma de novo: o OpenAI já vem na cobrança dividida por projeto, e Apify e Perplexity saem de créditos já pagos.</p>';
+        }
         echo '<p class="dica" style="margin:8px 0 0"><a href="?mes=' . $mes . '&amp;aba=lancamentos&amp;neg=' . $k . '">Ver os lançamentos de ' . $h(CENTROS[$k]) . '</a></p></div></details>';
     }
     $fora = array_filter(['Distribuição de lucros' => [$t['lucros'], LUCROS], 'Estornos a hóspedes' => [$t['estorno'], ESTORNO]], fn($x) => $x[0][0]);

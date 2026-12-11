@@ -346,6 +346,22 @@ function central_uso_fracoes(array $t): array {
     return $t;
 }
 
+/** O gasto do achadinho (app de compras da família, achadinho.aetsolidez.com.br) em $mes, para mostrar em Tecnologia (Leonardo, 11/12/2026).
+ *  Só informa, não soma: o OpenAI dele usa a chave do projeto Tecnologia AET e já entra pela divisão da cobrança. Cópia de 30 min; falhou = a última.
+ *  config achadinho_url (…/api/central/custos) e achadinho_chave (a CENTRAL_CHAVE do app). -> {pesquisas, usd, cotacao} ou []. */
+function central_achadinho(string $mes): array {
+    $cache = central_ler("cache/achadinho-$mes");
+    if ($cache && time() - (int) ($cache['em'] ?? 0) < 1800) return (array) $cache['dados'];
+    $cfg = central_ler('config');
+    if (empty($cfg['achadinho_url']) || empty($cfg['achadinho_chave'])) return [];
+    $ch = curl_init($cfg['achadinho_url'] . '?mes=' . rawurlencode($mes));
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 5, CURLOPT_HTTPHEADER => ['X-Central-Key: ' . $cfg['achadinho_chave']]]);
+    $r = json_decode((string) curl_exec($ch), true);
+    if (!is_array($r) || empty($r['ok'])) return (array) ($cache['dados'] ?? []);
+    central_gravar("cache/achadinho-$mes", ['em' => time(), 'dados' => $r]);
+    return $r;
+}
+
 /** A cobrança do cartão que é recarga do Higgsfield ("HIGGSFIELD INC"). */
 function central_higgs_linha(string $nome): bool { return str_starts_with(central_norm($nome), 'higgsfield'); }
 
