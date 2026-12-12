@@ -13,6 +13,7 @@ ini_set('session.gc_maxlifetime', (string) (30 * 86400));
 // Porta da pousada (09/12/2026): GET ?api=pousada&mes=AAAA-MM com X-Central-Key = a chave com que a central lê o painel dela (config
 // pousada_chave). Devolve o custo da Pousada do mês (total, imposto pago, linhas), para a aba Custos e o Resultado do painel dela. Sem sessão, só leitura.
 $api = ($_GET['api'] ?? '') === 'pousada';
+if ($api) define('CENTRAL_SO_COPIA', true);  // responde com as cópias guardadas (central_so_copia)
 if (!$api) session_start();
 $_SESSION['csrf'] ??= bin2hex(random_bytes(16));
 $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');

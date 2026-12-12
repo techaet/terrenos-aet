@@ -376,13 +376,13 @@ function central_higgs_partes(string $mes): array {
  *  que a OpenAI informa à chave de administrador (config openai_admin; aqui só lê), virado em fração por centro (config openai_projetos =
  *  [nome do projeto => centro]). A recarga do cartão é crédito da conta inteira, então só dá para dividir pela proporção do uso no mês.
  *  Cópia de 6 h; mês fechado fica guardado; com erro, a última divisão conhecida e nova tentativa em 1 h. -> [[centro => fração], erro]. */
-function central_openai_partes(string $mes): array {
+function central_openai_partes(string $mes, bool $forcar = false): array {
     $cfg = central_ler('config');
     if (empty($cfg['openai_admin'])) return [[], ''];
     $cache = central_ler("cache/openai-$mes");
     $fim = strtotime(central_mes_soma($mes, 1) . '-01 00:00:00 UTC');
     $em = (int) ($cache['em'] ?? 0);
-    if ($cache && (($cache['erro'] ?? '') === '' ? ($em > $fim + 2 * 86400 || time() - $em < 21600) : time() - $em < 3600)) return [(array) $cache['partes'], (string) ($cache['erro'] ?? '')];
+    if (!$forcar && $cache && (central_so_copia() || (($cache['erro'] ?? '') === '' ? ($em > $fim + 2 * 86400 || time() - $em < 21600) : time() - $em < 3600))) return [(array) $cache['partes'], (string) ($cache['erro'] ?? '')];
     $get = function (string $url) use ($cfg): array {
         $ch = curl_init($url);
         curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 40, CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $cfg['openai_admin']]]);
@@ -433,12 +433,12 @@ function central_meta_contas(string $token): array {
 
 /** Cobranças das contas de anúncio ligadas (config meta_contas = [id => centro]) de dois meses antes ao fim do seguinte (a fatura de um mês traz compras do fim do retrasado), pela chave de
  *  leitura (config meta_token): cobrança da conta e crédito posto no saldo (conta pré-paga). Cópia de 6 h (com erro, 1 h). -> [eventos, erro]. */
-function central_meta_eventos(string $mes): array {
+function central_meta_eventos(string $mes, bool $forcar = false): array {
     $cfg = central_ler('config');
     $contas = array_filter((array) ($cfg['meta_contas'] ?? []), fn($c) => isset(CENTROS[$c]));
     if (empty($cfg['meta_token']) || !$contas) return [[], ''];
     $cache = central_ler("cache/meta-$mes");
-    if ($cache && time() - (int) ($cache['em'] ?? 0) < (($cache['erro'] ?? '') === '' ? 21600 : 3600)) return [$cache['ev'], (string) ($cache['erro'] ?? '')];
+    if (!$forcar && $cache && (central_so_copia() || time() - (int) ($cache['em'] ?? 0) < (($cache['erro'] ?? '') === '' ? 21600 : 3600))) return [$cache['ev'], (string) ($cache['erro'] ?? '')];
     $ev = []; $erros = [];
     foreach ($contas as $id => $centro) {
         $q = ['fields' => 'event_type,event_time,extra_data', 'limit' => 500, 'since' => strtotime(central_mes_soma($mes, -2) . '-01'), 'until' => strtotime(central_mes_soma($mes, 2) . '-01')];
@@ -976,9 +976,13 @@ function central_gravar(string $nome, array $d): void {
 }
 
 /** O mês pedido à pousada (cópia de 30 min; $forcar = agora). Falhou = a última cópia, com o aviso. -> [dados, aviso]. */
+/** Pedido da porta da pousada (?api=pousada): responde com as cópias guardadas, de qualquer idade, sem esperar o painel, a Meta e a OpenAI
+ *  (12/12/2026: levava 11 a 45 s e o app da pousada ficava parado). Quem renova as cópias é o cron (cron.php copias, de 20 em 20 min). */
+function central_so_copia(): bool { return defined('CENTRAL_SO_COPIA'); }
+
 function central_buscar(string $mes, bool $forcar = false): array {
     $cache = central_ler("cache/$mes");
-    if (!$forcar && $cache && time() - (int) ($cache['em'] ?? 0) < 1800) return [$cache['dados'], ''];
+    if (!$forcar && $cache && (central_so_copia() || time() - (int) ($cache['em'] ?? 0) < 1800)) return [$cache['dados'], ''];
     $cfg = central_ler('config');
     $ch = curl_init((string) ($cfg['pousada_url'] ?? ''));
     curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => json_encode(['mes' => $mes]), CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 120,
