@@ -1,364 +1,847 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>Viagem: voos, conexão no Panamá e sala VIP</title>
-<meta name="description" content="Voos, conexões, sala VIP em Tocumen, mapa e telefones úteis.">
+<meta name="theme-color" content="#1f2421">
+<title>Viagem: voos, conexões e sala VIP</title>
 <link rel="icon" href="/favicon-32x32.png">
 <style>
-  :root{--fundo:#f7f5f0;--papel:#fffdf9;--tinta:#1f2421;--suave:#5f665f;--linha:#e3ddd0;--marca:#3a3f3b;--copa:#1f4e8c;--lounge:#b5651d;--evitar:#9a9a9a;--ok:#2f6b3f}
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--fundo);color:var(--tinta);font:17px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif}
-  main{max-width:760px;margin:0 auto;padding:28px 18px 56px}
-  h1{font-size:25px;line-height:1.25;margin:0 0 6px}
-  h2{font-size:19px;margin:34px 0 10px}
-  .sub{color:var(--suave);margin:0 0 20px;font-size:14px}
-  .cartao{background:var(--papel);border:1px solid var(--linha);border-radius:14px;padding:16px 18px;margin-top:12px}
-  .destaque{border-left:5px solid var(--ok)}
-  .cartao h3{margin:0 0 6px;font-size:17px}
-  .cartao p{margin:6px 0}
-  .tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;color:#fff;vertical-align:2px;margin-right:6px}
-  .t-copa{background:var(--copa)} .t-lounge{background:var(--lounge)} .t-evitar{background:var(--evitar)}
-  ol,ul{padding-left:22px;margin:8px 0} li{margin:5px 0}
-  .preco{font-weight:700;white-space:nowrap}
-  .frase{background:#f1eee6;border-radius:10px;padding:10px 12px;margin:8px 0;font-style:italic}
-  .mapa{background:var(--papel);border:1px solid var(--linha);border-radius:14px;padding:10px;margin-top:12px}
-  .mapa svg{display:block;width:100%;max-width:520px;margin:0 auto;height:auto}
-  .legenda{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;color:var(--suave);margin:10px 4px 2px}
-  .legenda span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:var(--c)}
-  table{width:100%;border-collapse:collapse;font-size:15px;background:var(--papel);border:1px solid var(--linha);border-radius:14px;overflow:hidden}
-  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--linha);vertical-align:top}
-  th{background:#efebe2;font-size:14px}
-  .tabela{overflow-x:auto;margin-top:12px}
-  .nota{color:var(--suave);font-size:14px}
-  footer{margin-top:40px;color:var(--suave);font-size:13px;border-top:1px solid var(--linha);padding-top:14px}
-
-  .topo{background:#1f2421;color:#fff;border-radius:16px;padding:16px 18px;margin-bottom:6px}
-  .topo h1{color:#fff}.topo .sub{color:#cfd3cf;margin:0}
-  .relogio{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:#cfd3cf;margin-top:10px}
-  .relogio b{color:#fff}
-  .voo{background:var(--papel);border:1px solid var(--linha);border-radius:14px;padding:14px 16px;margin-top:10px}
-  .voo.proximo{border:2px solid var(--ok);box-shadow:0 0 0 4px #2f6b3f22}
-  .voo .linha1{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
-  .voo .num{font-weight:800;font-size:18px}
-  .voo .data{color:var(--suave);font-size:14px}
-  .voo .rota{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;margin:8px 0}
-  .voo .rota .h{font-size:22px;font-weight:700;line-height:1.1}
-  .voo .rota .a{font-size:13px;color:var(--suave)}
-  .voo .rota .dir{text-align:right}
-  .voo .seta{color:var(--suave)}
-  .voo .info{font-size:14px;color:var(--suave);margin:4px 0}
-  .voo .estado{font-size:13px;font-weight:700;color:var(--ok)}
-  .botoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-  .btn{display:inline-block;text-decoration:none;font-weight:600;font-size:15px;padding:10px 14px;border-radius:10px;background:var(--copa);color:#fff}
-  .btn.sec{background:#efebe2;color:var(--tinta);border:1px solid var(--linha)}
-  .conexao{margin:10px 0 0;padding:10px 14px;border-left:4px solid var(--lounge);background:#fbf4ec;border-radius:0 10px 10px 0;font-size:15px}
-  .conexao b{display:block;margin-bottom:2px}
-  .grupo{margin-top:22px;font-size:15px;font-weight:700;color:var(--suave);text-transform:uppercase;letter-spacing:.04em}
-  .tel{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--linha)}
-  .tel:last-child{border-bottom:0}
-  .tel a{white-space:nowrap;font-weight:700;color:var(--copa);text-decoration:none}
-  .tel small{display:block;color:var(--suave)}
-  .osm{width:100%;height:300px;border:0;border-radius:12px;display:block}
-  nav.atalhos{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
-  nav.atalhos a{font-size:14px;padding:6px 10px;border-radius:99px;background:#efebe2;color:var(--tinta);text-decoration:none}
+:root{--fundo:#efece5;--papel:#fffdf9;--tinta:#1f2421;--suave:#5f665f;--linha:#e3ddd0;--copa:#1f4e8c;--copa-cl:#e6eef8;--lounge:#b5651d;--lounge-cl:#f8ecdf;--ok:#2f6b3f;--ok-cl:#e5f1e8;--alerta:#a86a00;--alerta-cl:#fbf0d9;--perigo:#b3261e;--perigo-cl:#fbe4e2;--cinza:#9a9a9a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--fundo);color:var(--tinta);display:flex;flex-direction:column;height:100dvh;overflow:hidden;-webkit-tap-highlight-color:transparent}
+header.barra{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 16px 8px;background:var(--tinta);color:#fff}
+header .onde{flex:1;min-width:0}
+header .onde b{display:block;font-size:15px}
+header .onde small{display:block;font-size:12.5px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{background:#ffffff1f;color:#fff;border:0;border-radius:999px;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer}
+.sync{font-size:12px;padding:6px 16px;background:#2b312d;color:#d9ddd6;display:flex;gap:8px;align-items:center}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--cinza);display:inline-block;flex:none}
+.sync.vivo i{background:#5bd17a}.sync.velho i{background:#e3a63b}
+.deck{flex:1;display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding:14px 7vw 6px;scrollbar-width:none;overscroll-behavior-x:contain}
+.deck::-webkit-scrollbar{display:none}
+.card{flex:0 0 86vw;max-width:440px;scroll-snap-align:center;perspective:1400px;position:relative}
+.giro{position:relative;height:100%;transition:transform .55s cubic-bezier(.2,.7,.2,1);transform-style:preserve-3d}
+.card.virado .giro{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--papel);border-radius:22px;box-shadow:0 1px 2px #0000000f,0 8px 24px #0000001a;padding:18px 18px 46px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.verso{transform:rotateY(180deg)}
+.face .virar{display:block;text-align:center;font-size:12.5px;color:var(--suave);margin-top:14px}
+.card.agora .frente{box-shadow:0 0 0 3px var(--copa),0 8px 24px #0000001f}
+.card.passado .frente{opacity:.72}
+.etq{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--suave)}
+.card.agora .etq.momento::before{content:"Agora";background:var(--copa);color:#fff;border-radius:999px;padding:2px 8px;letter-spacing:.02em}
+.card.passado .etq.momento::before{content:"Já passou";background:#ddd;color:#555;border-radius:999px;padding:2px 8px}
+h2{font-size:23px;line-height:1.15;margin:6px 0 10px}
+h3{font-size:16px;margin:16px 0 6px}
+.voo{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:baseline;background:var(--copa-cl);border-radius:14px;padding:10px 12px;margin:8px 0}
+.voo .num{font-weight:700}
+.voo .rota{color:var(--suave);font-size:14px}
+.voo .hora{font-size:26px;font-weight:700;text-align:right}
+.voo .hora s{font-size:15px;color:var(--suave);font-weight:400;margin-right:4px}
+.voo .det{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.chip{display:inline-block;border-radius:999px;padding:3px 10px;font-size:13.5px;font-weight:600;background:#fff;color:var(--tinta);border:1px solid var(--linha)}
+.chip.ok{background:var(--ok-cl);color:var(--ok);border-color:transparent}
+.chip.alerta{background:var(--alerta-cl);color:var(--alerta);border-color:transparent}
+.chip.perigo{background:var(--perigo-cl);color:var(--perigo);border-color:transparent}
+.chip.copa{background:var(--copa);color:#fff;border-color:transparent}
+.grande{font-size:15px;margin:8px 0}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.trio div{background:#f4f1ea;border-radius:12px;padding:8px 10px;font-size:12.5px;color:var(--suave)}
+.trio b{display:block;color:var(--tinta);font-size:19px}
+.conta{font-weight:700;color:var(--copa)}
+.risco{border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14.5px;display:none}
+.risco.alerta{display:block;background:var(--alerta-cl);color:#6b4500}
+.risco.perigo{display:block;background:var(--perigo-cl);color:#7a1a14}
+.risco b{display:block}
+svg.diag{width:100%;height:auto;display:block;margin:8px 0 2px}
+svg.diag text{font-family:inherit}
+.leg{font-size:12.5px;color:var(--suave);margin:2px 0 0}
+ol.passos{padding-left:20px;margin:6px 0}
+ol.passos li{margin:6px 0}
+.nota{font-size:13.5px;color:var(--suave)}
+.tel{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--linha)}
+.tel small{display:block;color:var(--suave);font-size:12.5px}
+.tel a{flex:none;background:var(--copa);color:#fff;text-decoration:none;border-radius:999px;padding:8px 12px;font-weight:600;font-size:14px;white-space:nowrap}
+.botoes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.botoes a{display:block;text-align:center;background:var(--perigo);color:#fff;text-decoration:none;border-radius:14px;padding:12px 6px;font-weight:700}
+.botoes a small{display:block;font-weight:400;font-size:12px;opacity:.9}
+.botoes a.az{background:var(--copa)}
+.lista{list-style:none;padding:0;margin:6px 0}
+.lista li{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--linha);font-size:14.5px}
+.lista li:first-child{border-top:0}
+.lista li.feito{opacity:.55}
+.lista .q{font-weight:700;min-width:52px}
+details{margin-top:8px}
+summary{cursor:pointer;font-weight:600;color:var(--suave)}
+nav.pontos{display:flex;align-items:center;justify-content:center;gap:10px;padding:6px 12px calc(env(safe-area-inset-bottom) + 10px)}
+nav.pontos .dots{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:60vw}
+nav.pontos .dots span{width:8px;height:8px;border-radius:50%;background:#c9c3b6;cursor:pointer}
+nav.pontos .dots span.on{background:var(--tinta);width:20px;border-radius:5px}
+nav.pontos .dots span.ag{outline:2px solid var(--copa);outline-offset:1px}
+nav.pontos button{border:0;border-radius:999px;padding:8px 12px;font:inherit;font-size:13.5px;cursor:pointer;background:var(--papel);color:var(--tinta);box-shadow:0 1px 3px #0002}
+nav.pontos button.agoraBtn{background:var(--copa);color:#fff}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 64px);transform:translateX(-50%);background:var(--tinta);color:#fff;padding:10px 14px;border-radius:12px;font-size:14px;max-width:90vw;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+@media (min-width:900px){.card{flex-basis:420px}.deck{padding:18px calc(50vw - 210px) 6px}}
+@media (prefers-reduced-motion:reduce){.giro{transition:none}}
 </style>
 </head>
 <body>
-<main>
-  <div class="topo">
-    <h1>Seus voos e a conexão no Panamá</h1>
-    <p class="sub">Horários locais de cada aeroporto. O primeiro botão de cada voo mostra portão, terminal e atraso ao vivo.</p>
-    <div class="relogio" id="relogio"></div>
-  </div>
-  <nav class="atalhos">
-    <a href="#ida">Ida</a><a href="#volta">Volta</a><a href="#mapa">Mapa de Tocumen</a><a href="#salas">Salas VIP</a><a href="#onde">Onde estou</a><a href="#telefones">Telefones úteis</a>
-  </nav>
 
-  <h2 id="ida">Ida: Boise → Florianópolis</h2>
-  
-  <div class="voo" data-dep="2026-12-14T19:01:00-07:00" data-arr="2026-12-14T20:22:00-08:00" id="v1">
-    <div class="linha1"><span class="num">AS 2365</span><span class="data">Seg 14/12 · Alaska Airlines</span></div>
-    <div class="estado" data-estado></div>
-    <div class="rota">
-      <div><div class="h">19:01</div><div class="a">Boise (BOI)</div></div>
-      <div class="seta">→</div>
-      <div class="dir"><div class="h">20:22</div><div class="a">Los Angeles (LAX)</div></div>
-    </div>
-    <p class="info">Conferido hoje de manhã: no horário, sai do portão C3 em Boise e chega no Terminal 6 de LAX (portão 60).</p>
-    <div class="botoes">
-      <a class="btn" href="https://www.flightstats.com/v2/flight-tracker/AS/2365?year=2026&month=12&date=14" target="_blank" rel="noopener">Status ao vivo: portão e atraso</a>
-      <a class="btn sec" href="https://www.alaskaair.com/status/2365/2026-12-14" target="_blank" rel="noopener">Site da Alaska</a>
-    </div>
-  </div>
-  <div class="conexao"><b>Conexão em Los Angeles: 3h53</b>Você chega no <strong>Terminal 6</strong> e o voo da Copa sai do <strong>Terminal B (Tom Bradley International)</strong>. Saia seguindo as placas "Terminal B / Tom Bradley". Se precisar, passe de novo pela segurança. Faça o check-in da Copa no app ou no balcão se ainda não tiver o cartão de embarque.</div>
-  <div class="voo" data-dep="2026-12-15T00:15:00-08:00" data-arr="2026-12-15T09:50:00-05:00" id="v2">
-    <div class="linha1"><span class="num">CM 473</span><span class="data">Ter 15/12 · Copa Airlines</span></div>
-    <div class="estado" data-estado></div>
-    <div class="rota">
-      <div><div class="h">00:15</div><div class="a">Los Angeles (LAX)</div></div>
-      <div class="seta">→</div>
-      <div class="dir"><div class="h">09:50</div><div class="a">Panamá (PTY)</div></div>
-    </div>
-    <p class="info">Sai do Terminal B (Tom Bradley) de LAX. Em Tocumen, este voo costuma chegar no Terminal 2.</p>
-    <div class="botoes">
-      <a class="btn" href="https://www.flightstats.com/v2/flight-tracker/CM/473?year=2026&month=12&date=15" target="_blank" rel="noopener">Status ao vivo: portão e atraso</a>
-      <a class="btn sec" href="https://www.copaair.com/en-us/flight-status/" target="_blank" rel="noopener">Site da Copa</a>
-    </div>
-  </div>
-  <div class="conexao"><b>Conexão no Panamá: 5h36</b>Em trânsito você não passa pela imigração: siga as placas <strong>"Conexiones / Connections"</strong>. O próximo voo deve sair do <strong>Terminal 2</strong>. O <strong>Copa Club do Terminal 2</strong> fica no 3º andar, perto do portão 208: peça o passe de <strong>4 a 8 horas (US$ 50)</strong>. Se a sala pedir para esperar até 5 horas antes do voo (10h26), espere um pouco na praça de alimentação. <a href="#salas">Ver as salas</a></div>
-  <div class="voo" data-dep="2026-12-15T15:26:00-05:00" data-arr="2026-12-16T00:35:00-03:00" id="v3">
-    <div class="linha1"><span class="num">CM 423</span><span class="data">Ter 15/12 · Copa Airlines</span></div>
-    <div class="estado" data-estado></div>
-    <div class="rota">
-      <div><div class="h">15:26</div><div class="a">Panamá (PTY)</div></div>
-      <div class="seta">→</div>
-      <div class="dir"><div class="h">00:35</div><div class="a">Florianópolis (FLN), dia 16</div></div>
-    </div>
-    <p class="info">Previsto para sair do Terminal 2 de Tocumen. O portão aparece no painel e no botão abaixo umas horas antes.</p>
-    <div class="botoes">
-      <a class="btn" href="https://www.flightstats.com/v2/flight-tracker/CM/423?year=2026&month=12&date=15" target="_blank" rel="noopener">Status ao vivo: portão e atraso</a>
-      <a class="btn sec" href="https://www.copaair.com/en-us/flight-status/" target="_blank" rel="noopener">Site da Copa</a>
-    </div>
-  </div>
+<header class="barra">
+  <div class="onde"><b id="ondeTitulo">Sua viagem</b><small id="ondeHora">&nbsp;</small></div>
+  <button id="btnOnde" type="button" aria-label="Descobrir onde estou">📍 Onde estou</button>
+</header>
+<div class="sync" id="sync"><i></i><span id="syncTxt">Horários previstos.</span></div>
 
-  <h2 id="volta">Volta: Florianópolis → Boise</h2>
-  
-  <div class="voo" data-dep="2027-01-09T01:45:00-03:00" data-arr="2027-01-09T06:42:00-05:00" id="v4">
-    <div class="linha1"><span class="num">CM 424</span><span class="data">Sáb 9/1/2027 · Copa Airlines</span></div>
-    <div class="estado" data-estado></div>
-    <div class="rota">
-      <div><div class="h">01:45</div><div class="a">Florianópolis (FLN)</div></div>
-      <div class="seta">→</div>
-      <div class="dir"><div class="h">06:42</div><div class="a">Panamá (PTY)</div></div>
-    </div>
-    <p class="info">Saída de madrugada: chegue ao aeroporto por volta das 23h de sexta.</p>
-    <div class="botoes">
-      <a class="btn" href="https://www.flightstats.com/v2/flight-tracker/CM/424?year=2027&month=1&date=9" target="_blank" rel="noopener">Status ao vivo: portão e atraso</a>
-      <a class="btn sec" href="https://www.copaair.com/en-us/flight-status/" target="_blank" rel="noopener">Site da Copa</a>
-    </div>
-  </div>
-  <div class="conexao"><b>Conexão no Panamá: 7h03</b>Você chega às 6h42. O Copa Club abre por volta das 5h30, mas pode deixar entrar só a partir de 5 horas antes do voo (8h45). Se for assim, fique na <strong>The Lounge</strong> (24 horas) até lá e depois vá ao Copa Club com o passe de 4 a 8 horas.</div>
-  <div class="voo" data-dep="2027-01-09T13:45:00-05:00" data-arr="2027-01-09T17:22:00-08:00" id="v5">
-    <div class="linha1"><span class="num">CM 847</span><span class="data">Sáb 9/1/2027 · Copa Airlines</span></div>
-    <div class="estado" data-estado></div>
-    <div class="rota">
-      <div><div class="h">13:45</div><div class="a">Panamá (PTY)</div></div>
-      <div class="seta">→</div>
-      <div class="dir"><div class="h">17:22</div><div class="a">San Diego (SAN)</div></div>
-    </div>
-    <p class="info">Na chegada aos EUA você passa pela imigração e pela alfândega em San Diego.</p>
-    <div class="botoes">
-      <a class="btn" href="https://www.flightstats.com/v2/flight-tracker/CM/847?year=2027&month=1&date=9" target="_blank" rel="noopener">Status ao vivo: portão e atraso</a>
-      <a class="btn sec" href="https://www.copaair.com/en-us/flight-status/" target="_blank" rel="noopener">Site da Copa</a>
-    </div>
-  </div>
-  <div class="conexao"><b>Conexão em San Diego: 1h08 (apertada)</b>Depois da imigração, siga direto para a Alaska, que fica no <strong>Terminal 2</strong>. Não pare no caminho. Se perder o voo, procure o balcão da Alaska.</div>
-  <div class="voo" data-dep="2027-01-09T18:30:00-08:00" data-arr="2027-01-09T21:54:00-07:00" id="v6">
-    <div class="linha1"><span class="num">AS 2098</span><span class="data">Sáb 9/1/2027 · Alaska Airlines</span></div>
-    <div class="estado" data-estado></div>
-    <div class="rota">
-      <div><div class="h">18:30</div><div class="a">San Diego (SAN)</div></div>
-      <div class="seta">→</div>
-      <div class="dir"><div class="h">21:54</div><div class="a">Boise (BOI)</div></div>
-    </div>
-    <p class="info">Terminal 2 de San Diego.</p>
-    <div class="botoes">
-      <a class="btn" href="https://www.flightstats.com/v2/flight-tracker/AS/2098?year=2027&month=1&date=9" target="_blank" rel="noopener">Status ao vivo: portão e atraso</a>
-      <a class="btn sec" href="https://www.alaskaair.com/status/2098/2027-01-09" target="_blank" rel="noopener">Site da Alaska</a>
-    </div>
-  </div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+ <marker id="seta" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#1f2421"/></marker>
+ <marker id="setaAz" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#1f4e8c"/></marker>
+ <marker id="setaCi" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#8a8a8a"/></marker>
+</defs></svg>
 
-  <div class="cartao destaque" style="margin-top:28px">
-    <h3>Sala VIP no Panamá em 30 segundos</h3>
-    <ol>
-      <li>Os seus voos em Tocumen são da Copa, então vá ao <strong>Copa Club</strong> e peça o passe avulso de <strong>4 a 8 horas</strong>: <span class="preco">US$ 50</span> mais impostos.</li>
-      <li>Se o Copa Club estiver fechado, cheio ou ainda não deixar entrar, use a <strong>The Lounge Panama</strong> (24 horas, paga na porta, cerca de <span class="preco">US$ 36 a 38</span> por até 3 horas).</li>
-      <li>Leve o <strong>cartão de embarque do próximo voo</strong>, o <strong>passaporte</strong> e um <strong>cartão de crédito internacional</strong>.</li>
-      <li>Não use a Tocumen Royal Saloon: fica antes da segurança e fecha às 21h.</li>
-    </ol>
-  </div>
+<main class="deck" id="deck" aria-label="Cards da viagem. Arraste para os lados.">
 
-  <h2 id="mapa">Mapa das salas em Tocumen</h2>
-  <div class="mapa" role="img" aria-label="Esquema do aeroporto de Tocumen com as salas VIP">
-    <svg viewBox="0 0 360 590" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif">
-      <!-- Terminal 1 -->
-      <rect x="10" y="10" width="340" height="330" rx="16" fill="#efe9dc" stroke="#cfc6b3"/>
-      <text x="26" y="36" font-size="17" font-weight="700" fill="#1f2421">Terminal 1</text>
-      <text x="26" y="54" font-size="12" fill="#5f665f">portões 101 a 147</text>
-      <rect x="11" y="66" width="338" height="46" fill="#e2dccd"/>
-      <circle cx="34" cy="89" r="11" fill="#9a9a9a"/>
-      <text x="34" y="93" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">×</text>
-      <text x="52" y="86" font-size="12" fill="#1f2421">Royal Saloon (antes da segurança)</text>
-      <text x="52" y="102" font-size="11" fill="#5f665f">fecha às 21h: evitar</text>
-      <line x1="11" y1="112" x2="349" y2="112" stroke="#9a9a9a" stroke-dasharray="6 5" stroke-width="2"/>
-      <text x="180" y="129" font-size="11" fill="#5f665f" text-anchor="middle">↓ segurança e imigração ↓</text>
-      <rect x="20" y="140" width="100" height="38" rx="10" fill="#fffdf9" stroke="#cfc6b3"/>
-      <text x="70" y="164" font-size="13" text-anchor="middle" fill="#1f2421">101–115</text>
-      <rect x="130" y="140" width="100" height="38" rx="10" fill="#fffdf9" stroke="#cfc6b3"/>
-      <text x="180" y="164" font-size="13" text-anchor="middle" fill="#1f2421">116–129</text>
-      <rect x="240" y="140" width="100" height="38" rx="10" fill="#fffdf9" stroke="#cfc6b3"/>
-      <text x="290" y="164" font-size="13" text-anchor="middle" fill="#1f2421">130–147</text>
-      <circle cx="70" cy="206" r="15" fill="#b5651d"/>
-      <text x="70" y="211" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">2</text>
-      <text x="70" y="240" font-size="12" font-weight="600" text-anchor="middle" fill="#1f2421">The Lounge · 24 h</text>
-      <text x="70" y="256" font-size="11" text-anchor="middle" fill="#5f665f">em frente à loja</text>
-      <text x="70" y="271" font-size="11" text-anchor="middle" fill="#5f665f">"Panama Store"</text>
-      <circle cx="290" cy="206" r="15" fill="#1f4e8c"/>
-      <text x="290" y="211" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">1</text>
-      <text x="290" y="240" font-size="12" font-weight="600" text-anchor="middle" fill="#1f2421">Copa Club</text>
-      <text x="290" y="256" font-size="11" text-anchor="middle" fill="#5f665f">2º andar, em cima</text>
-      <text x="290" y="271" font-size="11" text-anchor="middle" fill="#5f665f">dos portões 130/133</text>
-      <!-- corredor -->
-      <rect x="160" y="340" width="40" height="40" fill="#e7e0d0" stroke="#cfc6b3"/>
-      <text x="210" y="364" font-size="11" fill="#5f665f">corredor interno</text>
-      <!-- Terminal 2 -->
-      <rect x="10" y="380" width="340" height="200" rx="16" fill="#e8eef5" stroke="#b9c6d6"/>
-      <text x="26" y="406" font-size="17" font-weight="700" fill="#1f2421">Terminal 2</text>
-      <text x="26" y="424" font-size="12" font-weight="600" fill="#2f6b3f">★ terminal mais provável dos seus voos Copa</text>
-      <rect x="20" y="438" width="320" height="38" rx="10" fill="#fffdf9" stroke="#b9c6d6"/>
-      <text x="180" y="462" font-size="13" text-anchor="middle" fill="#1f2421">Portões 201–225</text>
-      <circle cx="90" cy="506" r="15" fill="#b5651d"/>
-      <text x="90" y="511" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">2</text>
-      <text x="90" y="540" font-size="12" font-weight="600" text-anchor="middle" fill="#1f2421">The Lounge · 24 h</text>
-      <text x="90" y="556" font-size="11" text-anchor="middle" fill="#5f665f">3º andar, porta 204</text>
-      <circle cx="270" cy="506" r="15" fill="#1f4e8c"/>
-      <text x="270" y="511" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">1</text>
-      <text x="270" y="540" font-size="12" font-weight="600" text-anchor="middle" fill="#1f2421">Copa Club</text>
-      <text x="270" y="556" font-size="11" text-anchor="middle" fill="#5f665f">3º andar, portão 208</text>
-    </svg>
-  </div>
-  <div class="legenda">
-    <span style="--c:var(--copa)">Copa Club</span>
-    <span style="--c:var(--lounge)">The Lounge</span>
-    <span style="--c:var(--evitar)">Evitar</span>
-  </div>
-  <p class="nota">Esquema fora de escala, só para orientar. Os portões podem mudar: confira sempre no painel ou no botão de status. No aeroporto, siga as placas "VIP Lounge". Os terminais 1 e 2 são ligados por um corredor depois da segurança.</p>
+<!-- BOISE: embarque -->
+<article class="card" data-id="boi" data-ap="BOI">
+ <div class="giro">
+  <section class="face frente">
+   <span class="etq momento">Boise · embarque</span>
+   <h2>Voo para Los Angeles</h2>
+   <div class="voo">
+     <div><span class="num">Alaska AS 2365</span><div class="rota">Boise → Los Angeles</div></div>
+     <div class="hora" data-v="AS2365.depHora"></div>
+     <div class="det"><span class="chip" data-v="AS2365.status"></span><span class="chip">Portão <b data-v="AS2365.depG"></b></span></div>
+   </div>
+   <p class="grande">Sai em <span class="conta" data-conta="AS2365"></span></p>
+   <svg class="diag" viewBox="0 0 340 140" role="img" aria-label="Aeroporto de Boise: entrada, segurança e portão">
+     <rect x="6" y="40" width="70" height="60" rx="10" fill="#f4f1ea" stroke="#d8d1c2"/>
+     <text x="41" y="66" text-anchor="middle" font-size="12" fill="#5f665f">Entrada</text>
+     <text x="41" y="82" text-anchor="middle" font-size="12" fill="#5f665f">check-in</text>
+     <rect x="96" y="40" width="70" height="60" rx="10" fill="#f4f1ea" stroke="#d8d1c2"/>
+     <text x="131" y="66" text-anchor="middle" font-size="12" fill="#5f665f">Segurança</text>
+     <text x="131" y="82" text-anchor="middle" font-size="12" fill="#5f665f">(TSA)</text>
+     <rect x="186" y="22" width="148" height="96" rx="12" fill="#e6eef8" stroke="#1f4e8c"/>
+     <text x="260" y="44" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1f4e8c">Concourse C</text>
+     <circle cx="260" cy="76" r="19" fill="#1f4e8c"/>
+     <text x="260" y="81" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" data-v="AS2365.depG"></text>
+     <text x="260" y="110" text-anchor="middle" font-size="11.5" fill="#1f4e8c">seu portão</text>
+     <path d="M76 70 H92 M166 70 H182" stroke="#1f2421" stroke-width="2" marker-end="url(#seta)"/>
+   </svg>
+   <span class="virar">Toque para ver mais ↻</span>
+  </section>
+  <section class="face verso">
+   <span class="etq">Boise · embarque</span>
+   <h3>Como fazer</h3>
+   <ol class="passos">
+     <li>Despache a mala no balcão da Alaska e confirme se ela vai direto até Florianópolis.</li>
+     <li>Peça também o cartão de embarque da Copa, se der. Com ele, a troca de terminal em Los Angeles é por dentro, sem passar pela segurança de novo.</li>
+     <li>Passe pela segurança e siga as placas do Concourse C.</li>
+   </ol>
+   <p class="nota">Chega em Los Angeles no Terminal 6, portão <span data-v="AS2365.arrG"></span>.</p>
+   <span class="virar">Toque para voltar ↻</span>
+  </section>
+ </div>
+</article>
 
-  <h2 id="salas">Salas VIP: passo a passo</h2>
-  <div class="cartao">
-    <h3><span class="tag t-copa">1ª opção</span>Copa Club (só para voo operado pela Copa)</h3>
-    <p><strong>Terminal 1:</strong> 2º andar, em cima dos portões <strong>130 e 133</strong>. <strong>Terminal 2:</strong> 3º andar, perto do portão <strong>208</strong> (sobe pela escada rolante).</p>
-    <p><strong>Preço oficial da Copa por pessoa:</strong> até 4 h <span class="preco">US$ 40</span> · de 4 a 8 h <span class="preco">US$ 50</span> · de 8 a 12 h <span class="preco">US$ 80</span>, mais impostos. Depende de ter lugar.</p>
-    <p><strong>Horário:</strong> mais ou menos das 5h30 às 22h15. A sala costuma deixar entrar só algumas horas antes do voo, então, se a espera for muito longa, pode ser preciso começar em outra sala.</p>
-    <p>O que dizer na recepção:</p>
-    <p class="frase">"Hola, quisiera un pase de una visita de 4 a 8 horas. Mi próximo vuelo es de Copa."</p>
-  </div>
+<!-- LOS ANGELES: conexão -->
+<article class="card" data-id="lax" data-ap="LAX">
+ <div class="giro">
+  <section class="face frente">
+   <span class="etq momento">Los Angeles · conexão</span>
+   <h2>Do Terminal 6 para o Terminal B</h2>
+   <div class="risco" data-risco="lax"></div>
+   <div class="voo">
+     <div><span class="num">Copa CM 473</span><div class="rota">Los Angeles → Panamá</div></div>
+     <div class="hora" data-v="CM473.depHora"></div>
+     <div class="det"><span class="chip" data-v="CM473.status"></span><span class="chip">Terminal B · portão <b data-v="CM473.depG"></b></span></div>
+   </div>
+   <p class="grande">Sai em <span class="conta" data-conta="CM473"></span></p>
+   <svg class="diag" viewBox="0 0 340 214" role="img" aria-label="Aeroporto de Los Angeles: do Terminal 6 ao Terminal B por dentro, passando pelos terminais 5 e 4">
+     <text x="170" y="16" text-anchor="middle" font-size="11.5" fill="#1f4e8c" font-weight="700">Por dentro, sem sair: uns 20 a 25 min a pé</text>
+     <path d="M252 102 V34 H52 V84" fill="none" stroke="#1f4e8c" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#setaAz)"/>
+     <text x="150" y="52" text-anchor="middle" font-size="11" fill="#1f4e8c">T6 → T5 → T4 → B</text>
+     <rect x="6" y="90" width="92" height="66" rx="10" fill="#e6eef8" stroke="#1f4e8c" stroke-width="2"/>
+     <text x="52" y="111" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1f4e8c">Terminal B</text>
+     <text x="52" y="126" text-anchor="middle" font-size="10.5" fill="#1f4e8c">(Tom Bradley)</text>
+     <text x="52" y="146" text-anchor="middle" font-size="12" font-weight="700" fill="#1f4e8c">Copa ★</text>
+     <rect x="106" y="104" width="52" height="46" rx="8" fill="#f4f1ea" stroke="#d8d1c2"/><text x="132" y="132" text-anchor="middle" font-size="12" fill="#5f665f">T4</text>
+     <rect x="166" y="104" width="52" height="46" rx="8" fill="#f4f1ea" stroke="#d8d1c2"/><text x="192" y="132" text-anchor="middle" font-size="12" fill="#5f665f">T5</text>
+     <rect x="226" y="104" width="52" height="46" rx="8" fill="#b5651d"/><text x="252" y="124" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">T6</text><text x="252" y="140" text-anchor="middle" font-size="10" fill="#fff">você chega</text>
+     <rect x="286" y="104" width="48" height="46" rx="8" fill="#f4f1ea" stroke="#d8d1c2"/><text x="310" y="132" text-anchor="middle" font-size="12" fill="#5f665f">T7</text>
+     <path d="M252 152 V184 H52 V162" fill="none" stroke="#8a8a8a" stroke-width="2" stroke-dasharray="3 4" marker-end="url(#setaCi)"/>
+     <text x="170" y="204" text-anchor="middle" font-size="10.5" fill="#5f665f">Sem o cartão da Copa: pela calçada, ~15 min, e segurança de novo</text>
+   </svg>
+   <span class="virar">Toque para ver o passo a passo ↻</span>
+  </section>
+  <section class="face verso">
+   <span class="etq">Los Angeles · conexão</span>
+   <h3>Passo a passo</h3>
+   <ol class="passos">
+     <li>Desça do avião no Terminal 6 (portão <span data-v="AS2365.arrG"></span>), às <b data-v="AS2365.arrHora"></b>.</li>
+     <li><b>Já tem o cartão de embarque da Copa?</b> Siga por dentro as placas dos terminais 5, 4 e B: T6 → T5 → T4 → Terminal B. Sem nova segurança.</li>
+     <li><b>Não tem?</b> Saia pelo desembarque, ande pela calçada até o Terminal B (Tom Bradley), faça o check-in no balcão da Copa e passe pela segurança.</li>
+     <li>No Terminal B, confira o portão do CM 473 aqui ou no painel.</li>
+   </ol>
+   <p class="nota">Conexão prevista de 3 h 53 min. Dá tempo, mas a segurança do Terminal B pode ter fila à noite. Problema com o voo: balcão da Copa no Terminal B.</p>
+   <span class="virar">Toque para voltar ↻</span>
+  </section>
+ </div>
+</article>
 
-  <div class="cartao">
-    <h3><span class="tag t-lounge">2ª opção</span>The Lounge Panama (qualquer companhia)</h3>
-    <p><strong>Terminal 1:</strong> depois da segurança e da imigração, indo para os portões <strong>101 a 115</strong>, em frente à loja <strong>"Panama Store"</strong>. Aberta <strong>24 horas</strong>.</p>
-    <p><strong>Terminal 2:</strong> tem outra The Lounge no 3º andar, perto da porta <strong>204</strong>, também 24 horas.</p>
-    <p><strong>Preço:</strong> cerca de <span class="preco">US$ 36 a 38</span> por até 3 horas, pago na porta. Para 6 horas, pergunte quanto custa estender ou compre um segundo período.</p>
-    <p class="frase">"Hola, ¿cuánto cuesta para seis horas? ¿Puedo pagar con tarjeta?"</p>
-  </div>
+<!-- PANAMÁ ida: sala VIP -->
+<article class="card" data-id="pty-vip" data-ap="PTY">
+ <div class="giro">
+  <section class="face frente">
+   <span class="etq momento">Panamá · sala VIP</span>
+   <h2>Copa Club do Terminal 2</h2>
+   <div class="trio">
+     <div>Onde<b>3º andar</b>perto do portão 208</div>
+     <div>Passe<b>US$ 50</b>de 4 a 8 horas</div>
+     <div>Conexão<b data-v="conexPTY1">5h36</b>até o voo</div>
+   </div>
+   <div class="risco" data-risco="pty1"></div>
+   <svg class="diag" viewBox="0 0 340 204" role="img" aria-label="Aeroporto do Panamá: Terminal 2 com Copa Club e The Lounge, ligado ao Terminal 1">
+     <rect x="6" y="20" width="182" height="160" rx="12" fill="#e6eef8" stroke="#1f4e8c" stroke-width="2"/>
+     <text x="97" y="40" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1f4e8c">Terminal 2 · portões 201–225</text>
+     <rect x="18" y="52" width="158" height="38" rx="8" fill="#b5651d"/>
+     <text x="97" y="69" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">① Copa Club · 3º andar</text>
+     <text x="97" y="83" text-anchor="middle" font-size="10.5" fill="#fff">portão 208 · 5h30 às 22h15</text>
+     <rect x="18" y="98" width="158" height="34" rx="8" fill="#f8ecdf" stroke="#b5651d"/>
+     <text x="97" y="113" text-anchor="middle" font-size="11.5" font-weight="700" fill="#b5651d">② The Lounge · 3º andar</text>
+     <text x="97" y="126" text-anchor="middle" font-size="10" fill="#b5651d">porta 204 · 24 horas</text>
+     <circle cx="30" cy="156" r="8" fill="#1f2421"/><text x="44" y="160" font-size="11" fill="#1f2421">você chega aqui</text>
+     <path d="M188 100 H210" stroke="#1f4e8c" stroke-width="3"/>
+     <rect x="210" y="20" width="124" height="160" rx="12" fill="#f4f1ea" stroke="#d8d1c2"/>
+     <text x="272" y="40" text-anchor="middle" font-size="12.5" font-weight="700" fill="#5f665f">Terminal 1</text>
+     <text x="272" y="56" text-anchor="middle" font-size="10.5" fill="#5f665f">portões 101–147</text>
+     <text x="272" y="92" text-anchor="middle" font-size="10.5" fill="#5f665f">Copa Club T1</text>
+     <text x="272" y="105" text-anchor="middle" font-size="10" fill="#5f665f">2º andar, 130/133</text>
+     <text x="272" y="136" text-anchor="middle" font-size="10.5" fill="#5f665f">The Lounge T1</text>
+     <text x="272" y="149" text-anchor="middle" font-size="10" fill="#5f665f">perto dos 101–115</text>
+     <text x="170" y="198" text-anchor="middle" font-size="10.5" fill="#5f665f">Conexão sem imigração: siga "Conexiones / Connections"</text>
+   </svg>
+   <span class="virar">Toque para ver como entrar ↻</span>
+  </section>
+  <section class="face verso">
+   <span class="etq">Panamá · sala VIP</span>
+   <h3>Como entrar</h3>
+   <ol class="passos">
+     <li>Desça e siga "Conexiones / Connections". Não passa pela imigração.</li>
+     <li>Suba ao 3º andar do Terminal 2 e vá ao Copa Club, perto do portão 208.</li>
+     <li>Peça o passe de uma visita de 4 a 8 horas: US$ 50 mais taxas, para quem voa Copa, se houver lugar.</li>
+     <li>Se ainda não deixarem entrar (às vezes só 5 horas antes do voo, a partir das 10h26), use o The Lounge, 3º andar, porta 204, uns US$ 38, aberto 24 horas.</li>
+   </ol>
+   <p class="nota">Tem cartão com Priority Pass? Vale no Copa Club (até 5 horas antes do voo) e no The Lounge.</p>
+   <p class="nota">Saia da sala uns 50 minutos antes do voo. O card do embarque aparece sozinho na hora.</p>
+   <span class="virar">Toque para voltar ↻</span>
+  </section>
+ </div>
+</article>
 
-  <div class="cartao">
-    <h3><span class="tag t-lounge">Combinação</span>Se a espera for de madrugada ou à noite</h3>
-    <p>Comece na <strong>The Lounge</strong>, que nunca fecha, e passe para o <strong>Copa Club</strong> quando ele abrir ou quando faltarem poucas horas para o voo. Os terminais 1 e 2 são ligados por um corredor do lado de dentro, depois da segurança.</p>
-    <p>Se uma sala estiver cheia, tente a outra.</p>
-  </div>
+<!-- PANAMÁ ida: embarque CM423 -->
+<article class="card" data-id="pty-emb" data-ap="PTY">
+ <div class="giro">
+  <section class="face frente">
+   <span class="etq momento">Panamá · embarque</span>
+   <h2>Voo para Florianópolis</h2>
+   <div class="voo">
+     <div><span class="num">Copa CM 423</span><div class="rota">Panamá → Florianópolis</div></div>
+     <div class="hora" data-v="CM423.depHora"></div>
+     <div class="det"><span class="chip" data-v="CM423.status"></span><span class="chip">Terminal <b data-v="CM423.depT"></b> · portão <b data-v="CM423.depG"></b></span></div>
+   </div>
+   <p class="grande">Sai em <span class="conta" data-conta="CM423"></span></p>
+   <svg class="diag" viewBox="0 0 340 114" role="img" aria-label="Aeroporto do Panamá: da sala VIP ao portão">
+     <rect x="6" y="26" width="120" height="62" rx="10" fill="#f8ecdf" stroke="#b5651d"/>
+     <text x="66" y="52" text-anchor="middle" font-size="12" font-weight="700" fill="#b5651d">Sala VIP</text>
+     <text x="66" y="68" text-anchor="middle" font-size="11" fill="#b5651d">3º andar</text>
+     <path d="M126 57 H204" stroke="#1f4e8c" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#setaAz)"/>
+     <text x="165" y="48" text-anchor="middle" font-size="11" fill="#1f4e8c">desça e siga</text>
+     <text x="165" y="76" text-anchor="middle" font-size="11" fill="#1f4e8c">as placas</text>
+     <rect x="208" y="14" width="126" height="86" rx="12" fill="#1f4e8c"/>
+     <text x="271" y="38" text-anchor="middle" font-size="12" fill="#fff">Terminal <tspan data-v="CM423.depT"></tspan></text>
+     <text x="271" y="70" text-anchor="middle" font-size="22" font-weight="700" fill="#fff" data-v="CM423.depG"></text>
+     <text x="271" y="90" text-anchor="middle" font-size="10.5" fill="#fff">portão</text>
+   </svg>
+   <p class="leg">"A confirmar" quer dizer que o portão ainda não saiu.</p>
+   <span class="virar">Toque para ver mais ↻</span>
+  </section>
+  <section class="face verso">
+   <span class="etq">Panamá · embarque</span>
+   <h3>Antes de embarcar</h3>
+   <ol class="passos">
+     <li>Saia da sala uns 50 minutos antes. O embarque da Copa costuma começar 40 minutos antes.</li>
+     <li>Portões 201 a 225 ficam no Terminal 2; 101 a 147 no Terminal 1. A passagem entre eles é por dentro.</li>
+     <li>Perdeu o voo ou foi cancelado? Balcão "Transfer / Conexiones" da Copa.</li>
+   </ol>
+   <p class="nota">Chegada prevista em Florianópolis: <b data-v="CM423.arrHora"></b>.</p>
+   <span class="virar">Toque para voltar ↻</span>
+  </section>
+ </div>
+</article>
 
-  
-  <h2>Comparação rápida</h2>
-  <div class="tabela">
-    <table>
-      <thead><tr><th>Sala</th><th>Onde</th><th>Horário</th><th>6 horas custam</th></tr></thead>
-      <tbody>
-        <tr><td><strong>Copa Club</strong><br><span class="nota">só voo da Copa</span></td><td>T1: 2º andar, portões 130/133<br>T2: 3º andar, portão 208</td><td>cerca de 5h30 às 22h15</td><td><strong>US$ 50</strong> + impostos (passe de 4 a 8 h)</td></tr>
-        <tr><td><strong>The Lounge Panama</strong><br><span class="nota">qualquer companhia</span></td><td>T1: portões 101–115, frente à Panama Store<br>T2: 3º andar, porta 204</td><td>24 horas</td><td>cerca de <strong>US$ 72 a 76</strong> (dois períodos de 3 h)</td></tr>
-        <tr><td><strong>Tocumen Royal Saloon</strong></td><td>T1, antes da segurança</td><td>fecha às 21h</td><td>não recomendada</td></tr>
-      </tbody>
-    </table>
-  </div>
+<!-- FLORIANÓPOLIS: chegada -->
+<article class="card" data-id="fln" data-ap="FLN">
+ <div class="giro">
+  <section class="face frente">
+   <span class="etq momento">Florianópolis · chegada</span>
+   <h2>Chegando em casa</h2>
+   <div class="voo">
+     <div><span class="num">Copa CM 423</span><div class="rota">chega em Florianópolis</div></div>
+     <div class="hora" data-v="CM423.arrHora"></div>
+     <div class="det"><span class="chip" data-v="CM423.status"></span><span class="chip">Esteira <b data-v="CM423.belt"></b></span></div>
+   </div>
+   <svg class="diag" viewBox="0 0 340 104" role="img" aria-label="Chegada em Florianópolis: imigração, bagagem, alfândega e saída">
+     <g font-size="11.5" text-anchor="middle">
+     <rect x="4" y="22" width="72" height="50" rx="9" fill="#e6eef8" stroke="#1f4e8c"/><text x="40" y="44" fill="#1f4e8c" font-weight="700">Imigração</text><text x="40" y="60" fill="#1f4e8c" font-size="10">passaporte BR</text>
+     <rect x="90" y="22" width="72" height="50" rx="9" fill="#f4f1ea" stroke="#d8d1c2"/><text x="126" y="51" fill="#5f665f">Bagagem</text>
+     <rect x="176" y="22" width="72" height="50" rx="9" fill="#f4f1ea" stroke="#d8d1c2"/><text x="212" y="44" fill="#5f665f">Alfândega</text><text x="212" y="60" fill="#5f665f" font-size="10">canal verde</text>
+     <rect x="262" y="22" width="74" height="50" rx="9" fill="#2f6b3f"/><text x="299" y="51" fill="#fff" font-weight="700">Saída</text>
+     </g>
+     <path d="M76 47 H86 M162 47 H172 M248 47 H258" stroke="#1f2421" stroke-width="2" marker-end="url(#seta)"/>
+     <text x="170" y="94" text-anchor="middle" font-size="11" fill="#5f665f">Use o passaporte brasileiro na fila de brasileiros</text>
+   </svg>
+   <span class="virar">Toque para ver mais ↻</span>
+  </section>
+  <section class="face verso">
+   <span class="etq">Florianópolis · chegada</span>
+   <h3>Na chegada</h3>
+   <ol class="passos">
+     <li>Na imigração, entre na fila de brasileiros com o passaporte brasileiro.</li>
+     <li>Pegue a mala na esteira indicada no painel ou aqui.</li>
+     <li>Sem nada a declarar, siga pelo canal verde da alfândega.</li>
+   </ol>
+   <span class="virar">Toque para voltar ↻</span>
+  </section>
+ </div>
+</article>
 
-  <p class="nota" style="margin-top:18px">Se tiver cartão com Priority Pass, ele também dá entrada no Copa Club e na The Lounge, mas com limite de tempo de 3 a 5 horas por visita.</p>
+<!-- FLORIANÓPOLIS: volta -->
+<article class="card" data-id="fln-emb" data-ap="FLN">
+ <div class="giro">
+  <section class="face frente">
+   <span class="etq momento">Volta · Florianópolis</span>
+   <h2>Volta para Boise</h2>
+   <div class="voo">
+     <div><span class="num">Copa CM 424</span><div class="rota">Florianópolis → Panamá · sáb 9/1</div></div>
+     <div class="hora" data-v="CM424.depHora"></div>
+     <div class="det"><span class="chip" data-v="CM424.status"></span><span class="chip">Portão <b data-v="CM424.depG"></b></span></div>
+   </div>
+   <p class="grande">Sai em <span class="conta" data-conta="CM424"></span></p>
+   <ul class="lista">
+     <li><span class="q" data-v="CM424.depHora"></span><span>Florianópolis → Panamá</span><span class="chip">CM 424</span></li>
+     <li><span class="q" data-v="CM847.depHora"></span><span>Panamá → San Diego</span><span class="chip">CM 847</span></li>
+     <li><span class="q" data-v="AS2098.depHora"></span><span>San Diego → Boise</span><span class="chip">AS 2098</span></li>
+   </ul>
+   <span class="virar">Toque para ver mais ↻</span>
+  </section>
+  <section class="face verso">
+   <span class="etq">Volta · Florianópolis</span>
+   <h3>Antes de sair de casa</h3>
+   <ol class="passos">
+     <li>O voo sai à 1h45 da madrugada de sábado, 9/1 (noite de sexta para sábado). Chegue ao aeroporto até umas 22h45 de sexta.</li>
+     <li>Na saída do Brasil, use o passaporte brasileiro.</li>
+     <li>Para entrar nos Estados Unidos em San Diego, leve o documento de estudante que ela usa lá.</li>
+   </ol>
+   <span class="virar">Toque para voltar ↻</span>
+  </section>
+ </div>
+</article>
 
-  
-  
-  <h2 id="onde">Onde você está</h2>
-  <div class="cartao">
-    <p style="margin-top:0">O mapa mostra o aeroporto de Tocumen. Toque no botão para ver o seu ponto (o celular pede permissão de localização).</p>
-    <iframe class="osm" id="osm" title="Mapa do aeroporto de Tocumen" loading="lazy"
-      src="https://www.openstreetmap.org/export/embed.html?bbox=-79.4036%2C9.0614%2C-79.3636%2C9.0814&amp;layer=mapnik&amp;marker=9.07139%2C-79.38361"></iframe>
-    <div class="botoes">
-      <button class="btn" type="button" id="ondeEstou" style="border:0;cursor:pointer">Mostrar onde estou</button>
-    </div>
-    <p class="nota" id="geoMsg"></p>
-  </div>
-  
-  <h2 id="telefones">Telefones e links úteis</h2>
-  <p class="nota">Toque no número para ligar. Do celular de fora do Panamá, use o número com +507.</p>
+<!-- PANAMÁ volta: sala VIP -->
+<article class="card" data-id="pty2-vip" data-ap="PTY">
+ <div class="giro">
+  <section class="face frente">
+   <span class="etq momento">Panamá · sala VIP (volta)</span>
+   <h2>7 horas de conexão</h2>
+   <div class="trio">
+     <div>Até 8h45<b>The Lounge</b>24 horas</div>
+     <div>Depois<b>Copa Club</b>US$ 50</div>
+     <div>Voo<b data-v="CM847.depHora"></b>CM 847</div>
+   </div>
+   <div class="risco" data-risco="pty2"></div>
+   <svg class="diag" viewBox="0 0 340 124" role="img" aria-label="Panamá na volta: The Lounge até 8h45, depois Copa Club">
+     <rect x="6" y="14" width="150" height="72" rx="10" fill="#f8ecdf" stroke="#b5651d"/>
+     <text x="81" y="38" text-anchor="middle" font-size="12" font-weight="700" fill="#b5651d">② The Lounge</text>
+     <text x="81" y="55" text-anchor="middle" font-size="10.5" fill="#b5651d">T2: 3º andar, porta 204</text>
+     <text x="81" y="70" text-anchor="middle" font-size="10.5" fill="#b5651d">T1: perto dos 101–115</text>
+     <path d="M156 50 H182" stroke="#b5651d" stroke-width="3" marker-end="url(#seta)"/>
+     <rect x="186" y="14" width="148" height="72" rx="10" fill="#b5651d"/>
+     <text x="260" y="38" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">① Copa Club</text>
+     <text x="260" y="55" text-anchor="middle" font-size="10.5" fill="#fff">T2: 3º andar, portão 208</text>
+     <text x="260" y="70" text-anchor="middle" font-size="10.5" fill="#fff">T1: 2º andar, 130/133</text>
+     <text x="81" y="106" text-anchor="middle" font-size="11" fill="#5f665f">chegada 6h42 → 8h45</text>
+     <text x="260" y="106" text-anchor="middle" font-size="11" fill="#5f665f">8h45 → embarque</text>
+   </svg>
+   <span class="virar">Toque para ver mais ↻</span>
+  </section>
+  <section class="face verso">
+   <span class="etq">Panamá · sala VIP (volta)</span>
+   <h3>Como fazer</h3>
+   <ol class="passos">
+     <li>Siga "Conexiones / Connections", sem imigração.</li>
+     <li>Fique no The Lounge até umas 8h45 (cerca de US$ 38, aberto 24 horas).</li>
+     <li>Às 8h45, 5 horas antes do voo, vá ao Copa Club e peça o passe de 4 a 8 horas, US$ 50 mais taxas.</li>
+     <li>Saia da sala uns 60 minutos antes do voo para San Diego.</li>
+   </ol>
+   <span class="virar">Toque para voltar ↻</span>
+  </section>
+ </div>
+</article>
 
-  <div class="grupo">Emergência no Panamá</div>
-  <div class="cartao">
-    <div class="tel"><div>Emergência geral<small>ambulância, polícia, bombeiros</small></div><a href="tel:911">911</a></div>
-    <div class="tel"><div>Polícia Nacional</div><a href="tel:104">104</a></div>
-    <div class="tel"><div>Bombeiros</div><a href="tel:103">103</a></div>
-    <div class="tel"><div>Polícia de Turismo</div><a href="tel:+5075116511">+507 511-6511</a></div>
-  </div>
+<!-- PANAMÁ volta: embarque CM847 -->
+<article class="card" data-id="pty2-emb" data-ap="PTY">
+ <div class="giro">
+  <section class="face frente">
+   <span class="etq momento">Panamá · embarque (volta)</span>
+   <h2>Voo para San Diego</h2>
+   <div class="voo">
+     <div><span class="num">Copa CM 847</span><div class="rota">Panamá → San Diego</div></div>
+     <div class="hora" data-v="CM847.depHora"></div>
+     <div class="det"><span class="chip" data-v="CM847.status"></span><span class="chip">Terminal <b data-v="CM847.depT"></b> · portão <b data-v="CM847.depG"></b></span></div>
+   </div>
+   <p class="grande">Sai em <span class="conta" data-conta="CM847"></span></p>
+   <p class="nota">Portões 201 a 225 ficam no Terminal 2; 101 a 147 no Terminal 1. A passagem é por dentro.</p>
+   <span class="virar">Toque para ver mais ↻</span>
+  </section>
+  <section class="face verso">
+   <span class="etq">Panamá · embarque (volta)</span>
+   <h3>Antes de embarcar</h3>
+   <ol class="passos">
+     <li>Voos para os Estados Unidos têm revista extra no portão. Chegue ao portão 1 hora antes.</li>
+     <li>Perdeu o voo? Balcão "Transfer / Conexiones" da Copa.</li>
+   </ol>
+   <span class="virar">Toque para voltar ↻</span>
+  </section>
+ </div>
+</article>
 
-  <div class="grupo">Brasil (passaporte brasileiro)</div>
-  <div class="cartao">
-    <div class="tel"><div>Embaixada do Brasil no Panamá<small>horário comercial</small></div><a href="tel:+5072635322">+507 263-5322</a></div>
-    <div class="tel"><div>Plantão consular da Embaixada<small>só emergências, fora do expediente</small></div><a href="tel:+50763795616">+507 6379-5616</a></div>
-    <div class="tel"><div>Plantão do Itamaraty em Brasília<small>emergência grave, 24 horas</small></div><a href="tel:+5561982600610">+55 61 98260-0610</a></div>
-    <p class="nota" style="margin:8px 0 0">Embaixada: Calle Elvira Méndez nº 24, Edifício El Dorado, Campo Alegre, Cidade do Panamá. <a href="https://www.gov.br/mre/pt-br/embaixada-panama" target="_blank" rel="noopener">Site da Embaixada</a></p>
-  </div>
+<!-- SAN DIEGO: conexão -->
+<article class="card" data-id="san" data-ap="SAN">
+ <div class="giro">
+  <section class="face frente">
+   <span class="etq momento">San Diego · conexão</span>
+   <h2>Conexão curta: 1h08</h2>
+   <div class="risco" data-risco="san"></div>
+   <div class="voo">
+     <div><span class="num">Alaska AS 2098</span><div class="rota">San Diego → Boise</div></div>
+     <div class="hora" data-v="AS2098.depHora"></div>
+     <div class="det"><span class="chip" data-v="AS2098.status"></span><span class="chip">Terminal 2 Leste · portão <b data-v="AS2098.depG"></b></span></div>
+   </div>
+   <svg class="diag" viewBox="0 0 340 168" role="img" aria-label="San Diego: chegada no Terminal 2 Oeste, imigração, alfândega, depois segurança do Terminal 2 Leste">
+     <rect x="6" y="20" width="160" height="114" rx="12" fill="#e6eef8" stroke="#1f4e8c" stroke-width="2"/>
+     <text x="86" y="40" text-anchor="middle" font-size="12" font-weight="700" fill="#1f4e8c">Terminal 2 Oeste</text>
+     <g font-size="11" fill="#1f4e8c"><text x="18" y="62">1 · imigração</text><text x="18" y="82">2 · pega a mala</text><text x="18" y="102">3 · alfândega e</text><text x="30" y="116">reentrega a mala</text></g>
+     <path d="M166 77 H196" stroke="#1f2421" stroke-width="2" marker-end="url(#seta)"/>
+     <rect x="200" y="20" width="134" height="114" rx="12" fill="#1f4e8c"/>
+     <text x="267" y="40" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">Terminal 2 Leste</text>
+     <g font-size="11" fill="#fff"><text x="212" y="64">4 · segurança</text><text x="224" y="78">(checkpoint 5)</text><text x="212" y="100">5 · Alaska, portão</text></g>
+     <text x="267" y="124" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" data-v="AS2098.depG"></text>
+     <text x="170" y="156" text-anchor="middle" font-size="10.5" fill="#5f665f">Mesmo prédio: poucos minutos a pé entre Oeste e Leste</text>
+   </svg>
+   <span class="virar">Toque para ver o passo a passo ↻</span>
+  </section>
+  <section class="face verso">
+   <span class="etq">San Diego · conexão</span>
+   <h3>Passo a passo</h3>
+   <ol class="passos">
+     <li>Desça rápido e vá direto para a imigração (primeira entrada nos Estados Unidos).</li>
+     <li>Pegue a mala, passe pela alfândega e entregue a mala de novo no balcão de conexão logo depois.</li>
+     <li>Siga para o Terminal 2 Leste, segurança do checkpoint 5, e para o portão da Alaska.</li>
+   </ol>
+   <p class="nota">1h08 é pouco para imigração, alfândega e nova segurança. Se a fila estiver grande, avise um funcionário que tem conexão. Perdeu o voo? O balcão da Alaska no Terminal 2 Leste remarca.</p>
+   <span class="virar">Toque para voltar ↻</span>
+  </section>
+ </div>
+</article>
 
-  <div class="grupo">Itália (passaporte italiano)</div>
-  <div class="cartao">
-    <div class="tel"><div>Embaixada da Itália no Panamá<small>horário comercial</small></div><a href="tel:+5072258948">+507 225-8948</a></div>
-    <div class="tel"><div>Emergência da Embaixada<small>seg a sex 15h30–22h; sáb e dom 8h–22h</small></div><a href="tel:+50769427852">+507 6942-7852</a></div>
-    <div class="tel"><div>Plantão do Ministério (Farnesina)<small>24 horas, em Roma</small></div><a href="tel:+390636912666">+39 06 3691 2666</a></div>
-    <p class="nota" style="margin:8px 0 0">E-mail consular: consolare.panama@esteri.it · PH Plaza 58, 6º andar, Calle 58 Este com Ricardo Arango, Obarrio. <a href="https://ambpanama.esteri.it/en/chi-siamo/contatti/" target="_blank" rel="noopener">Site da Embaixada</a></p>
-  </div>
+<!-- BOISE: chegada -->
+<article class="card" data-id="boi-fim" data-ap="BOI">
+ <div class="giro">
+  <section class="face frente">
+   <span class="etq momento">Boise · chegada</span>
+   <h2>De volta a Boise</h2>
+   <div class="voo">
+     <div><span class="num">Alaska AS 2098</span><div class="rota">chega em Boise</div></div>
+     <div class="hora" data-v="AS2098.arrHora"></div>
+     <div class="det"><span class="chip" data-v="AS2098.status"></span><span class="chip">Esteira <b data-v="AS2098.belt"></b></span></div>
+   </div>
+   <p class="nota">Boa volta às aulas.</p>
+   <span class="virar">Toque ↻</span>
+  </section>
+  <section class="face verso"><span class="etq">Boise · chegada</span><p class="nota">Mala na esteira indicada no painel ou aqui.</p><span class="virar">Toque para voltar ↻</span></section>
+ </div>
+</article>
 
-  <div class="grupo">Companhias e aeroporto</div>
-  <div class="cartao">
-    <div class="tel"><div>Copa Airlines<small>atendimento pelo app ou pelo site; a Copa não atende por WhatsApp</small></div><a href="https://www.copaair.com/en-us/customer-service/" target="_blank" rel="noopener">Abrir</a></div>
-    <div class="tel"><div>Status dos voos da Copa</div><a href="https://www.copaair.com/en-us/flight-status/" target="_blank" rel="noopener">Abrir</a></div>
-    <div class="tel"><div>Aeroporto de Tocumen<small>objetos perdidos e informações</small></div><a href="https://en.tocumenpanama.aero/" target="_blank" rel="noopener">Abrir</a></div>
-    <p class="nota" style="margin:8px 0 0">Perdeu a conexão ou o voo foi cancelado? Vá ao balcão <strong>"Transfer / Conexiones"</strong> da Copa dentro do aeroporto para remarcar.</p>
-  </div>
+<!-- TELEFONES -->
+<article class="card fixo" data-id="tel">
+ <div class="giro">
+  <section class="face frente">
+   <span class="etq">Ajuda</span>
+   <h2>Telefones de emergência</h2>
+   <div class="botoes">
+     <a href="tel:911">911<small>Panamá e EUA</small></a>
+     <a href="tel:190" class="az">190 · 192<small>Brasil: polícia · SAMU</small></a>
+     <a href="tel:+50763795616" class="az">Brasil<small>plantão no Panamá</small></a>
+     <a href="tel:+50769427852" class="az">Itália<small>emergência no Panamá</small></a>
+   </div>
+   <p class="nota">Vire o card para os outros números: embaixadas, Itamaraty, Farnesina e Copa.</p>
+   <span class="virar">Toque para ver todos ↻</span>
+  </section>
+  <section class="face verso">
+   <span class="etq">Ajuda</span>
+   <h3>Panamá</h3>
+   <div class="tel"><div>Emergência geral</div><a href="tel:911">911</a></div>
+   <div class="tel"><div>Polícia Nacional</div><a href="tel:104">104</a></div>
+   <div class="tel"><div>Bombeiros</div><a href="tel:103">103</a></div>
+   <div class="tel"><div>Polícia de Turismo</div><a href="tel:+5075116511">511-6511</a></div>
+   <h3>Brasil</h3>
+   <div class="tel"><div>Embaixada no Panamá<small>horário comercial</small></div><a href="tel:+5072635322">263-5322</a></div>
+   <div class="tel"><div>Plantão da Embaixada<small>só emergências</small></div><a href="tel:+50763795616">6379-5616</a></div>
+   <div class="tel"><div>Itamaraty, Brasília<small>24 horas</small></div><a href="tel:+5561982600610">+55 61 98260-0610</a></div>
+   <p class="nota">Calle Elvira Méndez nº 24, Ed. El Dorado, Campo Alegre.</p>
+   <h3>Itália</h3>
+   <div class="tel"><div>Embaixada no Panamá<small>horário comercial</small></div><a href="tel:+5072258948">225-8948</a></div>
+   <div class="tel"><div>Emergência da Embaixada<small>seg a sex 15h30–22h; sáb e dom 8h–22h</small></div><a href="tel:+50769427852">6942-7852</a></div>
+   <div class="tel"><div>Farnesina, Roma<small>24 horas</small></div><a href="tel:+390636912666">+39 06 3691 2666</a></div>
+   <p class="nota">consolare.panama@esteri.it · PH Plaza 58, 6º andar, Obarrio.</p>
+   <h3>Companhias</h3>
+   <p class="nota">Copa: perdeu a conexão, balcão "Transfer / Conexiones". Alaska: balcão no terminal ou app.</p>
+   <p class="nota">Conferido em 14/12/2026. Fontes: Copa Airlines, Priority Pass, FlightStats, aeroportos de Los Angeles e San Diego, Embaixada da Itália, Itamaraty.</p>
+   <span class="virar">Toque para voltar ↻</span>
+  </section>
+ </div>
+</article>
 
-  <footer>
-    Conferido em 14 de dezembro de 2026. Preços, horários e portões podem mudar. Fontes: Copa Airlines (passe do Copa Club), Priority Pass (local e horário das salas), FlightStats (terminais e portões), aeroporto de Los Angeles (terminais das companhias), aeroporto de San Diego, Embaixada da Itália no Panamá, Itamaraty e Governo da França (números de emergência do Panamá). Página informativa da Tech AET Solidez.
-  </footer>
+<!-- TODOS OS VOOS -->
+<article class="card fixo" data-id="voos">
+ <div class="giro">
+  <section class="face frente">
+   <span class="etq">Todos os voos</span>
+   <h2>Próximos voos</h2>
+   <ul class="lista" id="listaProx"></ul>
+   <details id="feitosBox"><summary>Voos já feitos</summary><ul class="lista" id="listaFeitos"></ul></details>
+   <p class="nota">Hora local de cada aeroporto.</p>
+   <span class="virar">Toque para ver de onde vêm os dados ↻</span>
+  </section>
+  <section class="face verso">
+   <span class="etq">Todos os voos</span>
+   <h3>De onde vem o status</h3>
+   <p class="nota">Portão, atraso e esteira vêm de um serviço de dados de voo, consultado pelo nosso servidor a cada 10 a 30 minutos perto de cada voo. Sem internet, a página mostra o último status lido e a hora da leitura.</p>
+   <p class="nota">O painel do aeroporto e o aviso da companhia valem mais. Se discordarem, siga o painel.</p>
+   <span class="virar">Toque para voltar ↻</span>
+  </section>
+ </div>
+</article>
+
 </main>
+
+<nav class="pontos">
+  <button type="button" id="ant" aria-label="Card anterior">‹</button>
+  <div class="dots" id="dots"></div>
+  <button type="button" id="prox" aria-label="Próximo card">›</button>
+  <button type="button" id="agoraBtn" class="agoraBtn">Agora</button>
+</nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 (function(){
-  function fmt(tz){try{return new Date().toLocaleTimeString('pt-BR',{timeZone:tz,hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
-  function relogio(){
-    var r=document.getElementById('relogio'); if(!r) return;
-    r.innerHTML='Agora: <b>'+fmt('America/Panama')+'</b> no Panamá · <b>'+fmt('America/Los_Angeles')+'</b> em Los Angeles · <b>'+fmt('America/Boise')+'</b> em Boise · <b>'+fmt('America/Sao_Paulo')+'</b> em Florianópolis';
+  'use strict';
+  var STATUS_URL = 'https://n8n.aetsolidez.com.br/webhook/pty-voos-7c1e4b';
+  var MIN = 60000, H = 60 * MIN;
+
+  var AP = {
+    BOI: { tz: 'America/Boise', nome: 'Boise', curto: 'Boise', lat: 43.5644, lon: -116.2228 },
+    LAX: { tz: 'America/Los_Angeles', nome: 'Los Angeles', curto: 'Los Angeles', lat: 33.9416, lon: -118.4085 },
+    PTY: { tz: 'America/Panama', nome: 'Panamá (Tocumen)', curto: 'Panamá', lat: 9.0714, lon: -79.3835 },
+    FLN: { tz: 'America/Sao_Paulo', nome: 'Florianópolis', curto: 'Florianópolis', lat: -27.6703, lon: -48.5525 },
+    SAN: { tz: 'America/Los_Angeles', nome: 'San Diego', curto: 'San Diego', lat: 32.7338, lon: -117.1933 }
+  };
+
+  // Horários previstos em UTC e o que já se sabe de terminal e portão.
+  var VOOS = {
+    AS2365: { de: 'BOI', para: 'LAX', dep: '2026-12-15T02:01:00Z', arr: '2026-12-15T04:22:00Z', depT: '', depG: 'C3', arrT: '6', arrG: '60' },
+    CM473:  { de: 'LAX', para: 'PTY', dep: '2026-12-15T08:15:00Z', arr: '2026-12-15T14:50:00Z', depT: 'B', depG: '', arrT: '2', arrG: '' },
+    CM423:  { de: 'PTY', para: 'FLN', dep: '2026-12-15T20:26:00Z', arr: '2026-12-16T03:35:00Z', depT: '2', depG: '', arrT: '', arrG: '' },
+    CM424:  { de: 'FLN', para: 'PTY', dep: '2027-01-09T04:45:00Z', arr: '2027-01-09T11:42:00Z', depT: '', depG: '', arrT: '', arrG: '' },
+    CM847:  { de: 'PTY', para: 'SAN', dep: '2027-01-09T18:45:00Z', arr: '2027-01-10T01:22:00Z', depT: '', depG: '', arrT: '2', arrG: '' },
+    AS2098: { de: 'SAN', para: 'BOI', dep: '2027-01-10T02:30:00Z', arr: '2027-01-10T04:54:00Z', depT: '2', depG: '', arrT: '', arrG: '' }
+  };
+  var ORDEM = ['AS2365', 'CM473', 'CM423', 'CM424', 'CM847', 'AS2098'];
+
+  var vivo = null;
+
+  function v(id) {
+    var b = VOOS[id], l = vivo && vivo.voos && vivo.voos[id];
+    var r = { id: id, de: b.de, para: b.para, prevDep: Date.parse(b.dep), prevArr: Date.parse(b.arr),
+      depT: b.depT, depG: b.depG, arrT: b.arrT, arrG: b.arrG, belt: '', statusApi: '' };
+    r.estDep = r.prevDep; r.estArr = r.prevArr;
+    if (l) {
+      if (l.dep) {
+        if (l.dep.real) r.estDep = Date.parse(l.dep.real); else if (l.dep.est) r.estDep = Date.parse(l.dep.est);
+        if (l.dep.terminal) r.depT = l.dep.terminal;
+        if (l.dep.portao) r.depG = l.dep.portao;
+      }
+      if (l.arr) {
+        if (l.arr.real) r.estArr = Date.parse(l.arr.real); else if (l.arr.est) r.estArr = Date.parse(l.arr.est);
+        if (l.arr.terminal) r.arrT = l.arr.terminal;
+        if (l.arr.portao) r.arrG = l.arr.portao;
+        if (l.arr.esteira) r.belt = l.arr.esteira;
+      }
+      r.statusApi = l.status_api || '';
+      if (isNaN(r.estDep)) r.estDep = r.prevDep;
+      if (isNaN(r.estArr)) r.estArr = r.prevArr;
+    }
+    r.atraso = Math.round((r.estDep - r.prevDep) / MIN);
+    return r;
   }
-  function estados(){
-    var agora=Date.now(), achou=false;
-    document.querySelectorAll('.voo').forEach(function(v){
-      var d=Date.parse(v.dataset.dep), a=Date.parse(v.dataset.arr), e=v.querySelector('[data-estado]');
-      v.classList.remove('proximo'); var t='';
-      if(agora>a){t='✓ Já chegou (pelo horário previsto)';}
-      else if(agora>=d){t='✈ Em voo agora (pelo horário previsto)';v.classList.add('proximo');achou=true;}
-      else if(!achou){var m=Math.round((d-agora)/60000),h=Math.floor(m/60);t='Próximo voo: sai em '+(h>0?h+' h ':'')+(m%60)+' min';v.classList.add('proximo');achou=true;}
-      e.textContent=t;
+
+  function hora(t, ap) {
+    try { return new Date(t).toLocaleTimeString('pt-BR', { timeZone: AP[ap].tz, hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; }
+  }
+  function dur(ms) {
+    var m = Math.max(0, Math.round(ms / MIN)), h = Math.floor(m / 60), d = Math.floor(h / 24);
+    if (d >= 2) return d + ' dias';
+    return (h > 0 ? h + ' h ' : '') + (m % 60) + ' min';
+  }
+  function nomeVoo(id) { return id.replace(/^(\D+)/, '$1 '); }
+
+  function status(r, agora) {
+    var a = r.statusApi;
+    if (a === 'Canceled' || a === 'CanceledUncertain') return { t: 'Cancelado', c: 'perigo' };
+    if (a === 'Diverted') return { t: 'Desviado', c: 'perigo' };
+    if (a === 'Arrived') return { t: 'Chegou', c: 'ok' };
+    if (agora > r.estArr) return { t: 'Já chegou', c: 'ok' };
+    if (a === 'Departed' || a === 'EnRoute' || a === 'Approaching') return { t: 'Em voo', c: 'copa' };
+    if (a === 'Boarding') return { t: 'Embarcando', c: 'copa' };
+    if (a === 'GateClosed') return { t: 'Portão fechado', c: 'perigo' };
+    if (r.atraso >= 15) return { t: 'Atrasado ' + r.atraso + ' min', c: 'alerta' };
+    if (agora > r.estDep) return { t: 'Em voo', c: 'copa' };
+    if (a) return { t: 'No horário', c: 'ok' };
+    return { t: 'Horário previsto', c: '' };
+  }
+
+  // Quando cada card é o card do momento (horários estimados ao vivo, se houver).
+  function janelas() {
+    var x = {}; ORDEM.forEach(function (id) { x[id] = v(id); });
+    return {
+      x: x,
+      lista: [
+        { id: 'boi', ini: -Infinity, fim: x.AS2365.estDep },
+        { id: 'lax', ini: x.AS2365.estDep, fim: x.CM473.estDep },
+        { id: 'pty-vip', ini: x.CM473.estDep, fim: x.CM423.estDep - 75 * MIN },
+        { id: 'pty-emb', ini: x.CM423.estDep - 75 * MIN, fim: x.CM423.estDep },
+        { id: 'fln', ini: x.CM423.estDep, fim: x.CM423.estArr + 3 * H },
+        { id: 'fln-emb', ini: x.CM423.estArr + 3 * H, fim: x.CM424.estDep },
+        { id: 'pty2-vip', ini: x.CM424.estDep, fim: x.CM847.estDep - 75 * MIN },
+        { id: 'pty2-emb', ini: x.CM847.estDep - 75 * MIN, fim: x.CM847.estDep },
+        { id: 'san', ini: x.CM847.estDep, fim: x.AS2098.estDep },
+        { id: 'boi-fim', ini: x.AS2098.estDep, fim: Infinity }
+      ]
+    };
+  }
+
+  function risco(chega, sai, minimo, folga, ondeIr) {
+    var m = Math.round((sai.estDep - chega.estArr) / MIN);
+    if (sai.statusApi === 'Canceled') return { c: 'perigo', h: '<b>O voo ' + nomeVoo(sai.id) + ' foi cancelado.</b>' + ondeIr };
+    if (m < minimo) return { c: 'perigo', h: '<b>Conexão em risco: só ' + dur(m * MIN) + ' entre a chegada e a saída.</b>' + ondeIr };
+    if (m < folga) return { c: 'alerta', h: '<b>Conexão apertada: ' + dur(m * MIN) + '.</b>Vá direto, sem paradas.' };
+    return null;
+  }
+
+  var deck = document.getElementById('deck');
+  var cards = Array.prototype.slice.call(deck.querySelectorAll('.card'));
+  var porId = {}; cards.forEach(function (c) { porId[c.dataset.id] = c; });
+  var momentoId = null, ultimoToque = 0, ordemAtual = '';
+
+  function preencher(agora, J) {
+    var x = J.x;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-v]'), function (el) {
+      var k = el.getAttribute('data-v'), p = k.split('.'), r = x[p[0]], t = '';
+      if (k === 'conexPTY1') { el.textContent = dur(x.CM423.estDep - x.CM473.estArr).replace(' min', '').replace(' h ', 'h'); return; }
+      if (!r) return;
+      switch (p[1]) {
+        case 'depHora':
+          if (r.atraso >= 5) { el.innerHTML = '<s>' + hora(r.prevDep, r.de) + '</s>' + hora(r.estDep, r.de); return; }
+          t = hora(r.estDep, r.de); break;
+        case 'arrHora': t = hora(r.estArr, r.para); break;
+        case 'depG': t = r.depG || 'a confirmar'; break;
+        case 'depT': t = r.depT || '?'; break;
+        case 'arrG': t = r.arrG || 'a confirmar'; break;
+        case 'belt': t = r.belt || 'a confirmar'; break;
+        case 'status': var s = status(r, agora); el.className = 'chip ' + s.c; t = s.t; break;
+      }
+      el.textContent = t;
     });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-conta]'), function (el) {
+      var r = x[el.getAttribute('data-conta')];
+      el.textContent = agora < r.estDep ? dur(r.estDep - agora) : 'já saiu';
+    });
+    var ir = ' Vá ao balcão "Transfer / Conexiones" da Copa para remarcar.';
+    var rs = {
+      lax: risco(x.AS2365, x.CM473, 75, 120, ' Siga por dentro até o Terminal B e procure o balcão da Copa.'),
+      pty1: risco(x.CM473, x.CM423, 60, 90, ir),
+      pty2: risco(x.CM424, x.CM847, 60, 90, ir),
+      san: risco(x.CM847, x.AS2098, 60, 100, ' Na imigração, avise um funcionário que tem conexão. Se perder, o balcão da Alaska no Terminal 2 Leste remarca.')
+    };
+    Array.prototype.forEach.call(document.querySelectorAll('[data-risco]'), function (el) {
+      var r = rs[el.getAttribute('data-risco')];
+      el.className = 'risco' + (r ? ' ' + r.c : '');
+      el.innerHTML = r ? r.h : '';
+    });
+    var prox = '', feitos = '';
+    ORDEM.forEach(function (id) {
+      var r = x[id], s = status(r, agora), feito = agora > r.estArr;
+      var dia = new Date(r.estDep).toLocaleDateString('pt-BR', { timeZone: AP[r.de].tz, weekday: 'short', day: '2-digit', month: '2-digit' });
+      var li = '<li' + (feito ? ' class="feito"' : '') + '><span class="q">' + hora(r.estDep, r.de) + '</span><span>' + nomeVoo(id) + ' · ' + AP[r.de].curto + ' → ' + AP[r.para].curto + '<br><small class="nota">' + dia + (r.depG ? ' · portão ' + r.depG : '') + '</small></span><span class="chip ' + s.c + '">' + s.t + '</span></li>';
+      if (feito) feitos += li; else prox += li;
+    });
+    document.getElementById('listaProx').innerHTML = prox || '<li><span></span><span>Viagem concluída.</span><span></span></li>';
+    document.getElementById('listaFeitos').innerHTML = feitos;
+    document.getElementById('feitosBox').style.display = feitos ? '' : 'none';
   }
-  relogio();estados();setInterval(function(){relogio();estados();},30000);
-  var b=document.getElementById('ondeEstou');
-  if(b) b.addEventListener('click',function(){
-    var msg=document.getElementById('geoMsg');
-    if(!navigator.geolocation){msg.textContent='Este celular não permite localização no navegador.';return;}
-    msg.textContent='Procurando sua localização...';
-    navigator.geolocation.getCurrentPosition(function(p){
-      var la=p.coords.latitude, lo=p.coords.longitude, dd=0.01;
-      document.getElementById('osm').src='https://www.openstreetmap.org/export/embed.html?bbox='+(lo-dd)+'%2C'+(la-dd)+'%2C'+(lo+dd)+'%2C'+(la+dd)+'&layer=mapnik&marker='+la+'%2C'+lo;
-      msg.textContent='O marcador agora é você (precisão de uns '+Math.round(p.coords.accuracy)+' m; dentro do prédio pode errar).';
-    },function(){msg.textContent='Não consegui a localização. Confira se o celular permite localização para o navegador.';},{enableHighAccuracy:true,timeout:15000});
+
+  // Ordem: o card do momento primeiro, depois os próximos, depois ajuda, e os que já passaram no fim.
+  function ordenar(agora, J, forcar) {
+    var atual = null, futuros = [], passados = [];
+    J.lista.forEach(function (w) {
+      var c = porId[w.id];
+      c.classList.remove('agora', 'passado');
+      if (agora >= w.ini && agora < w.fim) atual = w.id;
+      else if (agora < w.ini) futuros.push(w.id);
+      else { passados.push(w.id); c.classList.add('passado'); }
+    });
+    if (!atual) atual = futuros.shift();
+    porId[atual].classList.add('agora');
+    var nova = [atual].concat(futuros.slice(0, 3), ['tel', 'voos'], futuros.slice(3), passados.reverse());
+    var chave = nova.join(',');
+    var mudou = atual !== momentoId;
+    momentoId = atual;
+    if (chave === ordemAtual) { montarDots(); return; }
+    if (!forcar && !mudou && Date.now() - ultimoToque < 60000) return;
+    ordemAtual = chave;
+    nova.forEach(function (id) { deck.appendChild(porId[id]); });
+    cards = Array.prototype.slice.call(deck.querySelectorAll('.card'));
+    montarDots();
+    if (forcar || mudou) irPara(0, false);
+  }
+
+  function topo(agora) {
+    var ap = porId[momentoId].dataset.ap;
+    document.getElementById('ondeTitulo').textContent = AP[ap].nome;
+    document.getElementById('ondeHora').textContent = 'Hora local ' + hora(agora, ap) + ' · Florianópolis ' + hora(agora, 'FLN');
+  }
+
+  function render(forcar) {
+    var agora = Date.now(), J = janelas();
+    preencher(agora, J);
+    ordenar(agora, J, forcar);
+    topo(agora);
+    syncTxt();
+  }
+
+  function idxAtual() {
+    var c = deck.scrollLeft + deck.clientWidth / 2, best = 0, bd = Infinity;
+    cards.forEach(function (el, i) { var d = Math.abs(el.offsetLeft + el.offsetWidth / 2 - c); if (d < bd) { bd = d; best = i; } });
+    return best;
+  }
+  function irPara(i, suave) {
+    i = Math.max(0, Math.min(cards.length - 1, i));
+    var el = cards[i];
+    deck.scrollTo({ left: el.offsetLeft - (deck.clientWidth - el.offsetWidth) / 2, behavior: suave === false ? 'auto' : 'smooth' });
+  }
+  function montarDots() {
+    var d = document.getElementById('dots'); d.innerHTML = '';
+    cards.forEach(function (c, i) {
+      var s = document.createElement('span');
+      if (c.classList.contains('agora')) s.className = 'ag';
+      s.title = c.querySelector('.etq').textContent;
+      s.addEventListener('click', function () { irPara(i); });
+      d.appendChild(s);
+    });
+    marcarDot();
+  }
+  function marcarDot() {
+    var i = idxAtual();
+    Array.prototype.forEach.call(document.getElementById('dots').children, function (s, k) { s.classList.toggle('on', k === i); });
+  }
+  var tScroll;
+  deck.addEventListener('scroll', function () { clearTimeout(tScroll); tScroll = setTimeout(marcarDot, 60); }, { passive: true });
+  deck.addEventListener('touchstart', function () { ultimoToque = Date.now(); }, { passive: true });
+  deck.addEventListener('wheel', function () { ultimoToque = Date.now(); }, { passive: true });
+  document.getElementById('ant').addEventListener('click', function () { ultimoToque = Date.now(); irPara(idxAtual() - 1); });
+  document.getElementById('prox').addEventListener('click', function () { ultimoToque = Date.now(); irPara(idxAtual() + 1); });
+  document.getElementById('agoraBtn').addEventListener('click', function () { cards.forEach(function (c) { c.classList.remove('virado'); }); render(true); irPara(0); });
+  deck.addEventListener('click', function (e) {
+    if (e.target.closest('a,button,summary,details')) return;
+    var c = e.target.closest('.card'); if (!c) return;
+    ultimoToque = Date.now();
+    var i = cards.indexOf(c);
+    if (i !== idxAtual()) { irPara(i); return; }
+    c.classList.toggle('virado');
   });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight') irPara(idxAtual() + 1);
+    if (e.key === 'ArrowLeft') irPara(idxAtual() - 1);
+  });
+
+  // Status ao vivo, com cópia guardada para quando estiver sem internet.
+  var CHAVE = 'pty-status-v1';
+  try { var g = localStorage.getItem(CHAVE); if (g) vivo = JSON.parse(g); } catch (e) {}
+  var falhou = false;
+  function syncTxt() {
+    var el = document.getElementById('sync'), tx = document.getElementById('syncTxt');
+    var tem = vivo && vivo.lido_em && vivo.voos && Object.keys(vivo.voos).length;
+    el.className = 'sync';
+    if (!tem) { tx.textContent = falhou ? 'Sem conexão. Mostrando os horários previstos.' : 'Horários previstos. O status ao vivo aparece aqui perto de cada voo.'; return; }
+    var idade = Date.now() - Date.parse(vivo.lido_em);
+    var quando = hora(Date.parse(vivo.lido_em), porId[momentoId].dataset.ap);
+    if (falhou) { el.className = 'sync velho'; tx.textContent = 'Sem conexão. Último status lido às ' + quando + ', há ' + dur(idade) + '.'; return; }
+    el.className = 'sync ' + (idade < 45 * MIN ? 'vivo' : 'velho');
+    tx.textContent = 'Status ao vivo lido às ' + quando + ', há ' + dur(idade) + '.';
+  }
+  function buscar() {
+    if (!window.fetch) return;
+    fetch(STATUS_URL, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
+      falhou = false;
+      if (j && j.voos && Object.keys(j.voos).length) { vivo = j; try { localStorage.setItem(CHAVE, JSON.stringify(j)); } catch (e) {} }
+      render(false);
+    }).catch(function () { falhou = true; syncTxt(); });
+  }
+
+  // Onde estou: o GPS escolhe o aeroporto; entre os cards dele, o mais perto no tempo.
+  function toast(t) { var el = document.getElementById('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(function () { el.classList.remove('on'); }, 5000); }
+  function km(a, b, c, d) { var r = Math.PI / 180, x = (c - a) * r, y = (d - b) * r, h = Math.sin(x / 2) * Math.sin(x / 2) + Math.cos(a * r) * Math.cos(c * r) * Math.sin(y / 2) * Math.sin(y / 2); return 12742 * Math.asin(Math.sqrt(h)); }
+  document.getElementById('btnOnde').addEventListener('click', function () {
+    if (!navigator.geolocation) { toast('Este celular não permite localização no navegador.'); return; }
+    toast('Procurando onde você está...');
+    navigator.geolocation.getCurrentPosition(function (p) {
+      var la = p.coords.latitude, lo = p.coords.longitude, perto = null, dmin = Infinity;
+      Object.keys(AP).forEach(function (k) { var d = km(la, lo, AP[k].lat, AP[k].lon); if (d < dmin) { dmin = d; perto = k; } });
+      if (dmin > 6) { toast('Você está fora dos aeroportos da viagem. Mostrando o card pela hora.'); irPara(0); return; }
+      var agora = Date.now(), J = janelas(), melhor = null, mt = Infinity;
+      J.lista.forEach(function (w) {
+        if (porId[w.id].dataset.ap !== perto) return;
+        var d = agora < w.ini ? w.ini - agora : (agora > w.fim ? agora - w.fim : 0);
+        if (d < mt) { mt = d; melhor = w.id; }
+      });
+      ultimoToque = Date.now();
+      toast('Você está no aeroporto de ' + AP[perto].nome + '.');
+      irPara(cards.indexOf(porId[melhor]));
+    }, function () { toast('Não consegui a localização. Confira se o celular permite localização para o navegador.'); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+  });
+
+  render(true);
+  buscar();
+  setInterval(function () { render(false); }, 30000);
+  setInterval(function () { if (!document.hidden) buscar(); }, 2 * MIN);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { buscar(); render(false); } });
+  window.addEventListener('online', buscar);
+  window.addEventListener('resize', function () { irPara(idxAtual(), false); });
+
+  if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/pty/sw.js', { scope: '/pty/' }).catch(function () {}); }
 })();
 </script>
 </body>
