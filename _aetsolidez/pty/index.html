@@ -8,38 +8,45 @@
 <title>Viagem: voos, conexões e sala VIP</title>
 <link rel="icon" href="/favicon-32x32.png">
 <style>
-:root{--fundo:#efece5;--papel:#fffdf9;--tinta:#1f2421;--suave:#5f665f;--linha:#e3ddd0;--copa:#1f4e8c;--copa-cl:#e6eef8;--lounge:#b5651d;--lounge-cl:#f8ecdf;--ok:#2f6b3f;--ok-cl:#e5f1e8;--alerta:#a86a00;--alerta-cl:#fbf0d9;--perigo:#b3261e;--perigo-cl:#fbe4e2;--cinza:#9a9a9a}
+:root{--fundo:#eef1f6;--papel:rgba(255,255,255,.62);--vidro-borda:rgba(255,255,255,.7);--vidro-sombra:0 8px 32px rgba(31,78,140,.12);--tinta:#1f2421;--suave:#5f665f;--linha:#e3ddd0;--copa:#1f4e8c;--copa-cl:#e6eef8;--lounge:#b5651d;--lounge-cl:#f8ecdf;--ok:#2f6b3f;--ok-cl:#e5f1e8;--alerta:#a86a00;--alerta-cl:#fbf0d9;--perigo:#b3261e;--perigo-cl:#fbe4e2;--cinza:#9a9a9a}
 *{box-sizing:border-box}
 html,body{margin:0}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(60% 45% at 10% 0%,#a9cbff 0,transparent 70%),radial-gradient(50% 40% at 100% 20%,#ffd2b0 0,transparent 70%),radial-gradient(60% 45% at 80% 100%,#b6ecd6 0,transparent 70%),radial-gradient(50% 40% at 0% 85%,#dccdff 0,transparent 70%),var(--fundo)}
+.vidro,.atalhos a,.atalhos button,.face,.linha,.folha .caixa{background:var(--papel);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);border:1px solid var(--vidro-borda);box-shadow:var(--vidro-sombra)}
 body{font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--fundo);color:var(--tinta);min-height:100dvh;-webkit-tap-highlight-color:transparent}
-header.barra{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 16px 8px;background:var(--tinta);color:#fff}
+header.barra{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 16px 8px;background:rgba(31,36,33,.72);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);color:#fff}
 header .onde{flex:1;min-width:0}
 header .onde b{display:block;font-size:15px}
 header .onde small{display:block;font-size:12.5px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header button{background:#ffffff1f;color:#fff;border:0;border-radius:999px;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer}
-.sync{font-size:12px;padding:6px 16px;background:#2b312d;color:#d9ddd6;display:flex;gap:8px;align-items:center}
+.sync{font-size:12px;padding:6px 16px;background:rgba(43,49,45,.62);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);color:#e4e8e2;display:flex;gap:8px;align-items:center}
 .sync i{width:8px;height:8px;border-radius:50%;background:var(--cinza);display:inline-block;flex:none}
 .sync .fonte{margin-left:auto;opacity:.6;white-space:nowrap}
 .sync.vivo i{background:#5bd17a}.sync.velho i{background:#e3a63b}
 .pagina{max-width:520px;margin:0 auto;padding:12px 12px calc(env(safe-area-inset-bottom) + 24px)}
-.atalhos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}
-.atalhos a,.atalhos button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:70px;padding:8px 3px;border:0;border-radius:14px;background:var(--papel);color:var(--tinta);font:inherit;font-size:12.5px;line-height:1.2;text-align:center;text-decoration:none;cursor:pointer;box-shadow:0 1px 2px #00000014}
+.atalhos{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:0 0 12px}
+.atalhos a,.atalhos button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:68px;padding:8px 2px;border-radius:16px;color:var(--tinta);font:inherit;font-size:11.5px;line-height:1.15;text-align:center;text-decoration:none;cursor:pointer}
 .atalhos svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .atalhos .g{font-size:19px;font-weight:800;line-height:24px;color:var(--copa)}
-.atalhos .sos{background:var(--perigo-cl);color:var(--perigo)}.atalhos .sos .g{color:var(--perigo)}
-.atalhos .puio{background:var(--ok-cl);color:var(--ok)}
-.card{display:none}.card.mostra{display:block}
-.face{background:var(--papel);border-radius:22px;box-shadow:0 1px 2px #0000000f,0 8px 24px #0000001a;padding:18px;cursor:pointer}
-.verso,.card.virado .frente{display:none}.card.virado .verso{display:block}
+.atalhos .sos{background:rgba(251,228,226,.7);color:var(--perigo)}.atalhos .sos .g{color:var(--perigo)}
+.atalhos .puio{background:rgba(229,241,232,.7);color:var(--ok)}
+.deck{position:relative;display:flex;align-items:flex-start;gap:10px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;margin:0 -12px;padding:4px 26px 12px;scroll-padding-inline:26px;transition:height .25s}
+.deck::-webkit-scrollbar{display:none}
+.card{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;perspective:1400px}
+.giro{display:grid;transition:transform .6s cubic-bezier(.2,.7,.2,1);transform-style:preserve-3d}
+.card.virado .giro{transform:rotateY(180deg)}
+.face{grid-area:1/1;-webkit-backface-visibility:hidden;backface-visibility:hidden;border-radius:22px;padding:18px;cursor:pointer}
+.verso{transform:rotateY(180deg)}
+.dica{text-align:center;font-size:12px;color:var(--suave);margin:-4px 0 0}
 .face .virar{display:block;text-align:center;font-size:12.5px;color:var(--suave);margin-top:14px}
-.card.agora .frente{box-shadow:0 0 0 3px var(--copa),0 8px 24px #0000001f}
+.card.agora .frente{border:2px solid var(--copa)}
 .card.passado .frente{opacity:.72}
 .etq{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--suave)}
 .card.agora .etq.momento::before{content:"Agora";background:var(--copa);color:#fff;border-radius:999px;padding:2px 8px;letter-spacing:.02em}
 .card.passado .etq.momento::before{content:"Já passou";background:#ddd;color:#555;border-radius:999px;padding:2px 8px}
 h2{font-size:23px;line-height:1.15;margin:6px 0 10px}
 h3{font-size:16px;margin:16px 0 6px}
-.voo{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:baseline;background:var(--copa-cl);border-radius:14px;padding:10px 12px;margin:8px 0}
+.voo{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:baseline;background:rgba(230,238,248,.75);border-radius:14px;padding:10px 12px;margin:8px 0}
 .voo .num{font-weight:700}
 .voo .rota{color:var(--suave);font-size:14px}
 .voo .hora{font-size:26px;font-weight:700;text-align:right}
@@ -52,7 +59,7 @@ h3{font-size:16px;margin:16px 0 6px}
 .chip.copa{background:var(--copa);color:#fff;border-color:transparent}
 .grande{font-size:15px;margin:8px 0}
 .trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
-.trio div{background:#f4f1ea;border-radius:12px;padding:8px 10px;font-size:12.5px;color:var(--suave)}
+.trio div{background:rgba(255,255,255,.55);border-radius:12px;padding:8px 10px;font-size:12.5px;color:var(--suave)}
 .trio b{display:block;color:var(--tinta);font-size:19px}
 .conta b{color:var(--copa)}
 .risco{border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14.5px;display:none}
@@ -82,19 +89,33 @@ summary{cursor:pointer;font-weight:600;color:var(--suave)}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 64px);transform:translateX(-50%);background:var(--tinta);color:#fff;padding:10px 14px;border-radius:12px;font-size:14px;max-width:90vw;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
 .toast.on{opacity:1}
 .depois h3{margin:20px 6px 6px;font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--suave)}
-.linha{list-style:none;padding:0;margin:0;background:var(--papel);border-radius:16px;overflow:hidden;box-shadow:0 1px 2px #00000014}
-.linha li{display:grid;grid-template-columns:56px 1fr auto;gap:10px;align-items:center;padding:11px 14px;border-top:1px solid var(--linha);cursor:pointer;font-size:15px}
+.linha{list-style:none;padding:0;margin:0;border-radius:18px;overflow:hidden}
+.linha li{display:grid;grid-template-columns:56px 1fr auto;gap:10px;align-items:center;padding:11px 14px;border-top:1px solid rgba(255,255,255,.6);cursor:pointer;font-size:15px}
 .linha li:first-child{border-top:0}
-.linha li.on{background:var(--copa-cl)}
+.linha li.on{background:rgba(31,78,140,.1)}
 .linha .q{font-weight:700}
 .linha small{display:block;font-size:12px;color:var(--suave);font-weight:400}
 .linha .seta{color:var(--suave);font-size:20px}
 .depois details{margin-top:12px}.depois summary{padding:0 6px 6px}
-.folha{position:fixed;inset:0;background:#0007;display:flex;align-items:flex-end;justify-content:center;z-index:8}
+.folha{position:fixed;inset:0;background:rgba(20,30,45,.35);display:flex;align-items:flex-end;justify-content:center;z-index:8}
 .folha[hidden]{display:none}
-.folha .caixa{background:var(--papel);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 18px)}
+.folha .caixa{background:rgba(255,255,255,.82);width:100%;max-height:85dvh;overflow-y:auto;max-width:520px;border-radius:22px 22px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 18px)}
 .folha h3{margin-top:0}
-.folha .fechar{float:right;border:0;background:#f4f1ea;border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer}
+.folha .fechar{float:right;border:0;background:rgba(0,0,0,.06);border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer}
+.chk{list-style:none;padding:0;margin:4px 0}
+.chk li{padding:7px 0;border-top:1px solid rgba(0,0,0,.06);font-size:14.5px}
+.chk li:first-child{border-top:0}
+.chk label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.chk input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--copa)}
+.chk input:checked+span{text-decoration:line-through;color:var(--suave)}
+.chat{display:flex;flex-direction:column;gap:8px;margin:10px 0;min-height:120px}
+.chat p{margin:0;padding:9px 12px;border-radius:16px;max-width:86%;font-size:15px;white-space:pre-wrap}
+.chat .eu{align-self:flex-end;background:var(--copa);color:#fff;border-bottom-right-radius:4px}
+.chat .ia{align-self:flex-start;background:rgba(255,255,255,.9);border:1px solid rgba(0,0,0,.06);border-bottom-left-radius:4px}
+.chat .ia.esperando{color:var(--suave)}
+form.perg{display:flex;gap:8px}
+form.perg input{flex:1;min-width:0;border:1px solid rgba(0,0,0,.12);border-radius:999px;padding:11px 14px;font:inherit;font-size:16px;background:#fff}
+form.perg button{border:0;border-radius:999px;padding:0 16px;background:var(--copa);color:#fff;font:inherit;font-weight:600;cursor:pointer}
 .btn{display:inline-block;background:var(--tinta);color:#fff;text-decoration:none;border-radius:999px;padding:11px 18px;font-weight:600}
 </style>
 </head>
@@ -120,10 +141,12 @@ summary{cursor:pointer;font-weight:600;color:var(--suave)}
   <a id="atMapa" href="https://www.flightradar24.com/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="11" r="3"/><path d="M17.66 16.66l-4.24 4.24a2 2 0 0 1-2.83 0l-4.25-4.24a8 8 0 1 1 11.32 0z"/></svg>Avião no mapa</a>
   <button type="button" id="atMala"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="14" rx="2"/><path d="M9 6V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1M6 10h12M6 16h12M9 20v1M15 20v1"/></svg>Mala</button>
   <button type="button" id="atCartao"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 14h2M14 20h2M18 18h2v2h-2zM16 17v1"/></svg>Cartão de embarque</button>
+  <button type="button" id="atLista"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>Não esqueça</button>
+  <button type="button" id="atIA"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/></svg>Assistente</button>
   <button type="button" id="atSos" class="sos"><span class="g">SOS</span>Emergência</button>
   <a class="puio" href="https://wa.me/5548991223600" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20l1.3-3.9A9 8 0 1 1 7.7 19L3 20"/></svg>Falar com o Puio</a>
 </nav>
-<main class="deck" id="deck" aria-label="Card do momento">
+<main class="deck" id="deck" aria-label="Cards da viagem. Arraste para os lados.">
 
 <!-- BOISE: embarque -->
 <article class="card" data-id="boi" data-ap="BOI">
@@ -495,6 +518,42 @@ summary{cursor:pointer;font-weight:600;color:var(--suave)}
  </div>
 </article>
 
+<!-- NÃO ESQUEÇA -->
+<article class="card fixo" data-id="lista">
+ <div class="giro">
+  <section class="face frente">
+   <span class="etq">Não esqueça</span>
+   <h2>Antes de sair</h2>
+   <ul class="chk">
+     <li><label><input type="checkbox" data-chk="doc"><span>Passaporte brasileiro e os documentos que você usa para viajar</span></label></li>
+     <li><label><input type="checkbox" data-chk="estud"><span>Na volta: o documento de estudante para entrar nos Estados Unidos</span></label></li>
+     <li><label><input type="checkbox" data-chk="cartao"><span>Cartão de embarque na Carteira do iPhone (depois do check-in)</span></label></li>
+     <li><label><input type="checkbox" data-chk="cel"><span>Celular carregado, carregador e bateria externa (bateria externa só na bagagem de mão)</span></label></li>
+     <li><label><input type="checkbox" data-chk="dinheiro"><span>Cartão de crédito e um pouco de dólar (o Panamá usa o dólar)</span></label></li>
+     <li><label><input type="checkbox" data-chk="agua"><span>Garrafa de água vazia: encha depois da segurança (líquido acima de 100 ml não passa)</span></label></li>
+     <li><label><input type="checkbox" data-chk="snack"><span>Snacks para o caminho</span></label></li>
+     <li><label><input type="checkbox" data-chk="remedio"><span>Remédios de uso diário na bagagem de mão</span></label></li>
+     <li><label><input type="checkbox" data-chk="casaco"><span>Casaco ou moletom: o avião costuma ser frio</span></label></li>
+     <li><label><input type="checkbox" data-chk="sono"><span>Fone, travesseiro de pescoço e máscara para dormir</span></label></li>
+   </ul>
+   <p class="nota">As marcações ficam só neste celular.</p>
+   <span class="virar">Toque fora da lista para ver as dicas do voo ↻</span>
+  </section>
+  <section class="face verso">
+   <span class="etq">Não esqueça</span>
+   <h3>No avião</h3>
+   <ol class="passos">
+     <li>Beba água a cada hora. Café e álcool desidratam.</li>
+     <li>A cada 2 horas, levante e caminhe um pouco. O lembrete chega no Telegram se o Wi-Fi de bordo estiver ligado.</li>
+     <li>Sentada, gire os tornozelos e estique as pernas de vez em quando.</li>
+     <li>Frutas, carnes e queijos frescos: coma antes de pousar. A alfândega pode não deixar entrar.</li>
+     <li>Antes de descer, confira o banco, o bolso da poltrona e o bagageiro.</li>
+   </ol>
+   <span class="virar">Toque para voltar ↻</span>
+  </section>
+ </div>
+</article>
+
 <!-- TELEFONES -->
 <article class="card fixo" data-id="tel">
  <div class="giro">
@@ -557,6 +616,7 @@ summary{cursor:pointer;font-weight:600;color:var(--suave)}
 </article>
 
 </main>
+<p class="dica">‹ arraste para os lados · toque para virar ›</p>
 <section class="depois">
   <h3>Depois</h3>
   <ul class="linha" id="linha"></ul>
@@ -678,7 +738,7 @@ summary{cursor:pointer;font-weight:600;color:var(--suave)}
   var deck = document.getElementById('deck');
   var cards = Array.prototype.slice.call(deck.querySelectorAll('.card'));
   var porId = {}; cards.forEach(function (c) { porId[c.dataset.id] = c; });
-  var momentoId = null, escolhido = null;
+  var momentoId = null, escolhido = null, idx = 0, ultimoToque = 0;
 
   function preencher(agora, J) {
     var x = J.x;
@@ -755,25 +815,54 @@ summary{cursor:pointer;font-weight:600;color:var(--suave)}
     });
     if (!atual) atual = futuros.shift();
     porId[atual].classList.add('agora');
-    if (atual !== momentoId) escolhido = null;
+    var trocou = atual !== momentoId;
+    if (trocou) escolhido = null;
     momentoId = atual;
+    if (trocou && Date.now() - ultimoToque > 60000) setTimeout(function () { irPara(atual); }, 0);
     document.getElementById('linha').innerHTML = futuros.map(function (id) { return linha(id, J.x); }).join('') + linha('voos', J.x);
     document.getElementById('passou').innerHTML = passados.reverse().map(function (id) { return linha(id, J.x); }).join('');
     document.getElementById('passouBox').style.display = passados.length ? '' : 'none';
   }
 
+  function alvo(el) { return el.offsetLeft - (deck.clientWidth - el.offsetWidth) / 2; }
+  function idxAtual() {
+    var best = 0, bd = Infinity;
+    cards.forEach(function (el, i) { var d = Math.abs(alvo(el) - deck.scrollLeft); if (d < bd) { bd = d; best = i; } });
+    return best;
+  }
+  function altura() { var c = cards[idx]; if (c) deck.style.height = (c.offsetHeight + 16) + 'px'; }
   function mostrar() {
     var f = focoAtual();
-    cards.forEach(function (c) { c.classList.toggle('mostra', c.dataset.id === f); });
     Array.prototype.forEach.call(document.querySelectorAll('.linha li'), function (li) { li.classList.toggle('on', li.dataset.id === f); });
+    altura();
+  }
+  function irPara(id, suave) {
+    var el = porId[id]; if (!el) return;
+    idx = cards.indexOf(el);
+    deck.scrollTo({ left: alvo(el), behavior: suave === false ? 'auto' : 'smooth' });
   }
   function focar(id) {
     escolhido = id === momentoId ? null : id;
+    ultimoToque = Date.now();
     cards.forEach(function (c) { c.classList.remove('virado'); });
+    irPara(id);
     mostrar();
     var top = deck.getBoundingClientRect().top;
-    if (top < 0 || top > innerHeight * 0.6) window.scrollTo({ top: scrollY + top - 8, behavior: 'smooth' });
+    if (top < 60 || top > innerHeight * 0.6) window.scrollTo({ top: scrollY + top - 120, behavior: 'smooth' });
   }
+  var tRolar;
+  deck.addEventListener('scroll', function () {
+    clearTimeout(tRolar);
+    tRolar = setTimeout(function () {
+      var i = idxAtual();
+      idx = i;
+      var id = cards[i].dataset.id;
+      escolhido = id === momentoId ? null : id;
+      mostrar();
+    }, 90);
+  }, { passive: true });
+  deck.addEventListener('touchstart', function () { ultimoToque = Date.now(); }, { passive: true });
+  window.addEventListener('resize', function () { irPara(focoAtual(), false); altura(); });
 
   // Próximo voo a decolar (portão) e primeiro voo que ainda não chegou (mapa).
   function proxSaida(agora, x) { for (var i = 0; i < ORDEM.length; i++) if (agora < x[ORDEM[i]].estDep) return ORDEM[i]; return ORDEM[ORDEM.length - 1]; }
@@ -801,7 +890,11 @@ summary{cursor:pointer;font-weight:600;color:var(--suave)}
 
   deck.addEventListener('click', function (e) {
     if (e.target.closest('a,button,summary,details')) return;
-    var c = e.target.closest('.card'); if (c) c.classList.toggle('virado');
+    if (e.target.closest('.chk')) return;
+    var c = e.target.closest('.card'); if (!c) return;
+    ultimoToque = Date.now();
+    if (cards.indexOf(c) !== idx) { focar(c.dataset.id); return; }
+    c.classList.toggle('virado');
   });
   ['linha', 'passou'].forEach(function (k) {
     document.getElementById(k).addEventListener('click', function (e) { var li = e.target.closest('li[data-id]'); if (li) focar(li.dataset.id); });
@@ -819,6 +912,35 @@ summary{cursor:pointer;font-weight:600;color:var(--suave)}
   });
   document.getElementById('atVip').addEventListener('click', function () { focar(agoraMs() < janelas().x.CM423.estDep ? 'pty-vip' : 'pty2-vip'); });
   document.getElementById('atSos').addEventListener('click', function () { focar('tel'); });
+  document.getElementById('atLista').addEventListener('click', function () { focar('lista'); });
+
+  // Lista "Não esqueça": marcações guardadas só neste celular.
+  var CHK = 'pty-lista-v1', marc = {};
+  try { marc = JSON.parse(localStorage.getItem(CHK) || '{}'); } catch (e) {}
+  Array.prototype.forEach.call(document.querySelectorAll('[data-chk]'), function (el) {
+    el.checked = !!marc[el.dataset.chk];
+    el.addEventListener('change', function () { marc[el.dataset.chk] = el.checked; try { localStorage.setItem(CHK, JSON.stringify(marc)); } catch (e) {} });
+  });
+
+  // Assistente: as perguntas vão ao nosso servidor, que responde com os dados desta página.
+  var IA_URL = 'https://n8n.aetsolidez.com.br/webhook/pty-assistente-9d2f61', hist = [];
+  function balao(quem, t) { var p = document.createElement('p'); p.className = quem; p.textContent = t; document.getElementById('chat').appendChild(p); p.scrollIntoView({ block: 'nearest' }); return p; }
+  document.getElementById('atIA').addEventListener('click', function () {
+    abrirFolha('<h3>Assistente da viagem</h3><p class="nota">Pergunte sobre os voos, conexões, salas VIP ou o que levar. O painel do aeroporto vale mais.</p>' +
+      '<div class="chat" id="chat"></div><form class="perg" id="perg"><input id="pergTxt" maxlength="600" placeholder="Onde fica o Copa Club?" autocomplete="off"><button type="submit">Enviar</button></form>');
+    hist.forEach(function (m) { balao(m.role === 'user' ? 'eu' : 'ia', m.content); });
+    if (!hist.length) balao('ia', 'Oi! Em que posso ajudar na viagem?');
+    document.getElementById('perg').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var inp = document.getElementById('pergTxt'), q = inp.value.trim(); if (!q) return;
+      inp.value = ''; balao('eu', q);
+      var w = balao('ia esperando', 'Pensando...');
+      fetch(IA_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pergunta: q, historico: hist.slice(-8) }) })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (j) { var t = (j && j.resposta) || 'Não consegui responder agora.'; w.className = 'ia'; w.textContent = t; hist.push({ role: 'user', content: q }, { role: 'assistant', content: t }); })
+        .catch(function () { w.className = 'ia'; w.textContent = navigator.onLine ? 'Não consegui responder agora. Tente de novo em instantes.' : 'Sem internet agora. Os cards da página funcionam sem internet.'; });
+    });
+  });
   document.getElementById('atMala').addEventListener('click', function () {
     var x = janelas().x, r = x[agoraMs() < x.CM423.estArr + 3 * H ? 'CM423' : 'AS2098'], cid = AP[r.para].curto;
     abrirFolha('<h3>Mala</h3><p class="grande">Esteira em ' + cid + ' (' + nomeVoo(r.id) + '): <b>' + (r.belt || 'a confirmar') + '</b></p>' +
@@ -878,6 +1000,8 @@ summary{cursor:pointer;font-weight:600;color:var(--suave)}
   });
 
   render(true);
+  irPara(momentoId, false);
+  mostrar();
   buscar();
   setInterval(function () { render(false); }, 30000);
   setInterval(function () { if (!document.hidden) buscar(); }, 2 * MIN);
