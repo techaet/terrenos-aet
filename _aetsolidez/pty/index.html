@@ -19,6 +19,7 @@ header .onde small{display:block;font-size:12.5px;opacity:.8;white-space:nowrap;
 header button{background:#ffffff1f;color:#fff;border:0;border-radius:999px;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer}
 .sync{font-size:12px;padding:6px 16px;background:#2b312d;color:#d9ddd6;display:flex;gap:8px;align-items:center}
 .sync i{width:8px;height:8px;border-radius:50%;background:var(--cinza);display:inline-block;flex:none}
+.sync .fonte{margin-left:auto;opacity:.6;white-space:nowrap}
 .sync.vivo i{background:#5bd17a}.sync.velho i{background:#e3a63b}
 .deck{flex:1;display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding:14px 7vw 6px;scrollbar-width:none;overscroll-behavior-x:contain}
 .deck::-webkit-scrollbar{display:none}
@@ -94,7 +95,7 @@ nav.pontos button.agoraBtn{background:var(--copa);color:#fff}
   <div class="onde"><b id="ondeTitulo">Sua viagem</b><small id="ondeHora">&nbsp;</small></div>
   <button id="btnOnde" type="button" aria-label="Descobrir onde estou">📍 Onde estou</button>
 </header>
-<div class="sync" id="sync"><i></i><span id="syncTxt">Horários previstos.</span></div>
+<div class="sync" id="sync"><i></i><span id="syncTxt">Horários previstos.</span><span class="fonte">Dados: AeroDataBox</span></div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
  <marker id="seta" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#1f2421"/></marker>
