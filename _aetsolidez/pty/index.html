@@ -1010,7 +1010,7 @@ form.perg button{border:0;border-radius:999px;padding:0 16px;background:var(--co
   mostrar();
   buscar();
   setInterval(function () { render(false); }, 30000);
-  setInterval(function () { if (!document.hidden) buscar(); }, 2 * MIN);
+  setInterval(function () { if (!document.hidden) buscar(); }, MIN);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { buscar(); render(false); } });
   window.addEventListener('online', buscar);
 
