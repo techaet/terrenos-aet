@@ -85,7 +85,7 @@ nav.pontos button{border:0;border-radius:999px;padding:8px 12px;font:inherit;fon
 nav.pontos button.agoraBtn{background:var(--copa);color:#fff}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 64px);transform:translateX(-50%);background:var(--tinta);color:#fff;padding:10px 14px;border-radius:12px;font-size:14px;max-width:90vw;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
 .toast.on{opacity:1}
-@media (min-width:900px){.card{flex-basis:420px}.deck{padding:18px calc(50vw - 210px) 6px}}
+@media (min-width:900px){.card{flex-basis:400px;scroll-snap-align:start}.deck{gap:16px;padding:18px 24px 6px;scroll-padding-inline:24px}}
 @media (prefers-reduced-motion:reduce){.giro{transition:none}}
 </style>
 </head>
@@ -746,15 +746,18 @@ nav.pontos button.agoraBtn{background:var(--copa);color:#fff}
     syncTxt();
   }
 
+  // No celular o card fica no centro; no computador, encostado à esquerda (vários cards à vista).
+  var largo = window.matchMedia('(min-width:900px)');
+  function alvo(el) { return largo.matches ? el.offsetLeft - 24 : el.offsetLeft - (deck.clientWidth - el.offsetWidth) / 2; }
   function idxAtual() {
-    var c = deck.scrollLeft + deck.clientWidth / 2, best = 0, bd = Infinity;
-    cards.forEach(function (el, i) { var d = Math.abs(el.offsetLeft + el.offsetWidth / 2 - c); if (d < bd) { bd = d; best = i; } });
+    var best = 0, bd = Infinity;
+    cards.forEach(function (el, i) { var d = Math.abs(alvo(el) - deck.scrollLeft); if (d < bd) { bd = d; best = i; } });
     return best;
   }
   function irPara(i, suave) {
     i = Math.max(0, Math.min(cards.length - 1, i));
     var el = cards[i];
-    deck.scrollTo({ left: el.offsetLeft - (deck.clientWidth - el.offsetWidth) / 2, behavior: suave === false ? 'auto' : 'smooth' });
+    deck.scrollTo({ left: alvo(el), behavior: suave === false ? 'auto' : 'smooth' });
   }
   function montarDots() {
     var d = document.getElementById('dots'); d.innerHTML = '';
