@@ -640,14 +640,15 @@ form.perg button{border:0;border-radius:999px;padding:0 16px;background:var(--co
     SAN: { tz: 'America/Los_Angeles', nome: 'San Diego', curto: 'San Diego', lat: 32.7338, lon: -117.1933 }
   };
 
-  // Horários previstos em UTC e o que já se sabe de terminal e portão.
+  // Horários previstos em UTC, o que já se sabe de terminal e portão, e o indicativo de rádio (cs) para o mapa ao vivo.
+  // AS2365 voa como QXE2365 (Horizon), conforme o AeroDataBox; o do AS2098 chega pelo status ao vivo.
   var VOOS = {
-    AS2365: { de: 'BOI', para: 'LAX', dep: '2026-12-15T02:01:00Z', arr: '2026-12-15T04:22:00Z', depT: '', depG: '', arrT: '6', arrG: '' },
-    CM473:  { de: 'LAX', para: 'PTY', dep: '2026-12-15T08:15:00Z', arr: '2026-12-15T14:50:00Z', depT: 'B', depG: '', arrT: '', arrG: '' },
-    CM423:  { de: 'PTY', para: 'FLN', dep: '2026-12-15T20:26:00Z', arr: '2026-12-16T03:35:00Z', depT: '', depG: '', arrT: '', arrG: '' },
-    CM424:  { de: 'FLN', para: 'PTY', dep: '2027-01-09T04:45:00Z', arr: '2027-01-09T11:42:00Z', depT: '', depG: '', arrT: '', arrG: '' },
-    CM847:  { de: 'PTY', para: 'SAN', dep: '2027-01-09T18:45:00Z', arr: '2027-01-10T01:22:00Z', depT: '', depG: '', arrT: '2', arrG: '' },
-    AS2098: { de: 'SAN', para: 'BOI', dep: '2027-01-10T02:30:00Z', arr: '2027-01-10T04:54:00Z', depT: '2', depG: '', arrT: '', arrG: '' }
+    AS2365: { de: 'BOI', para: 'LAX', dep: '2026-12-15T02:01:00Z', arr: '2026-12-15T04:22:00Z', depT: '', depG: '', arrT: '6', arrG: '', cs: 'QXE2365' },
+    CM473:  { de: 'LAX', para: 'PTY', dep: '2026-12-15T08:15:00Z', arr: '2026-12-15T14:50:00Z', depT: 'B', depG: '', arrT: '', arrG: '', cs: 'CMP473' },
+    CM423:  { de: 'PTY', para: 'FLN', dep: '2026-12-15T20:26:00Z', arr: '2026-12-16T03:35:00Z', depT: '', depG: '', arrT: '', arrG: '', cs: 'CMP423' },
+    CM424:  { de: 'FLN', para: 'PTY', dep: '2027-01-09T04:45:00Z', arr: '2027-01-09T11:42:00Z', depT: '', depG: '', arrT: '', arrG: '', cs: 'CMP424' },
+    CM847:  { de: 'PTY', para: 'SAN', dep: '2027-01-09T18:45:00Z', arr: '2027-01-10T01:22:00Z', depT: '', depG: '', arrT: '2', arrG: '', cs: 'CMP847' },
+    AS2098: { de: 'SAN', para: 'BOI', dep: '2027-01-10T02:30:00Z', arr: '2027-01-10T04:54:00Z', depT: '2', depG: '', arrT: '', arrG: '', cs: '' }
   };
   var ORDEM = ['AS2365', 'CM473', 'CM423', 'CM424', 'CM847', 'AS2098'];
 
@@ -660,7 +661,7 @@ form.perg button{border:0;border-radius:999px;padding:0 16px;background:var(--co
   function v(id) {
     var b = VOOS[id], l = vivo && vivo.voos && vivo.voos[id];
     var r = { id: id, de: b.de, para: b.para, prevDep: Date.parse(b.dep), prevArr: Date.parse(b.arr),
-      depT: b.depT, depG: b.depG, arrT: b.arrT, arrG: b.arrG, belt: '', statusApi: '' };
+      depT: b.depT, depG: b.depG, arrT: b.arrT, arrG: b.arrG, belt: '', statusApi: '', cs: (l && l.indicativo) || b.cs };
     r.estDep = r.prevDep; r.estArr = r.prevArr;
     if (l) {
       if (l.dep) {
@@ -869,7 +870,8 @@ form.perg button{border:0;border-radius:999px;padding:0 16px;background:var(--co
   function noMapa(agora, x) { for (var i = 0; i < ORDEM.length; i++) if (agora < x[ORDEM[i]].estArr) return ORDEM[i]; return ORDEM[ORDEM.length - 1]; }
   function atalhos(agora, x) {
     document.getElementById('atPortao').textContent = x[proxSaida(agora, x)].depG || '—';
-    document.getElementById('atMapa').href = 'https://www.flightradar24.com/data/flights/' + noMapa(agora, x).toLowerCase();
+    var m = x[noMapa(agora, x)];
+    document.getElementById('atMapa').href = m.cs ? 'https://www.flightradar24.com/' + m.cs : 'https://www.flightradar24.com/data/flights/' + m.id.toLowerCase();
   }
 
   function topo(agora) {
@@ -912,6 +914,10 @@ form.perg button{border:0;border-radius:999px;padding:0 16px;background:var(--co
   });
   document.getElementById('atVip').addEventListener('click', function () { focar(agoraMs() < janelas().x.CM423.estDep ? 'pty-vip' : 'pty2-vip'); });
   document.getElementById('atSos').addEventListener('click', function () { focar('tel'); });
+  document.getElementById('atMapa').addEventListener('click', function () {
+    var x = janelas().x, r = x[noMapa(agoraMs(), x)];
+    if (agoraMs() < r.estDep) toast('O ' + nomeVoo(r.id) + ' aparece no mapa depois da decolagem.');
+  });
   document.getElementById('atLista').addEventListener('click', function () { focar('lista'); });
 
   // Lista "Não esqueça": marcações guardadas só neste celular.
