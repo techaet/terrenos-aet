@@ -24,8 +24,8 @@
   ol,ul{padding-left:22px;margin:8px 0} li{margin:5px 0}
   .preco{font-weight:700;white-space:nowrap}
   .frase{background:#f1eee6;border-radius:10px;padding:10px 12px;margin:8px 0;font-style:italic}
-  .mapa{background:var(--papel);border:1px solid var(--linha);border-radius:14px;padding:10px;margin-top:12px;overflow-x:auto}
-  .mapa svg{display:block;width:100%;min-width:560px;height:auto}
+  .mapa{background:var(--papel);border:1px solid var(--linha);border-radius:14px;padding:10px;margin-top:12px}
+  .mapa svg{display:block;width:100%;max-width:520px;margin:0 auto;height:auto}
   .legenda{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;color:var(--suave);margin:10px 4px 2px}
   .legenda span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:var(--c)}
   table{width:100%;border-collapse:collapse;font-size:15px;background:var(--papel);border:1px solid var(--linha);border-radius:14px;overflow:hidden}
@@ -83,63 +83,53 @@
 
   <h2>Mapa das salas</h2>
   <div class="mapa" role="img" aria-label="Esquema do aeroporto de Tocumen com as salas VIP">
-    <svg viewBox="0 0 720 430" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif">
+    <svg viewBox="0 0 360 640" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif">
       <!-- Terminal 1 -->
-      <rect x="20" y="40" width="420" height="250" rx="16" fill="#efe9dc" stroke="#cfc6b3"/>
-      <text x="36" y="66" font-size="17" font-weight="700" fill="#1f2421">Terminal 1</text>
-      <text x="36" y="86" font-size="12" fill="#5f665f">portões 101 a 147</text>
-      <!-- faixa de segurança -->
-      <rect x="20" y="248" width="420" height="42" rx="0" fill="#e2dccd"/>
-      <line x1="20" y1="248" x2="440" y2="248" stroke="#9a9a9a" stroke-dasharray="6 5" stroke-width="2"/>
-      <text x="230" y="274" font-size="12" fill="#5f665f" text-anchor="middle">antes da segurança (check-in, chegada)</text>
-      <text x="230" y="240" font-size="11" fill="#5f665f" text-anchor="middle">— controle de segurança e imigração —</text>
-      <!-- grupos de portões T1 -->
-      <rect x="40" y="110" width="120" height="44" rx="10" fill="#fffdf9" stroke="#cfc6b3"/>
-      <text x="100" y="137" font-size="14" text-anchor="middle" fill="#1f2421">Portões 101–115</text>
-      <rect x="175" y="110" width="110" height="44" rx="10" fill="#fffdf9" stroke="#cfc6b3"/>
-      <text x="230" y="137" font-size="14" text-anchor="middle" fill="#1f2421">116–129</text>
-      <rect x="300" y="110" width="120" height="44" rx="10" fill="#fffdf9" stroke="#cfc6b3"/>
-      <text x="360" y="137" font-size="14" text-anchor="middle" fill="#1f2421">130–147</text>
-      <!-- The Lounge T1 -->
-      <circle cx="100" cy="190" r="15" fill="#b5651d"/>
-      <text x="100" y="195" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">2</text>
-      <text x="100" y="222" font-size="12" text-anchor="middle" fill="#1f2421">The Lounge · 24 h</text>
-      <text x="100" y="236" font-size="11" text-anchor="middle" fill="#5f665f">em frente à "Panama Store"</text>
-      <!-- Copa Club T1 -->
-      <circle cx="360" cy="190" r="15" fill="#1f4e8c"/>
-      <text x="360" y="195" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">1</text>
-      <text x="360" y="222" font-size="12" text-anchor="middle" fill="#1f2421">Copa Club · 2º andar</text>
-      <text x="360" y="236" font-size="11" text-anchor="middle" fill="#5f665f">em cima dos portões 130 e 133</text>
-      <!-- Royal Saloon (landside) -->
-      <circle cx="230" cy="312" r="13" fill="#9a9a9a"/>
-      <text x="230" y="317" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">×</text>
-      <text x="230" y="342" font-size="12" text-anchor="middle" fill="#5f665f">Royal Saloon: antes da segurança, fecha 21h (evitar)</text>
-
+      <rect x="10" y="10" width="340" height="330" rx="16" fill="#efe9dc" stroke="#cfc6b3"/>
+      <text x="26" y="36" font-size="17" font-weight="700" fill="#1f2421">Terminal 1</text>
+      <text x="26" y="54" font-size="12" fill="#5f665f">portões 101 a 147</text>
+      <rect x="11" y="66" width="338" height="46" fill="#e2dccd"/>
+      <circle cx="34" cy="89" r="11" fill="#9a9a9a"/>
+      <text x="34" y="93" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">×</text>
+      <text x="52" y="86" font-size="12" fill="#1f2421">Royal Saloon (antes da segurança)</text>
+      <text x="52" y="102" font-size="11" fill="#5f665f">fecha às 21h: evitar</text>
+      <line x1="11" y1="112" x2="349" y2="112" stroke="#9a9a9a" stroke-dasharray="6 5" stroke-width="2"/>
+      <text x="180" y="129" font-size="11" fill="#5f665f" text-anchor="middle">↓ segurança e imigração ↓</text>
+      <rect x="20" y="140" width="100" height="38" rx="10" fill="#fffdf9" stroke="#cfc6b3"/>
+      <text x="70" y="164" font-size="13" text-anchor="middle" fill="#1f2421">101–115</text>
+      <rect x="130" y="140" width="100" height="38" rx="10" fill="#fffdf9" stroke="#cfc6b3"/>
+      <text x="180" y="164" font-size="13" text-anchor="middle" fill="#1f2421">116–129</text>
+      <rect x="240" y="140" width="100" height="38" rx="10" fill="#fffdf9" stroke="#cfc6b3"/>
+      <text x="290" y="164" font-size="13" text-anchor="middle" fill="#1f2421">130–147</text>
+      <circle cx="70" cy="206" r="15" fill="#b5651d"/>
+      <text x="70" y="211" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+      <text x="70" y="240" font-size="12" font-weight="600" text-anchor="middle" fill="#1f2421">The Lounge · 24 h</text>
+      <text x="70" y="256" font-size="11" text-anchor="middle" fill="#5f665f">em frente à loja</text>
+      <text x="70" y="271" font-size="11" text-anchor="middle" fill="#5f665f">"Panama Store"</text>
+      <circle cx="290" cy="206" r="15" fill="#1f4e8c"/>
+      <text x="290" y="211" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+      <text x="290" y="240" font-size="12" font-weight="600" text-anchor="middle" fill="#1f2421">Copa Club</text>
+      <text x="290" y="256" font-size="11" text-anchor="middle" fill="#5f665f">2º andar, em cima</text>
+      <text x="290" y="271" font-size="11" text-anchor="middle" fill="#5f665f">dos portões 130 e 133</text>
       <!-- corredor -->
-      <rect x="440" y="150" width="60" height="26" fill="#e7e0d0" stroke="#cfc6b3"/>
-      <text x="470" y="196" font-size="11" text-anchor="middle" fill="#5f665f">corredor</text>
-      <text x="470" y="209" font-size="11" text-anchor="middle" fill="#5f665f">interno</text>
-
+      <rect x="160" y="340" width="40" height="40" fill="#e7e0d0" stroke="#cfc6b3"/>
+      <text x="210" y="364" font-size="11" fill="#5f665f">corredor interno</text>
       <!-- Terminal 2 -->
-      <rect x="500" y="40" width="200" height="250" rx="16" fill="#e8eef5" stroke="#b9c6d6"/>
-      <text x="516" y="66" font-size="17" font-weight="700" fill="#1f2421">Terminal 2</text>
-      <text x="516" y="86" font-size="12" fill="#5f665f">portões 201 a 225</text>
-      <rect x="520" y="110" width="160" height="44" rx="10" fill="#fffdf9" stroke="#b9c6d6"/>
-      <text x="600" y="137" font-size="14" text-anchor="middle" fill="#1f2421">Portões 201–225</text>
-      <circle cx="555" cy="190" r="15" fill="#b5651d"/>
-      <text x="555" y="195" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">2</text>
-      <circle cx="645" cy="190" r="15" fill="#1f4e8c"/>
-      <text x="645" y="195" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">1</text>
-      <text x="555" y="222" font-size="11" text-anchor="middle" fill="#1f2421">The Lounge</text>
-      <text x="555" y="236" font-size="11" text-anchor="middle" fill="#5f665f">3º andar · porta 204</text>
-      <text x="645" y="222" font-size="11" text-anchor="middle" fill="#1f2421">Copa Club</text>
-      <text x="645" y="236" font-size="11" text-anchor="middle" fill="#5f665f">3º andar · portão 208</text>
-      <line x1="500" y1="248" x2="700" y2="248" stroke="#9a9a9a" stroke-dasharray="6 5" stroke-width="2"/>
-      <rect x="500" y="249" width="200" height="41" fill="#dfe6ef"/>
-      <text x="600" y="274" font-size="12" text-anchor="middle" fill="#5f665f">antes da segurança</text>
-
-      <text x="20" y="390" font-size="12" fill="#5f665f">Esquema fora de escala, para orientar. Siga as placas "VIP Lounge" / "Salas VIP" no aeroporto.</text>
-      <text x="20" y="410" font-size="12" fill="#5f665f">1 = Copa Club (voo da Copa)  ·  2 = The Lounge (qualquer companhia, 24 h)  ·  × = evitar</text>
+      <rect x="10" y="380" width="340" height="200" rx="16" fill="#e8eef5" stroke="#b9c6d6"/>
+      <text x="26" y="406" font-size="17" font-weight="700" fill="#1f2421">Terminal 2</text>
+      <text x="26" y="424" font-size="12" fill="#5f665f">portões 201 a 225, depois da segurança</text>
+      <rect x="20" y="438" width="320" height="38" rx="10" fill="#fffdf9" stroke="#b9c6d6"/>
+      <text x="180" y="462" font-size="13" text-anchor="middle" fill="#1f2421">Portões 201–225</text>
+      <circle cx="90" cy="506" r="15" fill="#b5651d"/>
+      <text x="90" y="511" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+      <text x="90" y="540" font-size="12" font-weight="600" text-anchor="middle" fill="#1f2421">The Lounge · 24 h</text>
+      <text x="90" y="556" font-size="11" text-anchor="middle" fill="#5f665f">3º andar, porta 204</text>
+      <circle cx="270" cy="506" r="15" fill="#1f4e8c"/>
+      <text x="270" y="511" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+      <text x="270" y="540" font-size="12" font-weight="600" text-anchor="middle" fill="#1f2421">Copa Club</text>
+      <text x="270" y="556" font-size="11" text-anchor="middle" fill="#5f665f">3º andar, portão 208</text>
+      <text x="10" y="606" font-size="11" fill="#5f665f">Esquema fora de escala. No aeroporto, siga as placas "VIP Lounge".</text>
+      <text x="10" y="624" font-size="11" fill="#5f665f">1 = Copa Club (voo da Copa) · 2 = The Lounge (qualquer companhia)</text>
     </svg>
   </div>
   <div class="legenda">
