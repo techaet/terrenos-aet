@@ -10,8 +10,8 @@
 <style>
 :root{--fundo:#efece5;--papel:#fffdf9;--tinta:#1f2421;--suave:#5f665f;--linha:#e3ddd0;--copa:#1f4e8c;--copa-cl:#e6eef8;--lounge:#b5651d;--lounge-cl:#f8ecdf;--ok:#2f6b3f;--ok-cl:#e5f1e8;--alerta:#a86a00;--alerta-cl:#fbf0d9;--perigo:#b3261e;--perigo-cl:#fbe4e2;--cinza:#9a9a9a}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%}
-body{font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--fundo);color:var(--tinta);display:flex;flex-direction:column;height:100dvh;overflow:hidden;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--fundo);color:var(--tinta);min-height:100dvh;-webkit-tap-highlight-color:transparent}
 header.barra{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 16px 8px;background:var(--tinta);color:#fff}
 header .onde{flex:1;min-width:0}
 header .onde b{display:block;font-size:15px}
@@ -21,13 +21,16 @@ header button{background:#ffffff1f;color:#fff;border:0;border-radius:999px;paddi
 .sync i{width:8px;height:8px;border-radius:50%;background:var(--cinza);display:inline-block;flex:none}
 .sync .fonte{margin-left:auto;opacity:.6;white-space:nowrap}
 .sync.vivo i{background:#5bd17a}.sync.velho i{background:#e3a63b}
-.deck{flex:1;display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding:14px 7vw 6px;scrollbar-width:none;overscroll-behavior-x:contain}
-.deck::-webkit-scrollbar{display:none}
-.card{flex:0 0 86vw;max-width:440px;scroll-snap-align:center;perspective:1400px;position:relative}
-.giro{position:relative;height:100%;transition:transform .55s cubic-bezier(.2,.7,.2,1);transform-style:preserve-3d}
-.card.virado .giro{transform:rotateY(180deg)}
-.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--papel);border-radius:22px;box-shadow:0 1px 2px #0000000f,0 8px 24px #0000001a;padding:18px 18px 46px;overflow-y:auto;-webkit-overflow-scrolling:touch}
-.verso{transform:rotateY(180deg)}
+.pagina{max-width:520px;margin:0 auto;padding:12px 12px calc(env(safe-area-inset-bottom) + 24px)}
+.atalhos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}
+.atalhos a,.atalhos button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:70px;padding:8px 3px;border:0;border-radius:14px;background:var(--papel);color:var(--tinta);font:inherit;font-size:12.5px;line-height:1.2;text-align:center;text-decoration:none;cursor:pointer;box-shadow:0 1px 2px #00000014}
+.atalhos svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.atalhos .g{font-size:19px;font-weight:800;line-height:24px;color:var(--copa)}
+.atalhos .sos{background:var(--perigo-cl);color:var(--perigo)}.atalhos .sos .g{color:var(--perigo)}
+.atalhos .puio{background:var(--ok-cl);color:var(--ok)}
+.card{display:none}.card.mostra{display:block}
+.face{background:var(--papel);border-radius:22px;box-shadow:0 1px 2px #0000000f,0 8px 24px #0000001a;padding:18px;cursor:pointer}
+.verso,.card.virado .frente{display:none}.card.virado .verso{display:block}
 .face .virar{display:block;text-align:center;font-size:12.5px;color:var(--suave);margin-top:14px}
 .card.agora .frente{box-shadow:0 0 0 3px var(--copa),0 8px 24px #0000001f}
 .card.passado .frente{opacity:.72}
@@ -76,17 +79,23 @@ ol.passos li{margin:6px 0}
 .lista .q{font-weight:700;min-width:52px}
 details{margin-top:8px}
 summary{cursor:pointer;font-weight:600;color:var(--suave)}
-nav.pontos{display:flex;align-items:center;justify-content:center;gap:10px;padding:6px 12px calc(env(safe-area-inset-bottom) + 10px)}
-nav.pontos .dots{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:60vw}
-nav.pontos .dots span{width:8px;height:8px;border-radius:50%;background:#c9c3b6;cursor:pointer}
-nav.pontos .dots span.on{background:var(--tinta);width:20px;border-radius:5px}
-nav.pontos .dots span.ag{outline:2px solid var(--copa);outline-offset:1px}
-nav.pontos button{border:0;border-radius:999px;padding:8px 12px;font:inherit;font-size:13.5px;cursor:pointer;background:var(--papel);color:var(--tinta);box-shadow:0 1px 3px #0002}
-nav.pontos button.agoraBtn{background:var(--copa);color:#fff}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 64px);transform:translateX(-50%);background:var(--tinta);color:#fff;padding:10px 14px;border-radius:12px;font-size:14px;max-width:90vw;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
 .toast.on{opacity:1}
-@media (min-width:900px){.card{flex-basis:400px;scroll-snap-align:start}.deck{gap:16px;padding:18px 24px 6px;scroll-padding-inline:24px}}
-@media (prefers-reduced-motion:reduce){.giro{transition:none}}
+.depois h3{margin:20px 6px 6px;font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--suave)}
+.linha{list-style:none;padding:0;margin:0;background:var(--papel);border-radius:16px;overflow:hidden;box-shadow:0 1px 2px #00000014}
+.linha li{display:grid;grid-template-columns:56px 1fr auto;gap:10px;align-items:center;padding:11px 14px;border-top:1px solid var(--linha);cursor:pointer;font-size:15px}
+.linha li:first-child{border-top:0}
+.linha li.on{background:var(--copa-cl)}
+.linha .q{font-weight:700}
+.linha small{display:block;font-size:12px;color:var(--suave);font-weight:400}
+.linha .seta{color:var(--suave);font-size:20px}
+.depois details{margin-top:12px}.depois summary{padding:0 6px 6px}
+.folha{position:fixed;inset:0;background:#0007;display:flex;align-items:flex-end;justify-content:center;z-index:8}
+.folha[hidden]{display:none}
+.folha .caixa{background:var(--papel);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 18px)}
+.folha h3{margin-top:0}
+.folha .fechar{float:right;border:0;background:#f4f1ea;border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer}
+.btn{display:inline-block;background:var(--tinta);color:#fff;text-decoration:none;border-radius:999px;padding:11px 18px;font-weight:600}
 </style>
 </head>
 <body>
@@ -103,7 +112,18 @@ nav.pontos button.agoraBtn{background:var(--copa);color:#fff}
  <marker id="setaCi" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#8a8a8a"/></marker>
 </defs></svg>
 
-<main class="deck" id="deck" aria-label="Cards da viagem. Arraste para os lados.">
+<div class="pagina">
+<nav class="atalhos" aria-label="Atalhos">
+  <button type="button" id="atVoo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 10h4a2 2 0 0 1 0 4h-4l-4 7h-3l2-7h-4l-2 2h-3l2-4-2-4h3l2 2h4l-2-7h3z"/></svg>Meu voo</button>
+  <button type="button" id="atPortaoBtn"><span class="g" id="atPortao">—</span>Portão</button>
+  <button type="button" id="atVip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11a2 2 0 0 1 2 2v2h10v-2a2 2 0 1 1 4 0v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2z"/><path d="M5 11V6a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v5M6 19v2M18 19v2"/></svg>Sala VIP</button>
+  <a id="atMapa" href="https://www.flightradar24.com/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="11" r="3"/><path d="M17.66 16.66l-4.24 4.24a2 2 0 0 1-2.83 0l-4.25-4.24a8 8 0 1 1 11.32 0z"/></svg>Avião no mapa</a>
+  <button type="button" id="atMala"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="14" rx="2"/><path d="M9 6V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1M6 10h12M6 16h12M9 20v1M15 20v1"/></svg>Mala</button>
+  <button type="button" id="atCartao"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 14h2M14 20h2M18 18h2v2h-2zM16 17v1"/></svg>Cartão de embarque</button>
+  <button type="button" id="atSos" class="sos"><span class="g">SOS</span>Emergência</button>
+  <a class="puio" href="https://wa.me/5548991223600" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20l1.3-3.9A9 8 0 1 1 7.7 19L3 20"/></svg>Falar com o Puio</a>
+</nav>
+<main class="deck" id="deck" aria-label="Card do momento">
 
 <!-- BOISE: embarque -->
 <article class="card" data-id="boi" data-ap="BOI">
@@ -537,13 +557,13 @@ nav.pontos button.agoraBtn{background:var(--copa);color:#fff}
 </article>
 
 </main>
-
-<nav class="pontos">
-  <button type="button" id="ant" aria-label="Card anterior">‹</button>
-  <div class="dots" id="dots"></div>
-  <button type="button" id="prox" aria-label="Próximo card">›</button>
-  <button type="button" id="agoraBtn" class="agoraBtn">Agora</button>
-</nav>
+<section class="depois">
+  <h3>Depois</h3>
+  <ul class="linha" id="linha"></ul>
+  <details id="passouBox"><summary>Já passou</summary><ul class="linha" id="passou"></ul></details>
+</section>
+</div>
+<div class="folha" id="folha" hidden><div class="caixa"><button type="button" class="fechar">Fechar</button><div id="folhaTxt"></div></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -658,7 +678,7 @@ nav.pontos button.agoraBtn{background:var(--copa);color:#fff}
   var deck = document.getElementById('deck');
   var cards = Array.prototype.slice.call(deck.querySelectorAll('.card'));
   var porId = {}; cards.forEach(function (c) { porId[c.dataset.id] = c; });
-  var momentoId = null, ultimoToque = 0, ordemAtual = '';
+  var momentoId = null, escolhido = null;
 
   function preencher(agora, J) {
     var x = J.x;
@@ -707,8 +727,24 @@ nav.pontos button.agoraBtn{background:var(--copa);color:#fff}
     document.getElementById('feitosBox').style.display = feitos ? '' : 'none';
   }
 
-  // Ordem: o card do momento primeiro, depois os próximos, depois ajuda, e os que já passaram no fim.
-  function ordenar(agora, J, forcar) {
+  // Em que card cada passo acontece e a hora que aparece na lista "Depois".
+  var EV = { boi: ['AS2365', 'dep'], lax: ['AS2365', 'arr'], 'pty-vip': ['CM473', 'arr'], 'pty-emb': ['CM423', 'dep'], fln: ['CM423', 'arr'],
+    'fln-emb': ['CM424', 'dep'], 'pty2-vip': ['CM424', 'arr'], 'pty2-emb': ['CM847', 'dep'], san: ['CM847', 'arr'], 'boi-fim': ['AS2098', 'arr'] };
+  var EMBARQUE = { AS2365: 'boi', CM473: 'lax', CM423: 'pty-emb', CM424: 'fln-emb', CM847: 'pty2-emb', AS2098: 'san' };
+  function focoAtual() { return escolhido || momentoId; }
+
+  function linha(id, x) {
+    var c = porId[id], q = '', dia = '';
+    if (EV[id]) {
+      var r = x[EV[id][0]], dep = EV[id][1] === 'dep', ap = dep ? r.de : r.para, t = dep ? r.estDep : r.estArr;
+      q = hora(t, ap);
+      dia = new Date(t).toLocaleDateString('pt-BR', { timeZone: AP[ap].tz, weekday: 'short', day: '2-digit' });
+    }
+    return '<li data-id="' + id + '"><span class="q">' + q + '<small>' + dia + '</small></span><span>' + c.querySelector('h2').textContent +
+      '<small>' + c.querySelector('.etq').textContent + '</small></span><span class="seta">›</span></li>';
+  }
+
+  function marcar(agora, J) {
     var atual = null, futuros = [], passados = [];
     J.lista.forEach(function (w) {
       var c = porId[w.id];
@@ -719,17 +755,32 @@ nav.pontos button.agoraBtn{background:var(--copa);color:#fff}
     });
     if (!atual) atual = futuros.shift();
     porId[atual].classList.add('agora');
-    var nova = [atual].concat(futuros.slice(0, 3), ['tel', 'voos'], futuros.slice(3), passados.reverse());
-    var chave = nova.join(',');
-    var mudou = atual !== momentoId;
+    if (atual !== momentoId) escolhido = null;
     momentoId = atual;
-    if (chave === ordemAtual) { montarDots(); return; }
-    if (!forcar && !mudou && Date.now() - ultimoToque < 60000) return;
-    ordemAtual = chave;
-    nova.forEach(function (id) { deck.appendChild(porId[id]); });
-    cards = Array.prototype.slice.call(deck.querySelectorAll('.card'));
-    montarDots();
-    if (forcar || mudou) irPara(0, false);
+    document.getElementById('linha').innerHTML = futuros.map(function (id) { return linha(id, J.x); }).join('') + linha('voos', J.x);
+    document.getElementById('passou').innerHTML = passados.reverse().map(function (id) { return linha(id, J.x); }).join('');
+    document.getElementById('passouBox').style.display = passados.length ? '' : 'none';
+  }
+
+  function mostrar() {
+    var f = focoAtual();
+    cards.forEach(function (c) { c.classList.toggle('mostra', c.dataset.id === f); });
+    Array.prototype.forEach.call(document.querySelectorAll('.linha li'), function (li) { li.classList.toggle('on', li.dataset.id === f); });
+  }
+  function focar(id) {
+    escolhido = id === momentoId ? null : id;
+    cards.forEach(function (c) { c.classList.remove('virado'); });
+    mostrar();
+    var top = deck.getBoundingClientRect().top;
+    if (top < 0 || top > innerHeight * 0.6) window.scrollTo({ top: scrollY + top - 8, behavior: 'smooth' });
+  }
+
+  // Próximo voo a decolar (portão) e primeiro voo que ainda não chegou (mapa).
+  function proxSaida(agora, x) { for (var i = 0; i < ORDEM.length; i++) if (agora < x[ORDEM[i]].estDep) return ORDEM[i]; return ORDEM[ORDEM.length - 1]; }
+  function noMapa(agora, x) { for (var i = 0; i < ORDEM.length; i++) if (agora < x[ORDEM[i]].estArr) return ORDEM[i]; return ORDEM[ORDEM.length - 1]; }
+  function atalhos(agora, x) {
+    document.getElementById('atPortao').textContent = x[proxSaida(agora, x)].depG || '—';
+    document.getElementById('atMapa').href = 'https://www.flightradar24.com/data/flights/' + noMapa(agora, x).toLowerCase();
   }
 
   function topo(agora) {
@@ -738,60 +789,47 @@ nav.pontos button.agoraBtn{background:var(--copa);color:#fff}
     document.getElementById('ondeHora').textContent = 'Hora local ' + hora(agora, ap) + ' · Florianópolis ' + hora(agora, 'FLN');
   }
 
-  function render(forcar) {
+  function render() {
     var agora = agoraMs(), J = janelas();
     preencher(agora, J);
-    ordenar(agora, J, forcar);
+    marcar(agora, J);
+    atalhos(agora, J.x);
     topo(agora);
     syncTxt();
+    mostrar();
   }
 
-  // No celular o card fica no centro; no computador, encostado à esquerda (vários cards à vista).
-  var largo = window.matchMedia('(min-width:900px)');
-  function alvo(el) { return largo.matches ? el.offsetLeft - 24 : el.offsetLeft - (deck.clientWidth - el.offsetWidth) / 2; }
-  function idxAtual() {
-    var best = 0, bd = Infinity;
-    cards.forEach(function (el, i) { var d = Math.abs(alvo(el) - deck.scrollLeft); if (d < bd) { bd = d; best = i; } });
-    return best;
-  }
-  function irPara(i, suave) {
-    i = Math.max(0, Math.min(cards.length - 1, i));
-    var el = cards[i];
-    deck.scrollTo({ left: alvo(el), behavior: suave === false ? 'auto' : 'smooth' });
-  }
-  function montarDots() {
-    var d = document.getElementById('dots'); d.innerHTML = '';
-    cards.forEach(function (c, i) {
-      var s = document.createElement('span');
-      if (c.classList.contains('agora')) s.className = 'ag';
-      s.title = c.querySelector('.etq').textContent;
-      s.addEventListener('click', function () { irPara(i); });
-      d.appendChild(s);
-    });
-    marcarDot();
-  }
-  function marcarDot() {
-    var i = idxAtual();
-    Array.prototype.forEach.call(document.getElementById('dots').children, function (s, k) { s.classList.toggle('on', k === i); });
-  }
-  var tScroll;
-  deck.addEventListener('scroll', function () { clearTimeout(tScroll); tScroll = setTimeout(marcarDot, 60); }, { passive: true });
-  deck.addEventListener('touchstart', function () { ultimoToque = Date.now(); }, { passive: true });
-  deck.addEventListener('wheel', function () { ultimoToque = Date.now(); }, { passive: true });
-  document.getElementById('ant').addEventListener('click', function () { ultimoToque = Date.now(); irPara(idxAtual() - 1); });
-  document.getElementById('prox').addEventListener('click', function () { ultimoToque = Date.now(); irPara(idxAtual() + 1); });
-  document.getElementById('agoraBtn').addEventListener('click', function () { cards.forEach(function (c) { c.classList.remove('virado'); }); render(true); irPara(0); });
   deck.addEventListener('click', function (e) {
     if (e.target.closest('a,button,summary,details')) return;
-    var c = e.target.closest('.card'); if (!c) return;
-    ultimoToque = Date.now();
-    var i = cards.indexOf(c);
-    if (i !== idxAtual()) { irPara(i); return; }
-    c.classList.toggle('virado');
+    var c = e.target.closest('.card'); if (c) c.classList.toggle('virado');
   });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'ArrowRight') irPara(idxAtual() + 1);
-    if (e.key === 'ArrowLeft') irPara(idxAtual() - 1);
+  ['linha', 'passou'].forEach(function (k) {
+    document.getElementById(k).addEventListener('click', function (e) { var li = e.target.closest('li[data-id]'); if (li) focar(li.dataset.id); });
+  });
+
+  var folha = document.getElementById('folha');
+  function abrirFolha(h) { document.getElementById('folhaTxt').innerHTML = h; folha.hidden = false; }
+  folha.addEventListener('click', function (e) { if (e.target === folha || e.target.closest('.fechar')) folha.hidden = true; });
+
+  document.getElementById('atVoo').addEventListener('click', function () { focar(momentoId); });
+  document.getElementById('atPortaoBtn').addEventListener('click', function () {
+    var x = janelas().x, id = proxSaida(agoraMs(), x), r = x[id];
+    toast('Portão do ' + nomeVoo(id) + ': ' + (r.depT ? 'Terminal ' + r.depT + ', ' : '') + (r.depG ? 'portão ' + r.depG : 'portão ainda não saiu') + '.');
+    focar(EMBARQUE[id]);
+  });
+  document.getElementById('atVip').addEventListener('click', function () { focar(agoraMs() < janelas().x.CM423.estDep ? 'pty-vip' : 'pty2-vip'); });
+  document.getElementById('atSos').addEventListener('click', function () { focar('tel'); });
+  document.getElementById('atMala').addEventListener('click', function () {
+    var x = janelas().x, r = x[agoraMs() < x.CM423.estArr + 3 * H ? 'CM423' : 'AS2098'], cid = AP[r.para].curto;
+    abrirFolha('<h3>Mala</h3><p class="grande">Esteira em ' + cid + ' (' + nomeVoo(r.id) + '): <b>' + (r.belt || 'a confirmar') + '</b></p>' +
+      '<p class="nota">A esteira aparece aqui quando o voo estiver chegando. O painel do aeroporto vale mais.</p>' +
+      '<p class="nota">No despacho, confirme no balcão se a mala vai direto até ' + cid + '.</p>');
+  });
+  document.getElementById('atCartao').addEventListener('click', function () {
+    abrirFolha('<h3>Cartão de embarque</h3><p class="nota">O cartão fica na Carteira do iPhone. Ele só aparece lá depois do check-in: no app da Alaska ou da Copa, faça o check-in e toque em "Adicionar à Carteira".</p>' +
+      '<p class="nota">Se a Carteira não abriu, toque no botão abaixo ou aperte duas vezes o botão lateral do iPhone (se essa opção estiver ligada).</p><p><a class="btn" href="shoebox://">Abrir a Carteira</a></p>');
+    // shortcut: shoebox:// abre a Carteira, mas não é documentado pela Apple; se parar de funcionar, fica só a instrução acima.
+    if (/iPhone|iPad|iPod/.test(navigator.userAgent)) location.href = 'shoebox://';
   });
 
   // Status ao vivo, com cópia guardada para quando estiver sem internet.
@@ -827,16 +865,15 @@ nav.pontos button.agoraBtn{background:var(--copa);color:#fff}
     navigator.geolocation.getCurrentPosition(function (p) {
       var la = p.coords.latitude, lo = p.coords.longitude, perto = null, dmin = Infinity;
       Object.keys(AP).forEach(function (k) { var d = km(la, lo, AP[k].lat, AP[k].lon); if (d < dmin) { dmin = d; perto = k; } });
-      if (dmin > 6) { toast('Você está fora dos aeroportos da viagem. Mostrando o card pela hora.'); irPara(0); return; }
+      if (dmin > 6) { toast('Você está fora dos aeroportos da viagem. Mostrando o card pela hora.'); focar(momentoId); return; }
       var agora = agoraMs(), J = janelas(), melhor = null, mt = Infinity;
       J.lista.forEach(function (w) {
         if (porId[w.id].dataset.ap !== perto) return;
         var d = agora < w.ini ? w.ini - agora : (agora > w.fim ? agora - w.fim : 0);
         if (d < mt) { mt = d; melhor = w.id; }
       });
-      ultimoToque = Date.now();
       toast('Você está no aeroporto de ' + AP[perto].nome + '.');
-      irPara(cards.indexOf(porId[melhor]));
+      focar(melhor);
     }, function () { toast('Não consegui a localização. Confira se o celular permite localização para o navegador.'); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
   });
 
@@ -846,7 +883,6 @@ nav.pontos button.agoraBtn{background:var(--copa);color:#fff}
   setInterval(function () { if (!document.hidden) buscar(); }, 2 * MIN);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { buscar(); render(false); } });
   window.addEventListener('online', buscar);
-  window.addEventListener('resize', function () { irPara(idxAtual(), false); });
 
   if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/pty/sw.js', { scope: '/pty/' }).catch(function () {}); }
 })();
