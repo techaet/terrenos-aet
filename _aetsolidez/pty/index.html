@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Sala VIP no aeroporto do Panamá (Tocumen): como ficar 6 horas</title>
-<meta name="description" content="Qual sala VIP usar no aeroporto de Tocumen (PTY) para uma espera de 6 horas, quanto custa e onde fica cada uma.">
+<title>Viagem: voos, conexão no Panamá e sala VIP</title>
+<meta name="description" content="Voos, conexões, sala VIP em Tocumen, mapa e telefones úteis.">
 <link rel="icon" href="/favicon-32x32.png">
 <style>
   :root{--fundo:#f7f5f0;--papel:#fffdf9;--tinta:#1f2421;--suave:#5f665f;--linha:#e3ddd0;--marca:#3a3f3b;--copa:#1f4e8c;--lounge:#b5651d;--evitar:#9a9a9a;--ok:#2f6b3f}
@@ -34,54 +34,154 @@
   .tabela{overflow-x:auto;margin-top:12px}
   .nota{color:var(--suave);font-size:14px}
   footer{margin-top:40px;color:var(--suave);font-size:13px;border-top:1px solid var(--linha);padding-top:14px}
+
+  .topo{background:#1f2421;color:#fff;border-radius:16px;padding:16px 18px;margin-bottom:6px}
+  .topo h1{color:#fff}.topo .sub{color:#cfd3cf;margin:0}
+  .relogio{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:#cfd3cf;margin-top:10px}
+  .relogio b{color:#fff}
+  .voo{background:var(--papel);border:1px solid var(--linha);border-radius:14px;padding:14px 16px;margin-top:10px}
+  .voo.proximo{border:2px solid var(--ok);box-shadow:0 0 0 4px #2f6b3f22}
+  .voo .linha1{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .voo .num{font-weight:800;font-size:18px}
+  .voo .data{color:var(--suave);font-size:14px}
+  .voo .rota{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;margin:8px 0}
+  .voo .rota .h{font-size:22px;font-weight:700;line-height:1.1}
+  .voo .rota .a{font-size:13px;color:var(--suave)}
+  .voo .rota .dir{text-align:right}
+  .voo .seta{color:var(--suave)}
+  .voo .info{font-size:14px;color:var(--suave);margin:4px 0}
+  .voo .estado{font-size:13px;font-weight:700;color:var(--ok)}
+  .botoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .btn{display:inline-block;text-decoration:none;font-weight:600;font-size:15px;padding:10px 14px;border-radius:10px;background:var(--copa);color:#fff}
+  .btn.sec{background:#efebe2;color:var(--tinta);border:1px solid var(--linha)}
+  .conexao{margin:10px 0 0;padding:10px 14px;border-left:4px solid var(--lounge);background:#fbf4ec;border-radius:0 10px 10px 0;font-size:15px}
+  .conexao b{display:block;margin-bottom:2px}
+  .grupo{margin-top:22px;font-size:15px;font-weight:700;color:var(--suave);text-transform:uppercase;letter-spacing:.04em}
+  .tel{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--linha)}
+  .tel:last-child{border-bottom:0}
+  .tel a{white-space:nowrap;font-weight:700;color:var(--copa);text-decoration:none}
+  .tel small{display:block;color:var(--suave)}
+  .osm{width:100%;height:300px;border:0;border-radius:12px;display:block}
+  nav.atalhos{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
+  nav.atalhos a{font-size:14px;padding:6px 10px;border-radius:99px;background:#efebe2;color:var(--tinta);text-decoration:none}
 </style>
 </head>
 <body>
 <main>
-  <h1>Sala VIP no aeroporto do Panamá (Tocumen, PTY) por 6 horas</h1>
-  <p class="sub">Conferido em 14 de dezembro de 2026. Preços e horários podem mudar na porta.</p>
+  <div class="topo">
+    <h1>Seus voos e a conexão no Panamá</h1>
+    <p class="sub">Horários locais de cada aeroporto. O primeiro botão de cada voo mostra portão, terminal e atraso ao vivo.</p>
+    <div class="relogio" id="relogio"></div>
+  </div>
+  <nav class="atalhos">
+    <a href="#ida">Ida</a><a href="#volta">Volta</a><a href="#mapa">Mapa de Tocumen</a><a href="#salas">Salas VIP</a><a href="#onde">Onde estou</a><a href="#telefones">Telefones úteis</a>
+  </nav>
 
-  <div class="cartao destaque">
-    <h3>Resumo em 30 segundos</h3>
+  <h2 id="ida">Ida: Boise → Florianópolis</h2>
+  
+  <div class="voo" data-dep="2026-12-14T19:01:00-07:00" data-arr="2026-12-14T20:22:00-08:00" id="v1">
+    <div class="linha1"><span class="num">AS 2365</span><span class="data">Seg 14/12 · Alaska Airlines</span></div>
+    <div class="estado" data-estado></div>
+    <div class="rota">
+      <div><div class="h">19:01</div><div class="a">Boise (BOI)</div></div>
+      <div class="seta">→</div>
+      <div class="dir"><div class="h">20:22</div><div class="a">Los Angeles (LAX)</div></div>
+    </div>
+    <p class="info">Conferido hoje de manhã: no horário, sai do portão C3 em Boise e chega no Terminal 6 de LAX (portão 60).</p>
+    <div class="botoes">
+      <a class="btn" href="https://www.flightstats.com/v2/flight-tracker/AS/2365?year=2026&month=12&date=14" target="_blank" rel="noopener">Status ao vivo: portão e atraso</a>
+      <a class="btn sec" href="https://www.alaskaair.com/status/2365/2026-12-14" target="_blank" rel="noopener">Site da Alaska</a>
+    </div>
+  </div>
+  <div class="conexao"><b>Conexão em Los Angeles: 3h53</b>Você chega no <strong>Terminal 6</strong> e o voo da Copa sai do <strong>Terminal B (Tom Bradley International)</strong>. Saia seguindo as placas "Terminal B / Tom Bradley". Se precisar, passe de novo pela segurança. Faça o check-in da Copa no app ou no balcão se ainda não tiver o cartão de embarque.</div>
+  <div class="voo" data-dep="2026-12-15T00:15:00-08:00" data-arr="2026-12-15T09:50:00-05:00" id="v2">
+    <div class="linha1"><span class="num">CM 473</span><span class="data">Ter 15/12 · Copa Airlines</span></div>
+    <div class="estado" data-estado></div>
+    <div class="rota">
+      <div><div class="h">00:15</div><div class="a">Los Angeles (LAX)</div></div>
+      <div class="seta">→</div>
+      <div class="dir"><div class="h">09:50</div><div class="a">Panamá (PTY)</div></div>
+    </div>
+    <p class="info">Sai do Terminal B (Tom Bradley) de LAX. Em Tocumen, este voo costuma chegar no Terminal 2.</p>
+    <div class="botoes">
+      <a class="btn" href="https://www.flightstats.com/v2/flight-tracker/CM/473?year=2026&month=12&date=15" target="_blank" rel="noopener">Status ao vivo: portão e atraso</a>
+      <a class="btn sec" href="https://www.copaair.com/en-us/flight-status/" target="_blank" rel="noopener">Site da Copa</a>
+    </div>
+  </div>
+  <div class="conexao"><b>Conexão no Panamá: 5h36</b>Em trânsito você não passa pela imigração: siga as placas <strong>"Conexiones / Connections"</strong>. O próximo voo deve sair do <strong>Terminal 2</strong>. O <strong>Copa Club do Terminal 2</strong> fica no 3º andar, perto do portão 208: peça o passe de <strong>4 a 8 horas (US$ 50)</strong>. Se a sala pedir para esperar até 5 horas antes do voo (10h26), espere um pouco na praça de alimentação. <a href="#salas">Ver as salas</a></div>
+  <div class="voo" data-dep="2026-12-15T15:26:00-05:00" data-arr="2026-12-16T00:35:00-03:00" id="v3">
+    <div class="linha1"><span class="num">CM 423</span><span class="data">Ter 15/12 · Copa Airlines</span></div>
+    <div class="estado" data-estado></div>
+    <div class="rota">
+      <div><div class="h">15:26</div><div class="a">Panamá (PTY)</div></div>
+      <div class="seta">→</div>
+      <div class="dir"><div class="h">00:35</div><div class="a">Florianópolis (FLN), dia 16</div></div>
+    </div>
+    <p class="info">Previsto para sair do Terminal 2 de Tocumen. O portão aparece no painel e no botão abaixo umas horas antes.</p>
+    <div class="botoes">
+      <a class="btn" href="https://www.flightstats.com/v2/flight-tracker/CM/423?year=2026&month=12&date=15" target="_blank" rel="noopener">Status ao vivo: portão e atraso</a>
+      <a class="btn sec" href="https://www.copaair.com/en-us/flight-status/" target="_blank" rel="noopener">Site da Copa</a>
+    </div>
+  </div>
+
+  <h2 id="volta">Volta: Florianópolis → Boise</h2>
+  
+  <div class="voo" data-dep="2027-01-09T01:45:00-03:00" data-arr="2027-01-09T06:42:00-05:00" id="v4">
+    <div class="linha1"><span class="num">CM 424</span><span class="data">Sáb 9/1/2027 · Copa Airlines</span></div>
+    <div class="estado" data-estado></div>
+    <div class="rota">
+      <div><div class="h">01:45</div><div class="a">Florianópolis (FLN)</div></div>
+      <div class="seta">→</div>
+      <div class="dir"><div class="h">06:42</div><div class="a">Panamá (PTY)</div></div>
+    </div>
+    <p class="info">Saída de madrugada: chegue ao aeroporto por volta das 23h de sexta.</p>
+    <div class="botoes">
+      <a class="btn" href="https://www.flightstats.com/v2/flight-tracker/CM/424?year=2027&month=1&date=9" target="_blank" rel="noopener">Status ao vivo: portão e atraso</a>
+      <a class="btn sec" href="https://www.copaair.com/en-us/flight-status/" target="_blank" rel="noopener">Site da Copa</a>
+    </div>
+  </div>
+  <div class="conexao"><b>Conexão no Panamá: 7h03</b>Você chega às 6h42. O Copa Club abre por volta das 5h30, mas pode deixar entrar só a partir de 5 horas antes do voo (8h45). Se for assim, fique na <strong>The Lounge</strong> (24 horas) até lá e depois vá ao Copa Club com o passe de 4 a 8 horas.</div>
+  <div class="voo" data-dep="2027-01-09T13:45:00-05:00" data-arr="2027-01-09T17:22:00-08:00" id="v5">
+    <div class="linha1"><span class="num">CM 847</span><span class="data">Sáb 9/1/2027 · Copa Airlines</span></div>
+    <div class="estado" data-estado></div>
+    <div class="rota">
+      <div><div class="h">13:45</div><div class="a">Panamá (PTY)</div></div>
+      <div class="seta">→</div>
+      <div class="dir"><div class="h">17:22</div><div class="a">San Diego (SAN)</div></div>
+    </div>
+    <p class="info">Na chegada aos EUA você passa pela imigração e pela alfândega em San Diego.</p>
+    <div class="botoes">
+      <a class="btn" href="https://www.flightstats.com/v2/flight-tracker/CM/847?year=2027&month=1&date=9" target="_blank" rel="noopener">Status ao vivo: portão e atraso</a>
+      <a class="btn sec" href="https://www.copaair.com/en-us/flight-status/" target="_blank" rel="noopener">Site da Copa</a>
+    </div>
+  </div>
+  <div class="conexao"><b>Conexão em San Diego: 1h08 (apertada)</b>Depois da imigração, siga direto para a Alaska, que fica no <strong>Terminal 2</strong>. Não pare no caminho. Se perder o voo, procure o balcão da Alaska.</div>
+  <div class="voo" data-dep="2027-01-09T18:30:00-08:00" data-arr="2027-01-09T21:54:00-07:00" id="v6">
+    <div class="linha1"><span class="num">AS 2098</span><span class="data">Sáb 9/1/2027 · Alaska Airlines</span></div>
+    <div class="estado" data-estado></div>
+    <div class="rota">
+      <div><div class="h">18:30</div><div class="a">San Diego (SAN)</div></div>
+      <div class="seta">→</div>
+      <div class="dir"><div class="h">21:54</div><div class="a">Boise (BOI)</div></div>
+    </div>
+    <p class="info">Terminal 2 de San Diego.</p>
+    <div class="botoes">
+      <a class="btn" href="https://www.flightstats.com/v2/flight-tracker/AS/2098?year=2027&month=1&date=9" target="_blank" rel="noopener">Status ao vivo: portão e atraso</a>
+      <a class="btn sec" href="https://www.alaskaair.com/status/2098/2027-01-09" target="_blank" rel="noopener">Site da Alaska</a>
+    </div>
+  </div>
+
+  <div class="cartao destaque" style="margin-top:28px">
+    <h3>Sala VIP no Panamá em 30 segundos</h3>
     <ol>
-      <li><strong>Seu próximo voo é da Copa?</strong> Vá ao <strong>Copa Club</strong> e peça o passe avulso de <strong>4 a 8 horas</strong>: <span class="preco">US$ 50</span> mais impostos. É o melhor preço para 6 horas.</li>
-      <li><strong>Não é Copa, ou o Copa Club está fechado ou cheio?</strong> Vá à <strong>The Lounge Panama</strong> (Terminal 1, portões 101 a 115, em frente à loja "Panama Store"). Abre 24 horas e você paga na porta, cerca de <span class="preco">US$ 36 a 38</span> por até 3 horas. Para 6 horas, conte com uns <span class="preco">US$ 72 a 76</span>.</li>
-      <li><strong>Não use a Tocumen Royal Saloon:</strong> ela fica antes da segurança e fecha às 21h.</li>
+      <li>Os seus voos em Tocumen são da Copa, então vá ao <strong>Copa Club</strong> e peça o passe avulso de <strong>4 a 8 horas</strong>: <span class="preco">US$ 50</span> mais impostos.</li>
+      <li>Se o Copa Club estiver fechado, cheio ou ainda não deixar entrar, use a <strong>The Lounge Panama</strong> (24 horas, paga na porta, cerca de <span class="preco">US$ 36 a 38</span> por até 3 horas).</li>
+      <li>Leve o <strong>cartão de embarque do próximo voo</strong>, o <strong>passaporte</strong> e um <strong>cartão de crédito internacional</strong>.</li>
+      <li>Não use a Tocumen Royal Saloon: fica antes da segurança e fecha às 21h.</li>
     </ol>
   </div>
 
-  <h2>O que levar na mão</h2>
-  <ul>
-    <li>O <strong>cartão de embarque do próximo voo</strong> (impresso ou no celular).</li>
-    <li>O <strong>passaporte</strong>.</li>
-    <li>Um <strong>cartão de crédito internacional</strong>. O total deve ficar entre US$ 50 e uns US$ 80.</li>
-  </ul>
-
-  <h2>Passo a passo</h2>
-  <div class="cartao">
-    <h3><span class="tag t-copa">1ª opção</span>Copa Club (só para voo operado pela Copa)</h3>
-    <p><strong>Terminal 1:</strong> 2º andar, em cima dos portões <strong>130 e 133</strong>. <strong>Terminal 2:</strong> 3º andar, perto do portão <strong>208</strong> (sobe pela escada rolante).</p>
-    <p><strong>Preço oficial da Copa por pessoa:</strong> até 4 h <span class="preco">US$ 40</span> · de 4 a 8 h <span class="preco">US$ 50</span> · de 8 a 12 h <span class="preco">US$ 80</span>, mais impostos. Depende de ter lugar.</p>
-    <p><strong>Horário:</strong> mais ou menos das 5h30 às 22h15. A sala costuma deixar entrar só algumas horas antes do voo, então, se a espera for muito longa, pode ser preciso começar em outra sala.</p>
-    <p>O que dizer na recepção:</p>
-    <p class="frase">"Hola, quisiera un pase de una visita de 4 a 8 horas. Mi próximo vuelo es de Copa."</p>
-  </div>
-
-  <div class="cartao">
-    <h3><span class="tag t-lounge">2ª opção</span>The Lounge Panama (qualquer companhia)</h3>
-    <p><strong>Terminal 1:</strong> depois da segurança e da imigração, indo para os portões <strong>101 a 115</strong>, em frente à loja <strong>"Panama Store"</strong>. Aberta <strong>24 horas</strong>.</p>
-    <p><strong>Terminal 2:</strong> tem outra The Lounge no 3º andar, perto da porta <strong>204</strong>, também 24 horas.</p>
-    <p><strong>Preço:</strong> cerca de <span class="preco">US$ 36 a 38</span> por até 3 horas, pago na porta. Para 6 horas, pergunte quanto custa estender ou compre um segundo período.</p>
-    <p class="frase">"Hola, ¿cuánto cuesta para seis horas? ¿Puedo pagar con tarjeta?"</p>
-  </div>
-
-  <div class="cartao">
-    <h3><span class="tag t-lounge">Combinação</span>Se a espera for de madrugada ou à noite</h3>
-    <p>Comece na <strong>The Lounge</strong>, que nunca fecha, e passe para o <strong>Copa Club</strong> quando ele abrir ou quando faltarem poucas horas para o voo. Os terminais 1 e 2 são ligados por um corredor do lado de dentro, depois da segurança.</p>
-    <p>Se uma sala estiver cheia, tente a outra.</p>
-  </div>
-
-  <h2>Mapa das salas</h2>
+  <h2 id="mapa">Mapa das salas em Tocumen</h2>
   <div class="mapa" role="img" aria-label="Esquema do aeroporto de Tocumen com as salas VIP">
     <svg viewBox="0 0 360 590" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif">
       <!-- Terminal 1 -->
@@ -117,7 +217,7 @@
       <!-- Terminal 2 -->
       <rect x="10" y="380" width="340" height="200" rx="16" fill="#e8eef5" stroke="#b9c6d6"/>
       <text x="26" y="406" font-size="17" font-weight="700" fill="#1f2421">Terminal 2</text>
-      <text x="26" y="424" font-size="12" fill="#5f665f">portões 201 a 225, depois da segurança</text>
+      <text x="26" y="424" font-size="12" font-weight="600" fill="#2f6b3f">★ terminal mais provável dos seus voos Copa</text>
       <rect x="20" y="438" width="320" height="38" rx="10" fill="#fffdf9" stroke="#b9c6d6"/>
       <text x="180" y="462" font-size="13" text-anchor="middle" fill="#1f2421">Portões 201–225</text>
       <circle cx="90" cy="506" r="15" fill="#b5651d"/>
@@ -135,8 +235,33 @@
     <span style="--c:var(--lounge)">The Lounge</span>
     <span style="--c:var(--evitar)">Evitar</span>
   </div>
-  <p class="nota">Esquema fora de escala, só para orientar. No aeroporto, siga as placas "VIP Lounge". 1 = Copa Club (voo da Copa) · 2 = The Lounge (qualquer companhia).</p>
+  <p class="nota">Esquema fora de escala, só para orientar. Os portões podem mudar: confira sempre no painel ou no botão de status. No aeroporto, siga as placas "VIP Lounge". Os terminais 1 e 2 são ligados por um corredor depois da segurança.</p>
 
+  <h2 id="salas">Salas VIP: passo a passo</h2>
+  <div class="cartao">
+    <h3><span class="tag t-copa">1ª opção</span>Copa Club (só para voo operado pela Copa)</h3>
+    <p><strong>Terminal 1:</strong> 2º andar, em cima dos portões <strong>130 e 133</strong>. <strong>Terminal 2:</strong> 3º andar, perto do portão <strong>208</strong> (sobe pela escada rolante).</p>
+    <p><strong>Preço oficial da Copa por pessoa:</strong> até 4 h <span class="preco">US$ 40</span> · de 4 a 8 h <span class="preco">US$ 50</span> · de 8 a 12 h <span class="preco">US$ 80</span>, mais impostos. Depende de ter lugar.</p>
+    <p><strong>Horário:</strong> mais ou menos das 5h30 às 22h15. A sala costuma deixar entrar só algumas horas antes do voo, então, se a espera for muito longa, pode ser preciso começar em outra sala.</p>
+    <p>O que dizer na recepção:</p>
+    <p class="frase">"Hola, quisiera un pase de una visita de 4 a 8 horas. Mi próximo vuelo es de Copa."</p>
+  </div>
+
+  <div class="cartao">
+    <h3><span class="tag t-lounge">2ª opção</span>The Lounge Panama (qualquer companhia)</h3>
+    <p><strong>Terminal 1:</strong> depois da segurança e da imigração, indo para os portões <strong>101 a 115</strong>, em frente à loja <strong>"Panama Store"</strong>. Aberta <strong>24 horas</strong>.</p>
+    <p><strong>Terminal 2:</strong> tem outra The Lounge no 3º andar, perto da porta <strong>204</strong>, também 24 horas.</p>
+    <p><strong>Preço:</strong> cerca de <span class="preco">US$ 36 a 38</span> por até 3 horas, pago na porta. Para 6 horas, pergunte quanto custa estender ou compre um segundo período.</p>
+    <p class="frase">"Hola, ¿cuánto cuesta para seis horas? ¿Puedo pagar con tarjeta?"</p>
+  </div>
+
+  <div class="cartao">
+    <h3><span class="tag t-lounge">Combinação</span>Se a espera for de madrugada ou à noite</h3>
+    <p>Comece na <strong>The Lounge</strong>, que nunca fecha, e passe para o <strong>Copa Club</strong> quando ele abrir ou quando faltarem poucas horas para o voo. Os terminais 1 e 2 são ligados por um corredor do lado de dentro, depois da segurança.</p>
+    <p>Se uma sala estiver cheia, tente a outra.</p>
+  </div>
+
+  
   <h2>Comparação rápida</h2>
   <div class="tabela">
     <table>
@@ -151,9 +276,90 @@
 
   <p class="nota" style="margin-top:18px">Se tiver cartão com Priority Pass, ele também dá entrada no Copa Club e na The Lounge, mas com limite de tempo de 3 a 5 horas por visita.</p>
 
+  
+  
+  <h2 id="onde">Onde você está</h2>
+  <div class="cartao">
+    <p style="margin-top:0">O mapa mostra o aeroporto de Tocumen. Toque no botão para ver o seu ponto (o celular pede permissão de localização).</p>
+    <iframe class="osm" id="osm" title="Mapa do aeroporto de Tocumen" loading="lazy"
+      src="https://www.openstreetmap.org/export/embed.html?bbox=-79.4036%2C9.0614%2C-79.3636%2C9.0814&amp;layer=mapnik&amp;marker=9.07139%2C-79.38361"></iframe>
+    <div class="botoes">
+      <button class="btn" type="button" id="ondeEstou" style="border:0;cursor:pointer">Mostrar onde estou</button>
+    </div>
+    <p class="nota" id="geoMsg"></p>
+  </div>
+  
+  <h2 id="telefones">Telefones e links úteis</h2>
+  <p class="nota">Toque no número para ligar. Do celular de fora do Panamá, use o número com +507.</p>
+
+  <div class="grupo">Emergência no Panamá</div>
+  <div class="cartao">
+    <div class="tel"><div>Emergência geral<small>ambulância, polícia, bombeiros</small></div><a href="tel:911">911</a></div>
+    <div class="tel"><div>Polícia Nacional</div><a href="tel:104">104</a></div>
+    <div class="tel"><div>Bombeiros</div><a href="tel:103">103</a></div>
+    <div class="tel"><div>Polícia de Turismo</div><a href="tel:+5075116511">+507 511-6511</a></div>
+  </div>
+
+  <div class="grupo">Brasil (passaporte brasileiro)</div>
+  <div class="cartao">
+    <div class="tel"><div>Embaixada do Brasil no Panamá<small>horário comercial</small></div><a href="tel:+5072635322">+507 263-5322</a></div>
+    <div class="tel"><div>Plantão consular da Embaixada<small>só emergências, fora do expediente</small></div><a href="tel:+50763795616">+507 6379-5616</a></div>
+    <div class="tel"><div>Plantão do Itamaraty em Brasília<small>emergência grave, 24 horas</small></div><a href="tel:+5561982600610">+55 61 98260-0610</a></div>
+    <p class="nota" style="margin:8px 0 0">Embaixada: Calle Elvira Méndez nº 24, Edifício El Dorado, Campo Alegre, Cidade do Panamá. <a href="https://www.gov.br/mre/pt-br/embaixada-panama" target="_blank" rel="noopener">Site da Embaixada</a></p>
+  </div>
+
+  <div class="grupo">Itália (passaporte italiano)</div>
+  <div class="cartao">
+    <div class="tel"><div>Embaixada da Itália no Panamá<small>horário comercial</small></div><a href="tel:+5072258948">+507 225-8948</a></div>
+    <div class="tel"><div>Emergência da Embaixada<small>seg a sex 15h30–22h; sáb e dom 8h–22h</small></div><a href="tel:+50769427852">+507 6942-7852</a></div>
+    <div class="tel"><div>Plantão do Ministério (Farnesina)<small>24 horas, em Roma</small></div><a href="tel:+390636912666">+39 06 3691 2666</a></div>
+    <p class="nota" style="margin:8px 0 0">E-mail consular: consolare.panama@esteri.it · PH Plaza 58, 6º andar, Calle 58 Este com Ricardo Arango, Obarrio. <a href="https://ambpanama.esteri.it/en/chi-siamo/contatti/" target="_blank" rel="noopener">Site da Embaixada</a></p>
+  </div>
+
+  <div class="grupo">Companhias e aeroporto</div>
+  <div class="cartao">
+    <div class="tel"><div>Copa Airlines<small>atendimento pelo app ou pelo site; a Copa não atende por WhatsApp</small></div><a href="https://www.copaair.com/en-us/customer-service/" target="_blank" rel="noopener">Abrir</a></div>
+    <div class="tel"><div>Status dos voos da Copa</div><a href="https://www.copaair.com/en-us/flight-status/" target="_blank" rel="noopener">Abrir</a></div>
+    <div class="tel"><div>Aeroporto de Tocumen<small>objetos perdidos e informações</small></div><a href="https://en.tocumenpanama.aero/" target="_blank" rel="noopener">Abrir</a></div>
+    <p class="nota" style="margin:8px 0 0">Perdeu a conexão ou o voo foi cancelado? Vá ao balcão <strong>"Transfer / Conexiones"</strong> da Copa dentro do aeroporto para remarcar.</p>
+  </div>
+
   <footer>
-    Fontes consultadas em dezembro de 2026: Central de ajuda da Copa Airlines (passe avulso do Copa Club), Priority Pass (localização e horário das salas), LayoverIndex e LoungePair (preços na porta da The Lounge, que podem variar). Página informativa da Tech AET Solidez.
+    Conferido em 14 de dezembro de 2026. Preços, horários e portões podem mudar. Fontes: Copa Airlines (passe do Copa Club), Priority Pass (local e horário das salas), FlightStats (terminais e portões), aeroporto de Los Angeles (terminais das companhias), aeroporto de San Diego, Embaixada da Itália no Panamá, Itamaraty e Governo da França (números de emergência do Panamá). Página informativa da Tech AET Solidez.
   </footer>
 </main>
+
+<script>
+(function(){
+  function fmt(tz){try{return new Date().toLocaleTimeString('pt-BR',{timeZone:tz,hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
+  function relogio(){
+    var r=document.getElementById('relogio'); if(!r) return;
+    r.innerHTML='Agora: <b>'+fmt('America/Panama')+'</b> no Panamá · <b>'+fmt('America/Los_Angeles')+'</b> em Los Angeles · <b>'+fmt('America/Boise')+'</b> em Boise · <b>'+fmt('America/Sao_Paulo')+'</b> em Florianópolis';
+  }
+  function estados(){
+    var agora=Date.now(), achou=false;
+    document.querySelectorAll('.voo').forEach(function(v){
+      var d=Date.parse(v.dataset.dep), a=Date.parse(v.dataset.arr), e=v.querySelector('[data-estado]');
+      v.classList.remove('proximo'); var t='';
+      if(agora>a){t='✓ Já chegou (pelo horário previsto)';}
+      else if(agora>=d){t='✈ Em voo agora (pelo horário previsto)';v.classList.add('proximo');achou=true;}
+      else if(!achou){var m=Math.round((d-agora)/60000),h=Math.floor(m/60);t='Próximo voo: sai em '+(h>0?h+' h ':'')+(m%60)+' min';v.classList.add('proximo');achou=true;}
+      e.textContent=t;
+    });
+  }
+  relogio();estados();setInterval(function(){relogio();estados();},30000);
+  var b=document.getElementById('ondeEstou');
+  if(b) b.addEventListener('click',function(){
+    var msg=document.getElementById('geoMsg');
+    if(!navigator.geolocation){msg.textContent='Este celular não permite localização no navegador.';return;}
+    msg.textContent='Procurando sua localização...';
+    navigator.geolocation.getCurrentPosition(function(p){
+      var la=p.coords.latitude, lo=p.coords.longitude, dd=0.01;
+      document.getElementById('osm').src='https://www.openstreetmap.org/export/embed.html?bbox='+(lo-dd)+'%2C'+(la-dd)+'%2C'+(lo+dd)+'%2C'+(la+dd)+'&layer=mapnik&marker='+la+'%2C'+lo;
+      msg.textContent='O marcador agora é você (precisão de uns '+Math.round(p.coords.accuracy)+' m; dentro do prédio pode errar).';
+    },function(){msg.textContent='Não consegui a localização. Confira se o celular permite localização para o navegador.';},{enableHighAccuracy:true,timeout:15000});
+  });
+})();
+</script>
 </body>
 </html>
