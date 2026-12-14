@@ -50,7 +50,7 @@ h3{font-size:16px;margin:16px 0 6px}
 .trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
 .trio div{background:#f4f1ea;border-radius:12px;padding:8px 10px;font-size:12.5px;color:var(--suave)}
 .trio b{display:block;color:var(--tinta);font-size:19px}
-.conta{font-weight:700;color:var(--copa)}
+.conta b{color:var(--copa)}
 .risco{border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14.5px;display:none}
 .risco.alerta{display:block;background:var(--alerta-cl);color:#6b4500}
 .risco.perigo{display:block;background:var(--perigo-cl);color:#7a1a14}
@@ -115,7 +115,7 @@ nav.pontos button.agoraBtn{background:var(--copa);color:#fff}
      <div class="hora" data-v="AS2365.depHora"></div>
      <div class="det"><span class="chip" data-v="AS2365.status"></span><span class="chip">Portão <b data-v="AS2365.depG"></b></span></div>
    </div>
-   <p class="grande">Sai em <span class="conta" data-conta="AS2365"></span></p>
+   <p class="grande"><span class="conta" data-conta="AS2365"></span></p>
    <svg class="diag" viewBox="0 0 340 140" role="img" aria-label="Aeroporto de Boise: entrada, segurança e portão">
      <rect x="6" y="40" width="70" height="60" rx="10" fill="#f4f1ea" stroke="#d8d1c2"/>
      <text x="41" y="66" text-anchor="middle" font-size="12" fill="#5f665f">Entrada</text>
@@ -158,7 +158,7 @@ nav.pontos button.agoraBtn{background:var(--copa);color:#fff}
      <div class="hora" data-v="CM473.depHora"></div>
      <div class="det"><span class="chip" data-v="CM473.status"></span><span class="chip">Terminal B · portão <b data-v="CM473.depG"></b></span></div>
    </div>
-   <p class="grande">Sai em <span class="conta" data-conta="CM473"></span></p>
+   <p class="grande"><span class="conta" data-conta="CM473"></span></p>
    <svg class="diag" viewBox="0 0 340 214" role="img" aria-label="Aeroporto de Los Angeles: do Terminal 6 ao Terminal B por dentro, passando pelos terminais 5 e 4">
      <text x="170" y="16" text-anchor="middle" font-size="11.5" fill="#1f4e8c" font-weight="700">Por dentro, sem sair: uns 20 a 25 min a pé</text>
      <path d="M252 102 V34 H52 V84" fill="none" stroke="#1f4e8c" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#setaAz)"/>
@@ -252,7 +252,7 @@ nav.pontos button.agoraBtn{background:var(--copa);color:#fff}
      <div class="hora" data-v="CM423.depHora"></div>
      <div class="det"><span class="chip" data-v="CM423.status"></span><span class="chip">Terminal <b data-v="CM423.depT"></b> · portão <b data-v="CM423.depG"></b></span></div>
    </div>
-   <p class="grande">Sai em <span class="conta" data-conta="CM423"></span></p>
+   <p class="grande"><span class="conta" data-conta="CM423"></span></p>
    <svg class="diag" viewBox="0 0 340 114" role="img" aria-label="Aeroporto do Panamá: da sala VIP ao portão">
      <rect x="6" y="26" width="120" height="62" rx="10" fill="#f8ecdf" stroke="#b5651d"/>
      <text x="66" y="52" text-anchor="middle" font-size="12" font-weight="700" fill="#b5651d">Sala VIP</text>
@@ -329,7 +329,7 @@ nav.pontos button.agoraBtn{background:var(--copa);color:#fff}
      <div class="hora" data-v="CM424.depHora"></div>
      <div class="det"><span class="chip" data-v="CM424.status"></span><span class="chip">Portão <b data-v="CM424.depG"></b></span></div>
    </div>
-   <p class="grande">Sai em <span class="conta" data-conta="CM424"></span></p>
+   <p class="grande"><span class="conta" data-conta="CM424"></span></p>
    <ul class="lista">
      <li><span class="q" data-v="CM424.depHora"></span><span>Florianópolis → Panamá</span><span class="chip">CM 424</span></li>
      <li><span class="q" data-v="CM847.depHora"></span><span>Panamá → San Diego</span><span class="chip">CM 847</span></li>
@@ -402,7 +402,7 @@ nav.pontos button.agoraBtn{background:var(--copa);color:#fff}
      <div class="hora" data-v="CM847.depHora"></div>
      <div class="det"><span class="chip" data-v="CM847.status"></span><span class="chip">Terminal <b data-v="CM847.depT"></b> · portão <b data-v="CM847.depG"></b></span></div>
    </div>
-   <p class="grande">Sai em <span class="conta" data-conta="CM847"></span></p>
+   <p class="grande"><span class="conta" data-conta="CM847"></span></p>
    <p class="nota">Portões 201 a 225 ficam no Terminal 2; 101 a 147 no Terminal 1. A passagem é por dentro.</p>
    <span class="virar">Toque para ver mais ↻</span>
   </section>
@@ -681,7 +681,7 @@ nav.pontos button.agoraBtn{background:var(--copa);color:#fff}
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-conta]'), function (el) {
       var r = x[el.getAttribute('data-conta')];
-      el.textContent = agora < r.estDep ? dur(r.estDep - agora) : 'já saiu';
+      el.innerHTML = agora < r.estDep ? 'Sai em <b>' + dur(r.estDep - agora) + '</b>' : 'Já saiu';
     });
     var ir = ' Vá ao balcão "Transfer / Conexiones" da Copa para remarcar.';
     var rs = {
