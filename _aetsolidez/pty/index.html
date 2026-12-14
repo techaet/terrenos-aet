@@ -266,7 +266,7 @@ nav.pontos button.agoraBtn{background:var(--copa);color:#fff}
      <text x="271" y="70" text-anchor="middle" font-size="22" font-weight="700" fill="#fff" data-v="CM423.depG"></text>
      <text x="271" y="90" text-anchor="middle" font-size="10.5" fill="#fff">portão</text>
    </svg>
-   <p class="leg">"A confirmar" quer dizer que o portão ainda não saiu.</p>
+   <p class="leg">"A confirmar" ou "—" quer dizer que o portão ainda não saiu.</p>
    <span class="virar">Toque para ver mais ↻</span>
   </section>
   <section class="face verso">
@@ -671,8 +671,8 @@ nav.pontos button.agoraBtn{background:var(--copa);color:#fff}
           if (r.atraso >= 5) { el.innerHTML = '<s>' + hora(r.prevDep, r.de) + '</s>' + hora(r.estDep, r.de); return; }
           t = hora(r.estDep, r.de); break;
         case 'arrHora': t = hora(r.estArr, r.para); break;
-        case 'depG': t = r.depG || 'a confirmar'; break;
-        case 'depT': t = r.depT || 'a confirmar'; break;
+        case 'depG': t = r.depG || (el instanceof SVGElement ? '—' : 'a confirmar'); break;
+        case 'depT': t = r.depT || (el instanceof SVGElement ? '—' : 'a confirmar'); break;
         case 'arrG': t = r.arrG || 'a confirmar'; break;
         case 'belt': t = r.belt || 'a confirmar'; break;
         case 'status': var s = status(r, agora); el.className = 'chip ' + s.c; t = s.t; break;
