@@ -41,11 +41,38 @@ header button{background:#ffffff1f;color:#fff;border:0;border-radius:999px;paddi
 .verso{transform:rotateY(180deg);visibility:hidden}
 .card.virado .frente{visibility:hidden}
 .card.virado .verso{visibility:visible}
+.rp{list-style:none;margin:14px 0 0;padding:0}
+.rp>li{position:relative;padding:0 0 14px 32px}
+.rp>li::before{content:"";position:absolute;left:10px;top:24px;bottom:2px;border-left:2px dashed #c3ccd8}
+.rp>li:last-child{padding-bottom:0}.rp>li:last-child::before{display:none}
+.rp .pt{position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;border:2px solid #8a929b;background:#fff;color:#5f665f;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.rp .pt.aqui{background:var(--copa);border-color:var(--copa);color:#fff;font-size:9px}
+.rp .pt.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.rp .ac{margin:0;font-size:15px;line-height:1.35;font-weight:600}
+.rp .sub,.sala .sub,.fim-sala{margin:3px 0 0;font-size:13px;color:var(--suave);line-height:1.45}
+.placa{display:inline-flex;align-items:center;gap:7px;margin-top:6px;padding:6px 10px;border-radius:5px;background:#1d1d1b;color:#ffd200;font-size:14px;font-weight:700;line-height:1.2}
+.placa svg{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.dest{background:var(--copa);color:#fff;border-radius:16px;padding:12px 14px}
+.dest.verde{background:var(--ok)}
+.dest .k{margin:0;font-size:13px;color:#d6e1f2}.dest.verde .k{color:#d9eedf}
+.dest .v{margin:2px 0 0;font-size:26px;font-weight:800;line-height:1.1}
+.dest .w{margin:3px 0 0;font-size:13px;color:#eef3fa}
+.sala{border:1px solid #d9dfe8;border-radius:14px;padding:11px 12px;margin-top:12px;background:#fff}
+.sala h4{margin:0;font-size:15px}
+.tag{display:inline-block;margin-left:6px;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--copa-cl);color:var(--copa);vertical-align:2px}
+.tag.b{background:#eceeee;color:var(--suave)}
+.lnk{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:9px;padding:10px 12px;border-radius:12px;border:1px solid #c9d1dc;background:#f7f9fc;color:var(--copa);text-decoration:none;font-size:14px;font-weight:600}
+.lnk small{font-weight:400;color:var(--suave);font-size:12px}
+.fim-sala{margin-top:12px}
+.pergunta{margin:14px 0 0;font-size:15px;font-weight:600}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 0}
+.seg button{font:inherit;font-size:14px;padding:9px 4px;border-radius:999px;border:1px solid #c9d1dc;background:#fff;color:var(--tinta);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--tinta);color:#fff;border-color:var(--tinta)}
 .dica{text-align:center;font-size:12px;color:var(--suave);margin:-4px 0 0}
 .face .virar{display:block;text-align:center;font-size:12.5px;color:var(--suave);margin-top:14px}
 .card.agora .frente{border:2px solid var(--copa)}
 .card.passado .frente{background:rgba(242,242,240,.9)}
-.etq{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--suave)}
+.etq{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--suave)}
 .card.agora .etq.momento::before{content:"Agora";background:var(--copa);color:#fff;border-radius:999px;padding:2px 8px;letter-spacing:.02em}
 .card.passado .etq.momento::before{content:"Já passou";background:#ddd;color:#555;border-radius:999px;padding:2px 8px}
 h2{font-size:23px;line-height:1.15;margin:6px 0 10px}
@@ -164,20 +191,7 @@ form.perg button{border:0;border-radius:999px;padding:0 16px;background:var(--co
      <div class="det"><span class="chip" data-v="AS2365.status"></span><span class="chip">Portão <b data-v="AS2365.depG"></b></span></div>
    </div>
    <p class="grande"><span class="conta" data-conta="AS2365"></span></p>
-   <svg class="diag" viewBox="0 0 340 140" role="img" aria-label="Aeroporto de Boise: entrada, segurança e portão">
-     <rect x="6" y="40" width="70" height="60" rx="10" fill="#f4f1ea" stroke="#d8d1c2"/>
-     <text x="41" y="66" text-anchor="middle" font-size="12" fill="#5f665f">Entrada</text>
-     <text x="41" y="82" text-anchor="middle" font-size="12" fill="#5f665f">check-in</text>
-     <rect x="96" y="40" width="70" height="60" rx="10" fill="#f4f1ea" stroke="#d8d1c2"/>
-     <text x="131" y="66" text-anchor="middle" font-size="12" fill="#5f665f">Segurança</text>
-     <text x="131" y="82" text-anchor="middle" font-size="12" fill="#5f665f">(TSA)</text>
-     <rect x="186" y="22" width="148" height="96" rx="12" fill="#e6eef8" stroke="#1f4e8c"/>
-     <text x="260" y="44" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1f4e8c">Concourse C</text>
-     <circle cx="260" cy="76" r="19" fill="#1f4e8c"/>
-     <text x="260" y="81" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" data-v="AS2365.depG"></text>
-     <text x="260" y="110" text-anchor="middle" font-size="11.5" fill="#1f4e8c">seu portão</text>
-     <path d="M76 70 H92" stroke="#1f2421" stroke-width="2" marker-end="url(#seta)"/><path d="M166 70 H182" stroke="#1f2421" stroke-width="2" marker-end="url(#seta)"/>
-   </svg>
+   <ol class="rp"><li><span class="pt aqui" aria-hidden="true">●</span><p class="ac">Você chega ao aeroporto de Boise</p></li><li><span class="pt" aria-hidden="true">1</span><p class="ac">Despache a mala no balcão da Alaska</p><p class="sub">Confirme que ela vai direto até Florianópolis e peça também o cartão de embarque da Copa.</p></li><li><span class="pt" aria-hidden="true">2</span><p class="ac">Passe pela segurança (TSA)</p></li><li><span class="pt" aria-hidden="true">3</span><p class="ac">Siga a placa do seu concourse</p><span class="placa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Concourse C</span></li><li><span class="pt ok" aria-hidden="true">✓</span><div class="dest"><p class="k">Alaska AS 2365 sai às <span data-v="AS2365.depHora"></span></p><p class="v">Portão <span data-v="AS2365.depG"></span></p><p class="w">O embarque começa uns 30 minutos antes.</p></div></li></ol>
    <span class="virar">Toque para ver mais ↻</span>
   </section>
   <section class="face verso">
@@ -207,21 +221,10 @@ form.perg button{border:0;border-radius:999px;padding:0 16px;background:var(--co
      <div class="det"><span class="chip" data-v="CM473.status"></span><span class="chip">Terminal B · portão <b data-v="CM473.depG"></b></span></div>
    </div>
    <p class="grande"><span class="conta" data-conta="CM473"></span></p>
-   <svg class="diag" viewBox="0 0 340 214" role="img" aria-label="Aeroporto de Los Angeles: do Terminal 6 ao Terminal B por dentro, sem nova segurança">
-     <text x="170" y="16" text-anchor="middle" font-size="11.5" fill="#1f4e8c" font-weight="700">Por dentro, sem nova segurança</text>
-     <path d="M252 102 V34 H52 V84" fill="none" stroke="#1f4e8c" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#setaAz)"/>
-     <text x="150" y="52" text-anchor="middle" font-size="11" fill="#1f4e8c">siga as placas do Terminal B</text>
-     <rect x="6" y="90" width="92" height="66" rx="10" fill="#e6eef8" stroke="#1f4e8c" stroke-width="2"/>
-     <text x="52" y="111" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1f4e8c">Terminal B</text>
-     <text x="52" y="126" text-anchor="middle" font-size="10.5" fill="#1f4e8c">(Tom Bradley)</text>
-     <text x="52" y="146" text-anchor="middle" font-size="12" font-weight="700" fill="#1f4e8c">Copa ★</text>
-     <rect x="106" y="104" width="52" height="46" rx="8" fill="#f4f1ea" stroke="#d8d1c2"/><text x="132" y="132" text-anchor="middle" font-size="12" fill="#5f665f">T4</text>
-     <rect x="166" y="104" width="52" height="46" rx="8" fill="#f4f1ea" stroke="#d8d1c2"/><text x="192" y="132" text-anchor="middle" font-size="12" fill="#5f665f">T5 obra</text>
-     <rect x="226" y="104" width="52" height="46" rx="8" fill="#b5651d"/><text x="252" y="124" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">T6</text><text x="252" y="140" text-anchor="middle" font-size="9" fill="#fff">você chega</text>
-     <rect x="286" y="104" width="48" height="46" rx="8" fill="#f4f1ea" stroke="#d8d1c2"/><text x="310" y="132" text-anchor="middle" font-size="12" fill="#5f665f">T7</text>
-     <path d="M252 152 V184 H52 V162" fill="none" stroke="#8a8a8a" stroke-width="2" stroke-dasharray="3 4" marker-end="url(#setaCi)"/>
-     <text x="170" y="204" text-anchor="middle" font-size="10.5" fill="#5f665f">Sem o cartão da Copa: pela calçada e segurança de novo</text>
-   </svg>
+   <p class="pergunta">Você já tem o cartão de embarque da Copa?</p>
+   <div class="seg" role="group" aria-label="Cartão de embarque da Copa"><button type="button" data-esc="sim" aria-pressed="true">Sim, tenho</button><button type="button" data-esc="nao" aria-pressed="false">Não tenho</button></div>
+   <ol class="rp" data-rota="sim"><li><span class="pt aqui" aria-hidden="true">●</span><p class="ac">Você desce no Terminal 6</p><p class="sub">Às <span data-v="AS2365.arrHora"></span>, portão <span data-v="AS2365.arrG"></span>.</p></li><li><span class="pt" aria-hidden="true">1</span><p class="ac">Fique do lado de dentro e siga a placa do Terminal B</p><span class="placa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Terminal B · Tom Bradley International</span><p class="sub">Reserve uns 30 minutos a pé. O Terminal 5 está em obra: se o caminho por dentro estiver fechado, pergunte a um funcionário.</p></li><li><span class="pt ok" aria-hidden="true">✓</span><div class="dest"><p class="k">Copa CM 473 sai às <span data-v="CM473.depHora"></span></p><p class="v">Terminal B</p><p class="w">Portão <span data-v="CM473.depG"></span>. Confira no painel.</p></div></li></ol>
+   <ol class="rp" data-rota="nao" hidden><li><span class="pt aqui" aria-hidden="true">●</span><p class="ac">Você desce no Terminal 6</p><p class="sub">Às <span data-v="AS2365.arrHora"></span>, portão <span data-v="AS2365.arrG"></span>.</p></li><li><span class="pt" aria-hidden="true">1</span><p class="ac">Saia pelo desembarque, no andar de baixo</p></li><li><span class="pt" aria-hidden="true">2</span><p class="ac">Vá até o Terminal B a pé pela calçada ou de ônibus grátis</p><span class="placa"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="13" rx="2"/><path d="M4 11h16M8 20v-3M16 20v-3"/></svg>LAX Shuttle</span><p class="sub">O ônibus entre terminais passa a cada 10 minutos, na ilha em frente ao terminal.</p></li><li><span class="pt" aria-hidden="true">3</span><p class="ac">No Terminal B, faça o check-in no balcão da Copa e passe pela segurança</p></li><li><span class="pt ok" aria-hidden="true">✓</span><div class="dest"><p class="k">Copa CM 473 sai às <span data-v="CM473.depHora"></span></p><p class="v">Terminal B</p><p class="w">Portão <span data-v="CM473.depG"></span>. Confira no painel.</p></div></li></ol>
    <span class="virar">Toque para ver o passo a passo ↻</span>
   </section>
   <section class="face verso">
@@ -245,32 +248,11 @@ form.perg button{border:0;border-radius:999px;padding:0 16px;background:var(--co
   <section class="face frente">
    <span class="etq momento">Panamá · sala VIP</span>
    <h2>Copa Club do Terminal 2</h2>
-   <div class="trio">
-     <div>Onde<b>3º andar</b>perto do portão 208</div>
-     <div>Passe<b>US$ 50</b>de 4 a 8 horas</div>
-     <div>Conexão<b data-v="conexPTY1">5h36</b>até o voo</div>
-   </div>
    <div class="risco" data-risco="pty1"></div>
-   <svg class="diag" viewBox="0 0 340 204" role="img" aria-label="Aeroporto do Panamá: Terminal 2 com Copa Club e The Lounge, ligado ao Terminal 1">
-     <rect x="6" y="20" width="182" height="160" rx="12" fill="#e6eef8" stroke="#1f4e8c" stroke-width="2"/>
-     <text x="97" y="40" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1f4e8c">Terminal 2 · portões 201–225</text>
-     <rect x="18" y="52" width="158" height="38" rx="8" fill="#b5651d"/>
-     <text x="97" y="69" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">① Copa Club · 3º andar</text>
-     <text x="97" y="83" text-anchor="middle" font-size="10.5" fill="#fff">perto do portão 208</text>
-     <rect x="18" y="98" width="158" height="34" rx="8" fill="#f8ecdf" stroke="#b5651d"/>
-     <text x="97" y="113" text-anchor="middle" font-size="11.5" font-weight="700" fill="#b5651d">② The Lounge · 3º andar</text>
-     <text x="97" y="126" text-anchor="middle" font-size="10" fill="#b5651d">porta 204 · 24 horas</text>
-     <text x="97" y="160" text-anchor="middle" font-size="10.5" fill="#1f4e8c">a Copa usa os dois terminais</text>
-     <path d="M188 100 H210" stroke="#1f4e8c" stroke-width="3"/>
-     <rect x="210" y="20" width="124" height="160" rx="12" fill="#f4f1ea" stroke="#d8d1c2"/>
-     <text x="272" y="40" text-anchor="middle" font-size="12.5" font-weight="700" fill="#5f665f">Terminal 1</text>
-     <text x="272" y="56" text-anchor="middle" font-size="10.5" fill="#5f665f">portões 101–147</text>
-     <text x="272" y="92" text-anchor="middle" font-size="10.5" fill="#5f665f">Copa Club T1</text>
-     <text x="272" y="105" text-anchor="middle" font-size="10" fill="#5f665f">2º andar, 130/133</text>
-     <text x="272" y="136" text-anchor="middle" font-size="10.5" fill="#5f665f">The Lounge T1</text>
-     <text x="272" y="149" text-anchor="middle" font-size="10" fill="#5f665f">perto dos 101–115</text>
-     <text x="170" y="198" text-anchor="middle" font-size="10.5" fill="#5f665f">Conexão sem imigração: siga "Conexiones / Connections"</text>
-   </svg>
+   <ol class="rp"><li><span class="pt aqui" aria-hidden="true">●</span><p class="ac">Você desce no Panamá</p><p class="sub">É conexão: não passa pela imigração. Até o próximo voo: <b data-v="conexPTY1"></b>.</p></li><li><span class="pt" aria-hidden="true">1</span><p class="ac">Siga a placa de conexões</p><span class="placa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Conexiones · Connections</span></li><li><span class="pt" aria-hidden="true">2</span><p class="ac">Vá até o portão 208, no Terminal 2</p><p class="sub">Se descer no Terminal 1, a passagem é por dentro.</p></li><li><span class="pt" aria-hidden="true">3</span><p class="ac">Perto do portão 208, suba de escada rolante ou elevador</p><span class="placa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h4l8-12h4"/><path d="M14 4h6v6"/></svg>Copa Club</span></li></ol>
+   <div class="sala"><h4>Copa Club<span class="tag">Plano A</span></h4><p class="sub">Terminal 2, perto do portão 208, 3º andar. Aberto das 5h30 às 22h15. Passe avulso: US$ 50 mais taxas com 4 a 8 horas até o voo (US$ 40 com menos de 4), se houver lugar.</p><a class="lnk" href="https://www.copaair.com/pt-br/descubra-copa-airlines/experiencia-na-aeroporto/copaclub/" target="_blank" rel="noopener">Ver a página do Copa Club<small>copaair.com</small></a></div>
+   <div class="sala"><h4>The Lounge<span class="tag b">Se o Copa Club lotar</span></h4><p class="sub">Terminal 2, porta 204, escada rolante até o 3º andar. Aberto 24 horas, cerca de US$ 38, até 4 horas de permanência.</p><a class="lnk" href="https://www.prioritypass.com/pt-BR/lounges/panama/tocumen-international/pty6-the-lounge" target="_blank" rel="noopener">Ver a página do The Lounge<small>prioritypass.com</small></a></div>
+   <p class="sub fim-sala">Saia da sala às <b data-v="CM423.antes60"></b>, uma hora antes do voo.</p>
    <span class="virar">Toque para ver como entrar ↻</span>
   </section>
   <section class="face verso">
@@ -301,19 +283,7 @@ form.perg button{border:0;border-radius:999px;padding:0 16px;background:var(--co
      <div class="det"><span class="chip" data-v="CM423.status"></span><span class="chip">Terminal <b data-v="CM423.depT"></b> · portão <b data-v="CM423.depG"></b></span></div>
    </div>
    <p class="grande"><span class="conta" data-conta="CM423"></span></p>
-   <svg class="diag" viewBox="0 0 340 114" role="img" aria-label="Aeroporto do Panamá: da sala VIP ao portão">
-     <rect x="6" y="26" width="120" height="62" rx="10" fill="#f8ecdf" stroke="#b5651d"/>
-     <text x="66" y="52" text-anchor="middle" font-size="12" font-weight="700" fill="#b5651d">Sala VIP</text>
-     <text x="66" y="68" text-anchor="middle" font-size="11" fill="#b5651d">3º andar</text>
-     <path d="M126 57 H204" stroke="#1f4e8c" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#setaAz)"/>
-     <text x="165" y="48" text-anchor="middle" font-size="11" fill="#1f4e8c">desça e siga</text>
-     <text x="165" y="76" text-anchor="middle" font-size="11" fill="#1f4e8c">as placas</text>
-     <rect x="208" y="14" width="126" height="86" rx="12" fill="#1f4e8c"/>
-     <text x="271" y="38" text-anchor="middle" font-size="12" fill="#fff">Terminal <tspan data-v="CM423.depT"></tspan></text>
-     <text x="271" y="70" text-anchor="middle" font-size="22" font-weight="700" fill="#fff" data-v="CM423.depG"></text>
-     <text x="271" y="90" text-anchor="middle" font-size="10.5" fill="#fff">portão</text>
-   </svg>
-   <p class="leg">"A confirmar" ou "—" quer dizer que o portão ainda não saiu.</p>
+   <ol class="rp"><li><span class="pt aqui" aria-hidden="true">●</span><p class="ac">Você está na sala VIP, no 3º andar</p><p class="sub">Saia às <span data-v="CM423.antes60"></span>.</p></li><li><span class="pt" aria-hidden="true">1</span><p class="ac">Desça ao andar dos portões</p></li><li><span class="pt" aria-hidden="true">2</span><p class="ac">Siga os números dos portões até o seu</p><p class="sub">Portões 201 a 225 ficam no Terminal 2. Portões 101 a 147, no Terminal 1, com passagem por dentro.</p></li><li><span class="pt ok" aria-hidden="true">✓</span><div class="dest"><p class="k">Copa CM 423 sai às <span data-v="CM423.depHora"></span></p><p class="v">Portão <span data-v="CM423.depG"></span></p><p class="w">Terminal <span data-v="CM423.depT"></span>. Esteja lá até <span data-v="CM423.antes45"></span>.</p></div></li></ol>
    <span class="virar">Toque para ver mais ↻</span>
   </section>
   <section class="face verso">
@@ -341,16 +311,7 @@ form.perg button{border:0;border-radius:999px;padding:0 16px;background:var(--co
      <div class="hora" data-v="CM423.arrHora"></div>
      <div class="det"><span class="chip" data-v="CM423.status"></span><span class="chip">Esteira <b data-v="CM423.belt"></b></span></div>
    </div>
-   <svg class="diag" viewBox="0 0 340 104" role="img" aria-label="Chegada em Florianópolis: imigração, bagagem, alfândega e saída">
-     <g font-size="11.5" text-anchor="middle">
-     <rect x="4" y="22" width="72" height="50" rx="9" fill="#e6eef8" stroke="#1f4e8c"/><text x="40" y="44" fill="#1f4e8c" font-weight="700">Imigração</text><text x="40" y="60" fill="#1f4e8c" font-size="10">passaporte BR</text>
-     <rect x="90" y="22" width="72" height="50" rx="9" fill="#f4f1ea" stroke="#d8d1c2"/><text x="126" y="51" fill="#5f665f">Bagagem</text>
-     <rect x="176" y="22" width="72" height="50" rx="9" fill="#f4f1ea" stroke="#d8d1c2"/><text x="212" y="44" fill="#5f665f">Alfândega</text><text x="212" y="60" fill="#5f665f" font-size="10">canal verde</text>
-     <rect x="262" y="22" width="74" height="50" rx="9" fill="#2f6b3f"/><text x="299" y="51" fill="#fff" font-weight="700">Saída</text>
-     </g>
-     <path d="M76 47 H86" stroke="#1f2421" stroke-width="2" marker-end="url(#seta)"/><path d="M162 47 H172" stroke="#1f2421" stroke-width="2" marker-end="url(#seta)"/><path d="M248 47 H258" stroke="#1f2421" stroke-width="2" marker-end="url(#seta)"/>
-     <text x="170" y="94" text-anchor="middle" font-size="11" fill="#5f665f">Use o passaporte brasileiro na fila de brasileiros</text>
-   </svg>
+   <ol class="rp"><li><span class="pt aqui" aria-hidden="true">●</span><p class="ac">Você desce em Florianópolis</p></li><li><span class="pt" aria-hidden="true">1</span><p class="ac">Na imigração, entre na fila de brasileiros</p><p class="sub">Use o passaporte brasileiro.</p></li><li><span class="pt" aria-hidden="true">2</span><p class="ac">Pegue a mala na esteira <span data-v="CM423.belt"></span></p></li><li><span class="pt" aria-hidden="true">3</span><p class="ac">Na alfândega, sem nada a declarar, siga pelo canal verde</p></li><li><span class="pt ok" aria-hidden="true">✓</span><div class="dest verde"><p class="k">Bem-vinda de volta</p><p class="v">Saída</p></div></li></ol>
    <span class="virar">Toque para ver mais ↻</span>
   </section>
   <section class="face verso">
@@ -383,6 +344,7 @@ form.perg button{border:0;border-radius:999px;padding:0 16px;background:var(--co
      <li><span class="q" data-v="CM847.depHora"></span><span>Panamá → San Diego</span><span class="chip">CM 847</span></li>
      <li><span class="q" data-v="AS2098.depHora"></span><span>San Diego → Boise</span><span class="chip">AS 2098</span></li>
    </ul>
+   <ol class="rp"><li><span class="pt aqui" aria-hidden="true">●</span><p class="ac">Saia de casa para chegar ao aeroporto até 22h45 de sexta</p></li><li><span class="pt" aria-hidden="true">1</span><p class="ac">Faça o check-in e despache a mala no balcão da Copa</p><p class="sub">Confirme que a mala vai direto até Boise.</p></li><li><span class="pt" aria-hidden="true">2</span><p class="ac">Passe pela Polícia Federal com o passaporte brasileiro</p></li><li><span class="pt ok" aria-hidden="true">✓</span><div class="dest"><p class="k">Copa CM 424 sai às <span data-v="CM424.depHora"></span></p><p class="v">Portão <span data-v="CM424.depG"></span></p><p class="w">Sábado, 9/1, de madrugada.</p></div></li></ol>
    <span class="virar">Toque para ver mais ↻</span>
   </section>
   <section class="face verso">
@@ -404,24 +366,11 @@ form.perg button{border:0;border-radius:999px;padding:0 16px;background:var(--co
   <section class="face frente">
    <span class="etq momento">Panamá · sala VIP (volta)</span>
    <h2>7 horas de conexão</h2>
-   <div class="trio">
-     <div>Plano A<b>Copa Club</b>US$ 50</div>
-     <div>Plano B<b>The Lounge</b>24 horas</div>
-     <div>Voo<b data-v="CM847.depHora"></b>CM 847</div>
-   </div>
    <div class="risco" data-risco="pty2"></div>
-   <svg class="diag" viewBox="0 0 340 124" role="img" aria-label="Panamá na volta: Copa Club desde a chegada; The Lounge se não houver lugar">
-     <rect x="6" y="14" width="150" height="72" rx="10" fill="#f8ecdf" stroke="#b5651d"/>
-     <text x="81" y="38" text-anchor="middle" font-size="12" font-weight="700" fill="#b5651d">② The Lounge</text>
-     <text x="81" y="55" text-anchor="middle" font-size="10.5" fill="#b5651d">T2: 3º andar, porta 204</text>
-     <text x="81" y="70" text-anchor="middle" font-size="10.5" fill="#b5651d">T1: perto dos 101–115</text>
-          <rect x="186" y="14" width="148" height="72" rx="10" fill="#b5651d"/>
-     <text x="260" y="38" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">① Copa Club</text>
-     <text x="260" y="55" text-anchor="middle" font-size="10.5" fill="#fff">T2: 3º andar, portão 208</text>
-     <text x="260" y="70" text-anchor="middle" font-size="10.5" fill="#fff">T1: 2º andar, 130/133</text>
-     <text x="81" y="106" text-anchor="middle" font-size="11" fill="#5f665f">se o Copa Club lotar</text>
-     <text x="260" y="106" text-anchor="middle" font-size="11" fill="#5f665f">já na chegada, 6h42</text>
-   </svg>
+   <ol class="rp"><li><span class="pt aqui" aria-hidden="true">●</span><p class="ac">Você desce no Panamá às <span data-v="CM424.arrHora"></span></p><p class="sub">É conexão: não passa pela imigração.</p></li><li><span class="pt" aria-hidden="true">1</span><p class="ac">Siga a placa de conexões</p><span class="placa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Conexiones · Connections</span></li><li><span class="pt" aria-hidden="true">2</span><p class="ac">Vá até o portão 208, no Terminal 2, e suba de escada rolante ou elevador</p><span class="placa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h4l8-12h4"/><path d="M14 4h6v6"/></svg>Copa Club</span></li></ol>
+   <div class="sala"><h4>Copa Club<span class="tag">Plano A</span></h4><p class="sub">Terminal 2, perto do portão 208, 3º andar. Aberto das 5h30 às 22h15. Passe avulso: US$ 50 mais taxas com 4 a 8 horas até o voo (US$ 40 com menos de 4), se houver lugar.</p><a class="lnk" href="https://www.copaair.com/pt-br/descubra-copa-airlines/experiencia-na-aeroporto/copaclub/" target="_blank" rel="noopener">Ver a página do Copa Club<small>copaair.com</small></a></div>
+   <div class="sala"><h4>The Lounge<span class="tag b">Se o Copa Club lotar</span></h4><p class="sub">Terminal 2, porta 204, escada rolante até o 3º andar. Aberto 24 horas, cerca de US$ 38, até 4 horas de permanência.</p><a class="lnk" href="https://www.prioritypass.com/pt-BR/lounges/panama/tocumen-international/pty6-the-lounge" target="_blank" rel="noopener">Ver a página do The Lounge<small>prioritypass.com</small></a></div>
+   <p class="sub fim-sala">Saia da sala às <b data-v="CM847.antes60"></b>, uma hora antes do voo.</p>
    <span class="virar">Toque para ver mais ↻</span>
   </section>
   <section class="face verso">
@@ -450,7 +399,7 @@ form.perg button{border:0;border-radius:999px;padding:0 16px;background:var(--co
      <div class="det"><span class="chip" data-v="CM847.status"></span><span class="chip">Terminal <b data-v="CM847.depT"></b> · portão <b data-v="CM847.depG"></b></span></div>
    </div>
    <p class="grande"><span class="conta" data-conta="CM847"></span></p>
-   <p class="nota">Portões 201 a 225 ficam no Terminal 2; 101 a 147 no Terminal 1. A passagem é por dentro.</p>
+   <ol class="rp"><li><span class="pt aqui" aria-hidden="true">●</span><p class="ac">Você está na sala VIP, no 3º andar</p><p class="sub">Saia às <span data-v="CM847.antes60"></span>.</p></li><li><span class="pt" aria-hidden="true">1</span><p class="ac">Desça e siga os números dos portões até o seu</p><p class="sub">Portões 201 a 225 ficam no Terminal 2. Portões 101 a 147, no Terminal 1, com passagem por dentro.</p></li><li><span class="pt" aria-hidden="true">2</span><p class="ac">No portão há revista extra, porque o voo vai para os Estados Unidos</p></li><li><span class="pt ok" aria-hidden="true">✓</span><div class="dest"><p class="k">Copa CM 847 sai às <span data-v="CM847.depHora"></span></p><p class="v">Portão <span data-v="CM847.depG"></span></p><p class="w">Terminal <span data-v="CM847.depT"></span>. Esteja lá até <span data-v="CM847.antes60"></span>.</p></div></li></ol>
    <span class="virar">Toque para ver mais ↻</span>
   </section>
   <section class="face verso">
@@ -477,17 +426,7 @@ form.perg button{border:0;border-radius:999px;padding:0 16px;background:var(--co
      <div class="hora" data-v="AS2098.depHora"></div>
      <div class="det"><span class="chip" data-v="AS2098.status"></span><span class="chip">Terminal 2 Leste · portão <b data-v="AS2098.depG"></b></span></div>
    </div>
-   <svg class="diag" viewBox="0 0 340 168" role="img" aria-label="San Diego: chegada no Terminal 2 Oeste, imigração, alfândega, depois segurança do Terminal 2 Leste">
-     <rect x="6" y="20" width="160" height="114" rx="12" fill="#e6eef8" stroke="#1f4e8c" stroke-width="2"/>
-     <text x="86" y="40" text-anchor="middle" font-size="12" font-weight="700" fill="#1f4e8c">Terminal 2 Oeste</text>
-     <g font-size="11" fill="#1f4e8c"><text x="18" y="62">1 · imigração</text><text x="18" y="82">2 · pega a mala</text><text x="18" y="102">3 · alfândega e</text><text x="30" y="116">reentrega a mala</text></g>
-     <path d="M166 77 H196" stroke="#1f2421" stroke-width="2" marker-end="url(#seta)"/>
-     <rect x="200" y="20" width="134" height="114" rx="12" fill="#1f4e8c"/>
-     <text x="267" y="40" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">Terminal 2 Leste</text>
-     <g font-size="11" fill="#fff"><text x="212" y="64">4 · segurança</text><text x="212" y="100">5 · Alaska, portão</text></g>
-     <text x="267" y="124" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" data-v="AS2098.depG"></text>
-     <text x="170" y="156" text-anchor="middle" font-size="10.5" fill="#5f665f">Mesmo prédio: poucos minutos a pé entre Oeste e Leste</text>
-   </svg>
+   <ol class="rp"><li><span class="pt aqui" aria-hidden="true">●</span><p class="ac">Você desce no Terminal 2 Oeste</p><p class="sub">Primeira entrada nos Estados Unidos.</p></li><li><span class="pt" aria-hidden="true">1</span><p class="ac">Passe pela imigração</p><p class="sub">Leve o passaporte e o documento de estudante.</p></li><li><span class="pt" aria-hidden="true">2</span><p class="ac">Pegue a mala e passe pela alfândega</p></li><li><span class="pt" aria-hidden="true">3</span><p class="ac">Logo depois da alfândega, entregue a mala de novo</p><span class="placa"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="7" width="12" height="13" rx="2"/><path d="M9 7V4h6v3"/></svg>Baggage Drop Off</span><p class="sub">O balcão fica à direita na saída da alfândega.</p></li><li><span class="pt" aria-hidden="true">4</span><p class="ac">Passe pela segurança (TSA) e vá ao Terminal 2 Leste</p><p class="sub">Fica no mesmo prédio, a poucos minutos a pé.</p></li><li><span class="pt ok" aria-hidden="true">✓</span><div class="dest"><p class="k">Alaska AS 2098 sai às <span data-v="AS2098.depHora"></span></p><p class="v">Portão <span data-v="AS2098.depG"></span></p><p class="w">Terminal 2 Leste.</p></div></li></ol>
    <span class="virar">Toque para ver o passo a passo ↻</span>
   </section>
   <section class="face verso">
@@ -515,7 +454,7 @@ form.perg button{border:0;border-radius:999px;padding:0 16px;background:var(--co
      <div class="hora" data-v="AS2098.arrHora"></div>
      <div class="det"><span class="chip" data-v="AS2098.status"></span><span class="chip">Esteira <b data-v="AS2098.belt"></b></span></div>
    </div>
-   <p class="nota">Boa volta às aulas.</p>
+   <ol class="rp"><li><span class="pt aqui" aria-hidden="true">●</span><p class="ac">Você desce em Boise</p></li><li><span class="pt" aria-hidden="true">1</span><p class="ac">Pegue a mala na esteira <span data-v="AS2098.belt"></span></p></li><li><span class="pt ok" aria-hidden="true">✓</span><div class="dest verde"><p class="k">Boa volta às aulas</p><p class="v">Saída</p></div></li></ol>
    <span class="virar">Toque ↻</span>
   </section>
   <section class="face verso"><span class="etq">Boise · chegada</span><p class="nota">Mala na esteira indicada no painel ou aqui.</p><span class="virar">Toque para voltar ↻</span></section>
@@ -756,6 +695,8 @@ form.perg button{border:0;border-radius:999px;padding:0 16px;background:var(--co
           if (r.atraso >= 5) { el.innerHTML = '<s>' + hora(r.prevDep, r.de) + '</s>' + hora(r.estDep, r.de); return; }
           t = hora(r.estDep, r.de); break;
         case 'arrHora': t = hora(r.estArr, r.para); break;
+        case 'antes45': t = hora(r.estDep - 45 * MIN, r.de); break;
+        case 'antes60': t = hora(r.estDep - 60 * MIN, r.de); break;
         case 'depG': t = r.depG || (el instanceof SVGElement ? '—' : 'a confirmar'); break;
         case 'depT': t = r.depT || (el instanceof SVGElement ? '—' : 'a confirmar'); break;
         case 'arrG': t = r.arrG || 'a confirmar'; break;
@@ -908,6 +849,14 @@ form.perg button{border:0;border-radius:999px;padding:0 16px;background:var(--co
     if (cards.indexOf(c) !== idx) { focar(c.dataset.id); return; }
     c.classList.toggle('virado');
   });
+  function rotaLax(v) {
+    try { localStorage.setItem('pty-cartao-copa', v); } catch (e) {}
+    Array.prototype.forEach.call(document.querySelectorAll('[data-rota]'), function (el) { el.hidden = el.getAttribute('data-rota') !== v; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-esc]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-esc') === v)); });
+    altura();
+  }
+  deck.addEventListener('click', function (e) { var b = e.target.closest('[data-esc]'); if (b) rotaLax(b.getAttribute('data-esc')); });
+  try { if (localStorage.getItem('pty-cartao-copa') === 'nao') rotaLax('nao'); } catch (e) {}
   ['linha', 'passou'].forEach(function (k) {
     document.getElementById(k).addEventListener('click', function (e) { var li = e.target.closest('li[data-id]'); if (li) focar(li.dataset.id); });
   });
