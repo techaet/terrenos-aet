@@ -630,7 +630,7 @@ if ($aba === 'classificar' || $aba === 'lancamentos') {
         . 'const norm=t=>t.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase(),$=i=>document.getElementById(i);'
         . 'const erro=m=>{const e=$("erroJs");e.textContent=m;e.hidden=!m;if(m)e.scrollIntoView({block:"center"})};const falhou=()=>erro("Não gravou. Confira a internet e tente de novo.");'
         . 'const post=async d=>{const fd=new FormData();fd.append("csrf",CSRF);fd.append("mes",MES);for(const[k,v]of Object.entries(d))Array.isArray(v)?v.forEach(x=>fd.append(k+"[]",x)):fd.append(k,v);'
-        . 'const r=await fetch(location.pathname,{method:"POST",body:fd,credentials:"same-origin"});const j=r.ok?await r.json():{};if(!j.ok)throw new Error();erro("")};'
+        . 'const r=await fetch(location.pathname,{method:"POST",body:fd,credentials:"same-origin"});const j=r.redirected?{ok:true}:r.ok?await r.json():{};if(!j.ok)throw new Error();erro("")};'  // "Só este" (op regra) grava e responde com redirecionamento, não JSON
         . 'const bt=t=>{const b=document.createElement("button");b.type="button";b.className="pill";b.textContent=t;return b};'
         . 'let pick=null;const fecha=()=>{pick?.remove();pick=null};'
         . 'const abre=(ref,tipo,escolhe)=>{fecha();pick=document.createElement("div");pick.className="pick";const s=document.createElement("input");s.type="search";s.placeholder="Procurar categoria";s.setAttribute("aria-label","Procurar categoria");const box=document.createElement("div");'
